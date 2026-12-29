@@ -1,0 +1,11 @@
+# exit=0
+(program entry 模块导入)
+(module 模块导入)
+  (import demo.工具 @3:1)
+  (from demo.工具 (问候) @4:1)
+  (func main (ret int) @6:1 (block @7:1 (expr @8:5 (call print ((call 工具.问候 () @8:11)) @8:5)) (expr @9:5 (call print ((call 工具.平方 ((int 7 @9:17)) @9:11)) @9:5)) (expr @10:5 (call print ((call 工具.用秘密 ((int 0 @10:18)) @10:11)) @10:5)) (expr @11:5 (call print ((call 问候 () @11:11)) @11:5)) (return @12:5 (int 0 @12:12))))
+(module 工具)
+  (func 平方 (ret int) @3:5 (pub) (param int x @3:16) (block @4:1 (return @5:5 (binary * (name x @5:12) (name x @5:16) @5:14))))
+  (func 秘密 (ret int) @9:1 (block @10:1 (return @11:5 (int 42 @11:12))))
+  (func 问候 (ret string) @14:5 (pub) (block @15:1 (return @16:5 (str "来自工具模块的问候" @16:12))))
+  (func 用秘密 (ret int) @20:5 (pub) (param int x @20:17) (block @21:1 (return @22:5 (binary + (name x @22:12) (call 秘密 () @22:16) @22:14))))

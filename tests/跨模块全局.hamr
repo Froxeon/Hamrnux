@@ -1,0 +1,14 @@
+module 跨模块全局;
+include 全局库;
+
+def:int main() {
+    print(全局库.上限);
+    print(全局库.调用次数);
+    全局库.加一();
+    全局库.加一();
+    print(全局库.调用次数);
+    print(上限);
+    print(名字);
+    print(全局库.读私有());
+    return 0;
+}

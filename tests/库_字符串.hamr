@@ -1,0 +1,40 @@
+include 字符串;
+
+def:int main()
+{
+    print(字符串.找("a,b,c", ","));
+    print(字符串.找("a,b,c", ";"));
+    print(字符串.找尾("a.b.c", "."));
+    print(字符串.含("你好世界", "好"));
+    print(字符串.含("你好世界", "再见"));
+    print(字符串.开头("Hamrnux", "Ham"));
+    print(字符串.结尾("Hamrnux", "nux"));
+    print(字符串.重复("ab", 3));
+    print(字符串.重复("ab", 0));
+
+    def:int 数 = 0;
+    def:string* 段 = 字符串.分割("a,b,c", ",", &数);
+    print(数);
+    def:int i = 0;
+    loop:while (i < 数)
+    {
+        print(段[i]);
+        i += 1;
+    }
+
+    def:int 数2 = 0;
+    def:string* 段2 = 字符串.分割("x,,y", ",", &数2);
+    print(数2);
+    i = 0;
+    loop:while (i < 数2)
+    {
+        print(段2[i]);
+        i += 1;
+    }
+
+    def:int 数3 = 0;
+    def:string* 段3 = 字符串.分割("没有分隔符", "|", &数3);
+    print(数3);
+    print(段3[0]);
+    return 0;
+}

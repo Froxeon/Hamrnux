@@ -1,0 +1,26 @@
+include 栈;
+
+def:int main()
+{
+    def:栈* s = 栈.新建();
+    print(栈.空(s));
+    print(栈.弹(s));
+    def:int i = 0;
+    loop:while (i < 6)
+    {
+        栈.压(s, i + 1);
+        i += 1;
+    }
+    print(栈.大小(s));
+    print(栈.顶(s));
+    print(栈.弹(s));
+    print(栈.顶(s));
+    loop:while (!栈.空(s))
+    {
+        print(栈.弹(s));
+    }
+    print(栈.大小(s));
+    栈.释放(s);
+    print(456);
+    return 0;
+}

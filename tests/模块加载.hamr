@@ -1,0 +1,313 @@
+module 模块加载;
+
+include 词法库;
+
+def:struct 模块 {
+    def:string 路径;
+    def:string 导出名;
+}
+
+def:struct 现场 {
+    def:string* 搜索目录;
+    def:int 搜索数;
+    def:int 搜索上限;
+    def:模块* 表;
+    def:int 模块数;
+    def:int 表上限;
+    def:string* 栈;
+    def:int 栈顶;
+    def:int 栈上限;
+    def:int 错误数;
+}
+
+def:现场 场;
+
+def:string 标准化(string 路径) {
+    def:int n = len(路径);
+    def:string 出 = new string[n + 1];
+    def:int i = 0;
+    def:int o = 0;
+    loop:while (i < n) {
+        def:int b = char_at(路径, i);
+        if (b == 92) {
+            b = 47;
+        }
+        if (b == 47 && o > 0 && char_at(出, o - 1) == 47) {
+            i += 1;
+            continue;
+        }
+        if (b == 46 && i + 1 < n && char_at(路径, i + 1) == 47 && (o == 0 || char_at(出, o - 1) == 47)) {
+            i += 2;
+            continue;
+        }
+        set_char(出, o, b);
+        o += 1;
+        i += 1;
+    }
+    set_char(出, o, 0);
+    return substr(出, 0, o);
+}
+
+def:int 末斜杠(string 路径) {
+    def:int i = len(路径) - 1;
+    loop:while (i >= 0) {
+        if (char_at(路径, i) == 47) {
+            return i;
+        }
+        i -= 1;
+    }
+    return -1;
+}
+
+def:string 文件名(string 路径) {
+    def:int k = 末斜杠(路径);
+    return substr(路径, k + 1, len(路径) - k - 1);
+}
+
+def:string 目录部分(string 路径) {
+    def:int k = 末斜杠(路径);
+    if (k <= 0) {
+        return "";
+    }
+    return substr(路径, 0, k);
+}
+
+def:string 去后缀(string 名) {
+    def:int n = len(名);
+    if (n > 5) {
+        if (strcmp(substr(名, n - 5, 5), ".hamr") == 0) {
+            return substr(名, 0, n - 5);
+        }
+    }
+    return 名;
+}
+
+def:string 模块转文件(string 模块名) {
+    def:int n = len(模块名);
+    def:string 出 = new string[n + 1];
+    def:int i = 0;
+    loop:while (i < n) {
+        def:int b = char_at(模块名, i);
+        if (b == 46) {
+            b = 47;
+        }
+        set_char(出, i, b);
+        i += 1;
+    }
+    set_char(出, n, 0);
+    return concat(substr(出, 0, n), ".hamr");
+}
+
+def:string 连接(string 目录, string 名) {
+    if (len(目录) == 0) {
+        return 名;
+    }
+    return concat(concat(目录, "/"), 名);
+}
+
+def:bool 在栈(string 路径) {
+    def:int i = 0;
+    loop:while (i < 场.栈顶) {
+        if (strcmp(场.栈[i], 路径) == 0) {
+            return true;
+        }
+        i += 1;
+    }
+    return false;
+}
+
+def:int 找模块(string 路径) {
+    def:int i = 0;
+    loop:while (i < 场.模块数) {
+        if (strcmp(场.表[i].路径, 路径) == 0) {
+            return i;
+        }
+        i += 1;
+    }
+    return -1;
+}
+
+def:void 报环(string 路径) {
+    场.错误数 += 1;
+    def:int 起 = 0;
+    def:int i = 0;
+    loop:while (i < 场.栈顶) {
+        if (strcmp(场.栈[i], 路径) == 0) {
+            起 = i;
+            break;
+        }
+        i += 1;
+    }
+    def:string 链 = "";
+    i = 起;
+    loop:while (i < 场.栈顶) {
+        链 = concat(链, concat(文件名(场.栈[i]), " → "));
+        i += 1;
+    }
+    链 = concat(链, 文件名(路径));
+    print(concat("error: circular import detected: ", 链));
+}
+
+def:int 名字终点(记号* 记号们, int 起, int 数) {
+    if (起 >= 数) {
+        return 起;
+    }
+    if (strcmp(记号们[起].种类, "Ident") != 0) {
+        return 起;
+    }
+    def:int i = 起 + 1;
+    loop:while (i + 1 < 数) {
+        if (strcmp(记号们[i].种类, "Dot") != 0) {
+            break;
+        }
+        if (strcmp(记号们[i + 1].种类, "Ident") != 0) {
+            break;
+        }
+        i += 2;
+    }
+    return i;
+}
+
+def:string 读模块名(string 源码, 记号* 记号们, int 起, int 数) {
+    if (起 >= 数) {
+        return "";
+    }
+    if (strcmp(记号们[起].种类, "Ident") != 0) {
+        return "";
+    }
+    def:string 名 = substr(源码, 记号们[起].起址, 记号们[起].长度);
+    def:int i = 起 + 1;
+    loop:while (i + 1 < 数) {
+        if (strcmp(记号们[i].种类, "Dot") != 0) {
+            break;
+        }
+        if (strcmp(记号们[i + 1].种类, "Ident") != 0) {
+            break;
+        }
+        名 = concat(concat(名, "."), substr(源码, 记号们[i + 1].起址, 记号们[i + 1].长度));
+        i += 2;
+    }
+    return 名;
+}
+
+def:string 解析(string 模块名, string 目录) {
+    def:string 文件 = 模块转文件(模块名);
+    def:string 候选 = 连接(目录, 文件);
+    if (read_file(候选) != null) {
+        return 标准化(候选);
+    }
+    def:int i = 0;
+    loop:while (i < 场.搜索数) {
+        候选 = 连接(场.搜索目录[i], 文件);
+        if (read_file(候选) != null) {
+            return 标准化(候选);
+        }
+        i += 1;
+    }
+    return "";
+}
+
+def:bool 加载(string 路径, string 导出名) {
+    if (在栈(路径)) {
+        报环(路径);
+        return false;
+    }
+    if (找模块(路径) >= 0) {
+        return true;
+    }
+    def:string 源码 = read_file(路径);
+    if (源码 == null) {
+        场.错误数 += 1;
+        print(concat("error: cannot open module file: ", 路径));
+        return false;
+    }
+
+    def:int 上限 = 20000;
+    def:记号* 记号们 = new 记号[上限];
+    def:int 错 = 0;
+    def:int 数 = 词法分析(源码, 记号们, 上限, &错);
+    if (错 > 0) {
+        场.错误数 += 1;
+        return false;
+    }
+
+    if (场.模块数 >= 场.表上限) {
+        场.错误数 += 1;
+        print("error: too many modules");
+        return false;
+    }
+    场.表[场.模块数].路径 = 路径;
+    场.表[场.模块数].导出名 = 导出名;
+    场.模块数 += 1;
+    print(concat(concat("加载 ", 导出名), concat("  ", 路径)));
+
+    if (场.栈顶 < 场.栈上限) {
+        场.栈[场.栈顶] = 路径;
+        场.栈顶 += 1;
+    }
+
+    def:string 目录 = 目录部分(路径);
+    def:int i = 0;
+    loop:while (i < 数) {
+        if (strcmp(记号们[i].种类, "KwInclude") == 0 || strcmp(记号们[i].种类, "KwFrom") == 0) {
+            def:string 名 = 读模块名(源码, 记号们, i + 1, 数);
+            def:int 终 = 名字终点(记号们, i + 1, 数);
+            if (strcmp(记号们[i].种类, "KwFrom") == 0 && 终 < 数 && strcmp(记号们[终].种类, "KwInclude") == 0) {
+                i = 终;
+            }
+            if (len(名) > 0) {
+                def:string 解 = 解析(名, 目录);
+                if (len(解) == 0) {
+                    场.错误数 += 1;
+                    print(concat(concat("error: module not found: \"", 名),
+                                 concat("\" (expected file ",
+                                        concat(模块转文件(名), concat("; searched directories: ", concat(目录, ")"))))));
+                } else {
+                    加载(解, 去后缀(文件名(解)));
+                }
+            }
+        }
+        i += 1;
+    }
+
+    场.栈顶 -= 1;
+    return true;
+}
+
+def:int main(int 个数, string* 参数) {
+    if (个数 < 2) {
+        print("usage: 模块加载 <file.hamr> [-I dir]...");
+        return 1;
+    }
+    场.搜索上限 = 16;
+    场.搜索目录 = new string[场.搜索上限];
+    场.搜索数 = 0;
+    场.表上限 = 512;
+    场.表 = new 模块[场.表上限];
+    场.模块数 = 0;
+    场.栈上限 = 64;
+    场.栈 = new string[场.栈上限];
+    场.栈顶 = 0;
+    场.错误数 = 0;
+
+    def:int i = 2;
+    loop:while (i < 个数) {
+        if (strcmp(参数[i], "-I") == 0 && i + 1 < 个数) {
+            if (场.搜索数 < 场.搜索上限) {
+                场.搜索目录[场.搜索数] = 参数[i + 1];
+                场.搜索数 += 1;
+            }
+            i += 2;
+            continue;
+        }
+        i += 1;
+    }
+
+    def:string 入口 = 标准化(参数[1]);
+    加载(入口, 去后缀(文件名(入口)));
+    print(concat("模块数 ", to_string(场.模块数)));
+    if (场.错误数 > 0) {
+        return 1;
+    }
+    return 0;
+}

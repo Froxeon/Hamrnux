@@ -1,0 +1,24 @@
+// 生命周期相关的非法写法，应当逐条报错
+// （按值返回 / 拷贝初始化已经支持了，见 tests/copy.hamr）
+def:struct 噪
+{
+    def:int 值;
+
+    def:噪(int 初值)
+    {
+        self.值 = 初值;
+    }
+
+    def:~噪()
+    {
+    }
+}
+
+def:int main()
+{
+    def:噪 甲;        // 有构造函数，必须写成 def:噪 甲(...);
+    def:int 数 = 1;
+    print(甲.没有());  // 没有这个成员函数
+    print(数.加倍());  // 数不是结构体
+    return 0;
+}

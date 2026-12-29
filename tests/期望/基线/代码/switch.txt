@@ -1,0 +1,87 @@
+.intel_syntax noprefix
+.text
+
+.globl switch__分类
+switch__分类:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 80
+    mov dword ptr [rbp - 8], ecx
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 16], eax
+    cmp dword ptr [rbp - 16], 1
+    je .Lcase2
+    cmp dword ptr [rbp - 16], 2
+    je .Lcase3
+    jmp .Lcase4
+.Lcase2:
+    lea rax, [rip + .LC0]
+    mov rcx, rax
+    call puts
+    mov eax, 1
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 24]
+    jmp .Lret0
+    jmp .Lswend1
+.Lcase3:
+    lea rax, [rip + .LC1]
+    mov rcx, rax
+    call puts
+    mov eax, 2
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
+    jmp .Lret0
+    jmp .Lswend1
+.Lcase4:
+    lea rax, [rip + .LC2]
+    mov rcx, rax
+    call puts
+    mov eax, 100
+    mov dword ptr [rbp - 40], eax
+    mov eax, dword ptr [rbp - 40]
+    jmp .Lret0
+    jmp .Lswend1
+.Lswend1:
+    mov eax, 1
+    neg eax
+    mov dword ptr [rbp - 48], eax
+    mov eax, dword ptr [rbp - 48]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov eax, 1
+    mov dword ptr [rbp - 8], eax
+    mov ecx, dword ptr [rbp - 8]
+    call switch__分类
+    mov eax, 2
+    mov dword ptr [rbp - 16], eax
+    mov ecx, dword ptr [rbp - 16]
+    call switch__分类
+    mov eax, 9
+    mov dword ptr [rbp - 24], eax
+    mov ecx, dword ptr [rbp - 24]
+    call switch__分类
+    mov eax, 0
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
+    jmp .Lret5
+    mov eax, 0
+.Lret5:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "\344\270\200"
+.LC1:
+    .asciz "\344\272\214"
+.LC2:
+    .asciz "\345\205\266\344\273\226"

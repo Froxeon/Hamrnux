@@ -1,0 +1,7 @@
+# exit=0
+(program entry 堆构造)
+(module 堆构造)
+  (type struct 点 @2:5 (field int x @4:9) (field int y @5:9) (method (func 点 (ret void) @7:9 (ctor) (param int 甲 @7:11) (param int 乙 @7:18) (block @7:38))) (method (func 点 (ret void) @8:9 (dtor) (block @8:14 (expr @8:16 (call print ((int 900 @8:22)) @8:16))))))
+  (type struct 零 @11:5 (field int 号 @13:9) (method (func 零 (ret void) @15:9 (ctor) (block @16:5 (expr @17:9 (assign = (name self.号 @17:9) (int 4 @17:18) @17:16)) (expr @18:9 (call print ((int 40 @18:15)) @18:9))))) (method (func 零 (ret void) @21:9 (dtor) (block @21:14 (expr @21:16 (call print ((int 400 @21:22)) @21:16))))))
+  (type struct 纯数据 @24:5 (field int 甲 @26:9) (field int 乙 @27:9))
+  (func main (ret int) @30:1 (block @31:1 (var 点* q @32:5 (init (new 点 - @32:16))) (expr @33:5 (call print ((binary + (name q.x @33:11) (name q.y @33:17) @33:15)) @33:5)) (expr @34:5 (delete (name q @34:12) @34:5)) (var 零* 排 @36:5 (init (new 零 (int 3 @36:22) @36:16))) (expr @37:5 (call print ((binary + (member (index (name 排 @37:11) (int 0 @37:13) @37:12) 号 @37:15) (member (index (name 排 @37:20) (int 2 @37:22) @37:21) 号 @37:24) @37:18)) @37:5)) (expr @38:5 (delete (name 排 @38:14) @38:5)) (var 点 列 @40:5 (ctor ((int 5 @40:16) (int 6 @40:19)))) (expr @41:5 (call print ((binary + (name 列.x @41:11) (name 列.y @41:17) @41:15)) @41:5)) (var 纯数据 数 @43:5 (ctor ((int 3 @43:18) (int 4 @43:21)))) (expr @44:5 (call print ((binary + (name 数.甲 @44:11) (name 数.乙 @44:17) @44:15)) @44:5)) (return @45:5 (int 0 @45:12))))

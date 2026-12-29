@@ -1,0 +1,9 @@
+// 反例：只 from 了 问候，限定名 工具.平方 不该可用
+from demo.工具 include 问候;
+
+def:int main()
+{
+    print(问候());
+    print(工具.平方(3));
+    return 0;
+}

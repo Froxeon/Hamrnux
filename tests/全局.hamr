@@ -1,0 +1,75 @@
+module 全局;
+
+def:struct 点 {
+    def:int x;
+    def:int y;
+}
+
+def:const int 桶数 = 16;
+def:const int 池上限 = 桶数 * 4;
+def:const string 版本 = "Hamrnux 27";
+def:const bool 调试 = true;
+def:const int 负数 = -7;
+def:const string 空名 = null;
+
+pub def:int 计数 = 0;
+pub def:string 名字 = "甲";
+def:点 原点;
+def:int* 堆 = null;
+
+def:void 加一() {
+    计数 += 1;
+}
+
+def:void 改名(string s) {
+    名字 = s;
+}
+
+// 模块级常量可以直接当 case 的值
+def:int 分类(int 值) {
+    switch (值) {
+        case 桶数: {
+            return 100;
+        }
+        case 池上限: {
+            return 200;
+        }
+        default: {
+            return 0;
+        }
+    }
+}
+
+def:int main() {
+    print(桶数);
+    print(池上限);
+    print(版本);
+    print(调试);
+    print(负数);
+    print(空名 == null);
+    print(计数);
+    加一();
+    加一();
+    print(计数);
+    print(名字);
+    改名("乙");
+    print(名字);
+
+    print(分类(16));
+    print(分类(64));
+    print(分类(1));
+
+    原点.x = 3;
+    原点.y = 4;
+    print(原点.x + 原点.y);
+    print(原点.x);
+
+    堆 = new int[4];
+    堆[0] = 9;
+    堆[3] = 堆[0] * 2;
+    print(堆[3]);
+    delete 堆;
+    堆 = null;
+    print(堆 == null);
+    return 0;
+}

@@ -1,0 +1,49 @@
+.intel_syntax noprefix
+.text
+
+.globl hello__打招呼
+hello__打招呼:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    lea rax, [rip + .LC0]
+    mov rcx, rax
+    call puts
+    lea rax, [rip + .LC1]
+    mov rcx, rax
+    call puts
+    mov eax, 0
+    mov dword ptr [rbp - 8], eax
+    mov eax, dword ptr [rbp - 8]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    lea rax, [rip + .LC2]
+    mov qword ptr [rbp - 8], rax
+    mov rax, qword ptr [rbp - 8]
+    mov rcx, rax
+    call puts
+    call hello__打招呼
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 16]
+    jmp .Lret1
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "Hello, world!"
+.LC1:
+    .asciz "\344\275\240\345\245\275\357\274\214Hamrnux\357\274\201\350\277\231\346\230\257\344\270\200\351\227\250\344\270\255\346\226\207\345\217\213\345\245\275\347\232\204\347\263\273\347\273\237\347\272\247\350\257\255\350\250\200\343\200\202"
+.LC2:
+    .asciz "\344\270\226\347\225\214"

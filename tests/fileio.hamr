@@ -1,0 +1,32 @@
+module fileio;
+
+// M2：文件读写 —— write_file 整体写出，read_file 整体读回（路径相对当前工作目录）
+
+def:int main() {
+    def:string 路径 = "hnx_io_test.txt";
+    print(write_file(路径, "第一行\n第二行\n"));
+
+    def:string 内容 = read_file(路径);
+    print(len(内容));
+    print(内容);
+
+    if (内容 == null) {
+        print(0);
+    } else {
+        print(1);
+    }
+
+    // 文件不存在时 read_file 给 null，而不是崩
+    def:string 缺 = read_file("hnx_no_such_file_qwerty.txt");
+    if (缺 == null) {
+        print(1);
+    } else {
+        print(0);
+    }
+
+    def:string 第二 = "hnx_io_test2.txt";
+    print(write_file(第二, concat("a", to_string(42))));
+    print(read_file(第二));
+
+    return 0;
+}

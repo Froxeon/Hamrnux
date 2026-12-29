@@ -1,0 +1,48 @@
+def:struct 构建器 {
+    def:string 数据;
+    def:int 长;
+    def:int 容量;
+}
+
+def:void 建(构建器* b, int 容量) {
+    b->数据 = new string[容量 + 1];
+    b->长 = 0;
+    b->容量 = 容量;
+}
+
+def:void 追加(构建器* b, string s) {
+    def:int n = len(s);
+    def:int i = 0;
+    loop:while (i < n) {
+        if (b->长 + 1 >= b->容量) {
+            return;
+        }
+        set_char(b->数据, b->长, char_at(s, i));
+        b->长 += 1;
+        i += 1;
+    }
+    set_char(b->数据, b->长, 0);
+}
+
+def:int main() {
+    def:string 源码 = "module 词法库;\ndef:int 甲 = 41;";
+    def:string 段 = substr(源码, 0, 6);
+    print(段);
+    print(substr(源码, 7, 9));
+    print(len(substr(源码, 7, 9)));
+    print(len(substr("abc", 5, 10)));
+    print(substr("abc", -3, 2));
+    print(substr("abc", 1, 100));
+
+    def:构建器 b;
+    建(&b, 64);
+    追加(&b, "mov rcx, ");
+    追加(&b, substr("abcdef", 0, 3));
+    追加(&b, "\n");
+    print(b.长);
+    print(b.数据);
+
+    def:int 码 = exec("exit 3");
+    print(码);
+    return 0;
+}

@@ -1,0 +1,46 @@
+// 成员对象的自动构造 / 析构
+// 内件：零参构造时打 ×10，析构时打 ×100
+def:struct 内件
+{
+    def:int 号;
+
+    def:内件()
+    {
+        self.号 = 7;
+        print(self.号 * 10);
+    }
+
+    def:~内件()
+    {
+        print(self.号 * 100);
+    }
+}
+
+// 外壳自己没有构造 / 析构，但成员是内件
+def:struct 外壳
+{
+    def:内件 件;
+    def:int 标记;
+}
+
+// 再套一层
+def:struct 大盒
+{
+    def:外壳 盒;
+    def:int 层;
+}
+
+def:int main()
+{
+    {
+        def:外壳 甲;
+        print(甲.标记);
+        print(甲.件.号);
+    }
+    print(1);
+
+    def:大盒 乙;
+    乙.层 = 3;
+    print(乙.层);
+    return 0;
+}

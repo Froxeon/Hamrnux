@@ -1,0 +1,55 @@
+def:struct 点
+{
+    def:int 值;
+}
+
+def:struct 节点
+{
+    def:int 值;
+    def:节点* 下一个;
+}
+
+def:int 求和(节点* 头)
+{
+    def:int 和 = 0;
+    def:节点* 游 = 头;
+    loop:while (游 != null) {
+        和 += 游->值;
+        游 = 游->下一个;
+    }
+    return 和;
+}
+
+def:void 加一(点* p)
+{
+    p->值 += 1;
+}
+
+def:int main()
+{
+    def:节点* a = new 节点;
+    a->值 = 1;
+    a->下一个 = null;
+
+    def:节点* b = new 节点;
+    b->值 = 2;
+    b->下一个 = a;
+
+    print(求和(b));
+
+    def:点 坐标;
+    坐标.值 = 10;
+    加一(&坐标);
+    print(坐标.值);
+
+    def:int* 排 = new int[3];
+    排[0] = 3;
+    排[1] = 4;
+    排[2] = 5;
+    print(排[0] + 排[1] + 排[2]);
+    delete[] 排;
+
+    delete b;
+    delete a;
+    return 0;
+}

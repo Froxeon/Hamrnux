@@ -1,0 +1,81 @@
+// 成员初始化列表：构造函数用 `: 成员(实参), ...` 给需要参数的成员传参
+def:struct 内件
+{
+    def:int 号;
+
+    def:内件(int 值)
+    {
+        self.号 = 值;
+        print(self.号 * 10);
+    }
+
+    def:~内件()
+    {
+        print(self.号 * 100);
+    }
+}
+
+def:struct 外壳
+{
+    def:内件 甲;
+    def:内件 乙;
+    def:int 合计;
+
+    def:外壳(int 一, int 二) : 甲(一), 乙(二), 合计(一 * 二)
+    {
+        print(self.合计);
+    }
+
+    def:~外壳()
+    {
+        print(9);
+    }
+}
+
+// 列表写反了也按声明顺序构造
+def:struct 反序
+{
+    def:内件 前;
+    def:内件 后;
+
+    def:反序() : 后(2), 前(1)
+    {
+        print(0);
+    }
+}
+
+// 列一个、漏一个：漏的走默认构造
+def:struct 混合
+{
+    def:内件 甲;
+    def:int 数;
+
+    def:混合(int 一) : 甲(一)
+    {
+        self.数 = 5;
+        print(self.数);
+    }
+}
+
+def:int main()
+{
+    {
+        def:外壳 盒(3, 4);
+        print(盒.甲.号 + 盒.乙.号);
+    }
+    print(1);
+    {
+        def:反序 序();
+    }
+    print(2);
+    {
+        def:混合 混(6);
+    }
+    print(3);
+    {
+        def:反序* 指 = new 反序();
+        delete 指;
+    }
+    print(4);
+    return 0;
+}

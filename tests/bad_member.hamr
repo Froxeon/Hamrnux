@@ -1,0 +1,22 @@
+// 成员的构造函数需要参数：暂时不支持（还没有成员初始化列表）
+def:struct 需参
+{
+    def:int 值;
+
+    def:需参(int 初值)
+    {
+        self.值 = 初值;
+    }
+}
+
+def:struct 容器
+{
+    def:需参 件;
+    def:int 标记;
+}
+
+def:int main()
+{
+    def:容器 甲;  // 件 的构造函数要参数
+    return 0;
+}

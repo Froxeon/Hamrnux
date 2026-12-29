@@ -1,0 +1,58 @@
+def:struct 计数 {
+    def:int 值;
+
+    def:计数(int v) {
+        self.值 = v;
+        print(1);
+    }
+
+    def:void 加(int d) {
+        self.值 = self.值 + d;
+    }
+
+    def:int 取() const {
+        return self.值;
+    }
+}
+
+def:void 加一(计数& r) {
+    r.加(1);
+}
+
+def:int 读(const 计数& r) {
+    return r.取();
+}
+
+def:void 交换(计数& a, 计数& b) {
+    def:int t = a.值;
+    a.值 = b.值;
+    b.值 = t;
+}
+
+def:void 读并报(const 计数& r) {
+    print(r.值);
+}
+
+def:int main(int 个数, string* 参数) {
+    def:计数 x(5);
+    def:计数 y(9);
+
+    print(10);
+    加一(x);
+    print(x.值);
+    print(读(x));
+
+    print(11);
+    交换(x, y);
+    print(x.值);
+    print(y.值);
+
+    print(12);
+    def:计数* p = &x;
+    加一(*p);
+    print(x.值);
+
+    读并报(y);
+    print(13);
+    return 0;
+}

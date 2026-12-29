@@ -1,0 +1,8 @@
+// -I 查找路径测试：工具.hx 在 tests/demo/ 下
+include 工具;
+
+def:int main()
+{
+    print(工具.平方(9));
+    return 0;
+}

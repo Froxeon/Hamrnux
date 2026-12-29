@@ -1,0 +1,46 @@
+// 堆上的构造实参、数组逐个构造 + delete[]、花括号初始化
+def:struct 点
+{
+    def:int x;
+    def:int y;
+
+    def:点(int 甲, int 乙) : x(甲), y(乙) { }
+    def:~点() { print(900); }
+}
+
+def:struct 零
+{
+    def:int 号;
+
+    def:零()
+    {
+        self.号 = 4;
+        print(40);
+    }
+
+    def:~零() { print(400); }
+}
+
+def:struct 纯数据
+{
+    def:int 甲;
+    def:int 乙;
+}
+
+def:int main()
+{
+    def:点* q = new 点(7, 8);
+    print(q.x + q.y);
+    delete q;
+
+    def:零* 排 = new 零[3];
+    print(排[0].号 + 排[2].号);
+    delete[] 排;
+
+    def:点 列 = {5, 6};
+    print(列.x + 列.y);
+
+    def:纯数据 数 = {3, 4};
+    print(数.甲 + 数.乙);
+    return 0;
+}

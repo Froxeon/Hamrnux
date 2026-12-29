@@ -1,0 +1,16 @@
+// 结构体反例：成员不存在、非结构体用 .、print 结构体、类型不匹配
+def:struct 点
+{
+    def:int x;
+}
+
+def:int main()
+{
+    def:点 甲;
+    甲.z = 1;
+    def:int 值 = 1;
+    值.x = 2;
+    print(甲);
+    def:点 乙 = 1;
+    return 0;
+}

@@ -1,0 +1,62 @@
+module 指针链;
+
+def:struct 节点 {
+    def:int 值;
+    def:节点* 下一个;
+}
+
+def:struct 表 {
+    def:节点* 头;
+    def:int 个数;
+}
+
+def:void 追加(表* t, int v) {
+    def:节点* n = new 节点;
+    n->值 = v;
+    n->下一个 = t->头;
+    t->头 = n;
+    t->个数 += 1;
+}
+
+def:int 求和(表* t) {
+    def:int 和 = 0;
+    def:节点* 游 = t.头;
+    loop:while (游 != null) {
+        和 += 游.值;
+        游 = 游.下一个;
+    }
+    return 和;
+}
+
+def:int main() {
+    def:表 t;
+    t.头 = null;
+    t.个数 = 0;
+    追加(&t, 1);
+    追加(&t, 2);
+    追加(&t, 3);
+    print(t.头.值);
+    print(t.头.下一个.值);
+    print(t->头->下一个->下一个->值);
+    print(求和(&t));
+    print(t.个数);
+
+    def:节点* 排 = new 节点[2];
+    排[0].值 = 10;
+    排[0].下一个 = null;
+    排[1].值 = 20;
+    排[1].下一个 = &排[0];
+    print(排[1].下一个.值);
+    print(排[1].值 + 排[0].值);
+    delete 排;
+
+    def:节点* 游 = t.头;
+    loop:while (游 != null) {
+        def:节点* 下 = 游.下一个;
+        delete 游;
+        游 = 下;
+    }
+    print(游 == null);
+    return 0;
+}
+

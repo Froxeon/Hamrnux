@@ -1,0 +1,5 @@
+# exit=0
+(program entry switch)
+(module switch)
+  (func 分类 (ret int) @3:1 (param int n @3:12) (block @4:1 (switch @5:5 (name n @5:13) (case (int 1 @6:14) (block @6:17 (expr @7:13 (call print ((str "一" @7:19)) @7:13)) (return @8:13 (int 1 @8:20)))) (case (int 2 @10:14) (block @10:17 (expr @11:13 (call print ((str "二" @11:19)) @11:13)) (return @12:13 (int 2 @12:20)))) (case default (block @14:18 (expr @15:13 (call print ((str "其他" @15:19)) @15:13)) (return @16:13 (int 100 @16:20))))) (return @19:5 (unary - (int 1 @19:13) @19:12))))
+  (func main (ret int) @22:1 (block @23:1 (expr @24:5 (call 分类 ((int 1 @24:8)) @24:5)) (expr @25:5 (call 分类 ((int 2 @25:8)) @25:5)) (expr @26:5 (call 分类 ((int 9 @26:8)) @26:5)) (return @27:5 (int 0 @27:12))))

@@ -1,0 +1,387 @@
+module 代码;
+
+// M4 自举件之四的驱动：DFS 加载模块 → 预处理展开 → 解析 → 攒成模块数组 → 代码生成 → 汇编 / 链接。
+// 用法：代码 <file.hamr> [-o out.exe] [-I dir]... [--asm]
+// 给 -o 或者什么都不给就链接成 exe（用 exec 调 g++）；--asm 只把汇编打到 stdout。
+
+include 词法库;
+include 语法库;
+include 预处理;
+include 代码库;
+include 后端库;
+
+def:struct 载入器 {
+    def:string* 目录;
+    def:int 目录数;
+    def:int 目录上限;
+    def:string* 已载;
+    def:int 已载数;
+    def:string* 栈;
+    def:int 栈顶;
+    def:int 错误数;
+}
+
+def:载入器 载;
+def:模块* 模块们;
+def:int 模块数 = 0;
+def:bool 只转储 = false;
+
+def:int 末斜杠(string s) {
+    def:int i = len(s) - 1;
+    loop:while (i >= 0) {
+        def:int c = char_at(s, i);
+        if (c == 47 || c == 92) {
+            return i;
+        }
+        i -= 1;
+    }
+    return -1;
+}
+
+def:string 文件名(string s) {
+    def:int i = 末斜杠(s);
+    if (i < 0) {
+        return s;
+    }
+    return substr(s, i + 1, len(s) - i - 1);
+}
+
+def:string 目录部分(string s) {
+    def:int i = 末斜杠(s);
+    if (i < 0) {
+        return "";
+    }
+    return substr(s, 0, i + 1);
+}
+
+def:string 去后缀(string s) {
+    def:int i = len(s) - 1;
+    loop:while (i >= 0) {
+        if (char_at(s, i) == 46) {
+            return substr(s, 0, i);
+        }
+        i -= 1;
+    }
+    return s;
+}
+
+def:string 标准化(string s) {
+    def:string 换 = "";
+    def:int n = len(s);
+    def:int i = 0;
+    loop:while (i < n) {
+        def:int c = char_at(s, i);
+        if (c == 92) {
+            换 = concat(换, "/");
+        } else if (c == 47 && len(换) > 0 && char_at(换, len(换) - 1) == 47) {
+        } else if (c == 46 && len(换) > 0 && char_at(换, len(换) - 1) == 47) {
+            if (i + 1 < n && char_at(s, i + 1) == 47) {
+                i += 1;
+            }
+        } else {
+            换 = concat(换, substr(s, i, 1));
+        }
+        i += 1;
+    }
+    return 换;
+}
+
+def:string 模块转文件(string 名) {
+    def:string 换 = "";
+    def:int n = len(名);
+    def:int i = 0;
+    loop:while (i < n) {
+        if (char_at(名, i) == 46) {
+            换 = concat(换, "/");
+        } else {
+            换 = concat(换, substr(名, i, 1));
+        }
+        i += 1;
+    }
+    return concat(换, ".hamr");
+}
+
+def:string 换后缀(string 路径, string 后缀) {
+    def:int 斜 = 末斜杠(路径);
+    def:int i = len(路径) - 1;
+    loop:while (i > 斜) {
+        if (char_at(路径, i) == 46) {
+            return concat(substr(路径, 0, i), 后缀);
+        }
+        i -= 1;
+    }
+    return concat(路径, 后缀);
+}
+
+def:void 用法() {
+    print("hnxc (Hamrnux 27)");
+    print("usage:");
+    print("  代码 <file.hamr> [-o out.exe]      compile and link");
+    print("  代码 <file.hamr> [-I dir]          add a module search directory (repeatable)");
+    print("  代码 --gnu <file.hamr>             assemble and link through an external g++");
+    print("  代码 --asm <file.hamr>             print generated assembly (no assemble, no link)");
+    print("  代码 --ast <file.hamr>             print the syntax tree (no codegen, no link)");
+    print("  代码 --version                     print version");
+}
+
+def:string 连接(string 目录, string 相对) {
+    if (len(目录) == 0) {
+        return 相对;
+    }
+    if (char_at(目录, len(目录) - 1) == 47) {
+        return concat(目录, 相对);
+    }
+    return concat(concat(目录, "/"), 相对);
+}
+
+def:bool 在栈(string 路径) {
+    def:int i = 0;
+    loop:while (i < 载.栈顶) {
+        if (strcmp(载.栈[i], 路径) == 0) {
+            return true;
+        }
+        i += 1;
+    }
+    return false;
+}
+
+def:int 找已载(string 路径) {
+    def:int i = 0;
+    loop:while (i < 载.已载数) {
+        if (strcmp(载.已载[i], 路径) == 0) {
+            return i;
+        }
+        i += 1;
+    }
+    return -1;
+}
+
+def:string 解析(string 名, string 导入方目录) {
+    def:string 相对 = 模块转文件(名);
+    def:string 同目录 = 标准化(连接(导入方目录, 相对));
+    if (read_file(同目录) != null) {
+        return 同目录;
+    }
+    def:int i = 0;
+    loop:while (i < 载.目录数) {
+        def:string 试 = 标准化(连接(载.目录[i], 相对));
+        if (read_file(试) != null) {
+            return 试;
+        }
+        i += 1;
+    }
+    return "";
+}
+
+def:void 加载(string 路径, string 导出名) {
+    if (在栈(路径)) {
+        载.错误数 += 1;
+        print(concat("error: circular import detected: ", 路径));
+        return;
+    }
+    if (找已载(路径) >= 0) {
+        return;
+    }
+    def:string 源码 = read_file(路径);
+    if (源码 == null) {
+        载.错误数 += 1;
+        print(concat("error: cannot open module file: ", 路径));
+        return;
+    }
+    def:int 上限 = 200000;
+    def:记号* 记号们 = new 记号[上限];
+    def:int 错 = 0;
+    def:int 数 = 预处理.展开(源码, 记号们, 上限, &错);
+    if (错 > 0) {
+        载.错误数 += 1;
+        return;
+    }
+
+    载.已载[载.已载数] = 路径;
+    载.已载数 += 1;
+
+    语法库.初始化(源码, 记号们, 数);
+    解析模块(导出名);
+    if (只转储) {
+        转储模块();
+    }
+    if (错误数() > 0) {
+        载.错误数 += 1;
+        return;
+    }
+    模块们[模块数] = 模块场;
+    模块数 += 1;
+
+    def:int 条数 = 导入条数();
+    def:string* 子 = new string[条数 + 1];
+    def:int i = 0;
+    loop:while (i < 条数) {
+        子[i] = 导入路径(i);
+        i += 1;
+    }
+
+    载.栈[载.栈顶] = 路径;
+    载.栈顶 += 1;
+
+    def:string 目录 = 目录部分(路径);
+    i = 0;
+    loop:while (i < 条数) {
+        def:string 解 = 解析(子[i], 目录);
+        if (len(解) == 0) {
+            载.错误数 += 1;
+            print(concat(concat("error: module not found: \"", 子[i]),
+                         concat("\" (expected file ",
+                                concat(模块转文件(子[i]), concat("; searched directories: ", concat(目录, ")"))))));
+        } else {
+            加载(解, 去后缀(文件名(解)));
+        }
+        i += 1;
+    }
+
+    载.栈顶 -= 1;
+}
+
+def:int main(int 个数, string* 参数) {
+    if (个数 < 2) {
+        用法();
+        return 1;
+    }
+    载.目录上限 = 16;
+    载.目录 = new string[载.目录上限];
+    载.目录数 = 0;
+    载.已载 = new string[512];
+    载.已载数 = 0;
+    载.栈 = new string[64];
+    载.栈顶 = 0;
+    载.错误数 = 0;
+    模块们 = new 模块[128];
+    模块数 = 0;
+
+    def:string 输入 = "";
+    def:string 输出 = "";
+    def:bool 只出汇编 = false;
+    def:bool 走Gnu = false;
+
+    def:int i = 1;
+    loop:while (i < 个数) {
+        if (strcmp(参数[i], "--version") == 0 || strcmp(参数[i], "-v") == 0) {
+            print("hnxc 27.0.0 (Hamrnux 27)");
+            return 0;
+        }
+        if (strcmp(参数[i], "--help") == 0 || strcmp(参数[i], "-h") == 0) {
+            用法();
+            return 0;
+        }
+        if (strcmp(参数[i], "--asm") == 0) {
+            只出汇编 = true;
+            i += 1;
+            continue;
+        }
+        if (strcmp(参数[i], "--gnu") == 0) {
+            走Gnu = true;
+            i += 1;
+            continue;
+        }
+        if (strcmp(参数[i], "--ast") == 0) {
+            只转储 = true;
+            i += 1;
+            continue;
+        }
+        if (strcmp(参数[i], "-o") == 0 && i + 1 < 个数) {
+            输出 = 参数[i + 1];
+            i += 2;
+            continue;
+        }
+        if (strcmp(参数[i], "-I") == 0 && i + 1 < 个数) {
+            if (载.目录数 < 载.目录上限) {
+                载.目录[载.目录数] = 参数[i + 1];
+                载.目录数 += 1;
+            }
+            i += 2;
+            continue;
+        }
+        if (strcmp(参数[i], "--tokens") == 0 || strcmp(参数[i], "--pp") == 0) {
+            print(concat(concat("error: ", 参数[i]), " is not supported; use the layer drivers 词法.hamr / 预处理.hamr"));
+            return 1;
+        }
+        if (len(参数[i]) > 0 && char_at(参数[i], 0) == 45) {
+            print(concat("error: unknown option: ", 参数[i]));
+            return 1;
+        }
+        if (len(输入) == 0) {
+            输入 = 参数[i];
+        }
+        i += 1;
+    }
+
+    if (len(输入) == 0) {
+        用法();
+        return 1;
+    }
+
+    def:string 入口 = 标准化(输入);
+    def:string 名 = 去后缀(文件名(入口));
+    if (只转储) {
+        出(concat(concat("(program entry ", 名), ")\n"));
+    }
+    加载(入口, 名);
+    if (载.错误数 > 0) {
+        return 1;
+    }
+    if (只转储) {
+        输出完毕();
+        return 0;
+    }
+
+    代码库.初始化(模块们, 模块数, 名);
+    def:string 汇编 = 代码库.生成();
+    if (len(汇编) > 0 && char_at(汇编, len(汇编) - 1) == 10) {
+        汇编 = substr(汇编, 0, len(汇编) - 1);
+    }
+    if (代码库.取错误数() > 0) {
+        return 1;
+    }
+    if (只出汇编) {
+        print(汇编);
+        return 0;
+    }
+
+    if (len(输出) == 0) {
+        输出 = concat(concat(目录部分(入口), 名), ".exe");
+    }
+    if (走Gnu == false) {
+        if (后端库.生成(汇编, 输出) != 0) {
+            print(concat("error: native backend failed: ", 后端库.取错误()));
+            return 1;
+        }
+        print(concat("generated ", 输出));
+        return 0;
+    }
+    def:string 汇编路径 = 换后缀(输出, ".s");
+    def:string 目标路径 = 换后缀(输出, ".o");
+    if (write_file(汇编路径, concat(汇编, "\n")) < 0) {
+        print(concat("error: cannot write assembly file: ", 汇编路径));
+        return 1;
+    }
+    def:string 命令一 = concat("g++ -c \"", 汇编路径);
+    命令一 = concat(命令一, "\" -o \"");
+    命令一 = concat(命令一, 目标路径);
+    命令一 = concat(命令一, "\"");
+    def:int 编 = exec(命令一);
+    if (编 != 0) {
+        print(concat("error: assembly failed; the generated asm is kept at ", 汇编路径));
+        return 1;
+    }
+    def:string 命令二 = concat("g++ \"", 目标路径);
+    命令二 = concat(命令二, "\" -o \"");
+    命令二 = concat(命令二, 输出);
+    命令二 = concat(命令二, "\"");
+    def:int 链 = exec(命令二);
+    if (链 != 0) {
+        print("error: link failed.");
+        return 1;
+    }
+    print(concat("generated ", 输出));
+    return 0;
+}
+

@@ -1,0 +1,72 @@
+// 结构体与枚举
+
+def:struct 点
+{
+    def:int x;
+    def:int y;
+}
+
+def:struct 矩形
+{
+    def:点 左上;
+    def:点 右下;
+    def:string 名字;
+}
+
+def:enum 颜色
+{
+    红, 绿, 蓝
+}
+
+// class 与 struct 目前行为一致（访问控制还没做）
+def:class 计数器
+{
+    def:int 值;
+}
+
+def:int main()
+{
+    def:点 甲;
+    甲.x = 3;
+    甲.y = 4;
+    print(甲.x + 甲.y);      // 7
+
+    def:点 乙 = 甲;          // 结构体整体拷贝
+    乙.x = 10;
+    print(甲.x);             // 3（拷贝不影响原对象）
+    print(乙.x);             // 10
+
+    def:矩形 框;
+    框.左上.x = 1;
+    框.左上.y = 2;
+    框.右下.x = 5;
+    框.右下.y = 6;
+    框.名字 = "第一个框";
+    print(框.右下.x - 框.左上.x);  // 4
+    print(框.右下.y - 框.左上.y);  // 4
+    print(框.名字);                // 第一个框
+
+    print(红);               // 0
+    print(蓝);               // 2
+    def:颜色 色 = 绿;
+    print(色);               // 1
+    print(色 == 绿);          // 1
+
+    switch (色) {
+        case 绿: { print("绿"); }
+        case 蓝: { print("蓝"); }
+        default: { print("其他"); }
+    }
+
+    def:计数器 计;
+    计.值 = 99;
+    print(计.值);            // 99
+
+    // 结构体字段之间整体赋值
+    def:矩形 另一个框;
+    另一个框.左上 = 框.左上;
+    另一个框.名字 = 框.名字;
+    print(另一个框.左上.x);   // 1
+    print(另一个框.名字);     // 第一个框
+    return 0;
+}

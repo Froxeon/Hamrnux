@@ -1,0 +1,98 @@
+def:struct 缓冲 {
+    def:int* 数据;
+    def:int 长度;
+
+    def:缓冲(int 个数) {
+        self.长度 = 个数;
+        self.数据 = new int[个数];
+        print(1);
+    }
+
+    def:缓冲(const 缓冲& 其他) {
+        self.长度 = 其他.长度;
+        self.数据 = new int[其他.长度];
+        print(2);
+    }
+
+    def:缓冲(缓冲&& 其他) {
+        self.长度 = 其他.长度;
+        self.数据 = 其他.数据;
+        其他.数据 = null;
+        其他.长度 = 0;
+        print(3);
+    }
+
+    def:void operator=(const 缓冲& 其他) {
+        print(4);
+        self.长度 = 其他.长度;
+        self.数据 = new int[其他.长度];
+    }
+
+    def:void operator=(缓冲&& 其他) {
+        print(5);
+        self.长度 = 其他.长度;
+        self.数据 = 其他.数据;
+        其他.数据 = null;
+        其他.长度 = 0;
+    }
+
+    def:int 取长() const {
+        return self.长度;
+    }
+
+    def:~缓冲() {
+        print(9);
+        if (self.数据 != null) {
+            delete[] self.数据;
+        }
+    }
+}
+
+def:struct 壳 {
+    def:缓冲 内;
+
+    def:壳(int 个数) : 内(个数) {
+        print(7);
+    }
+
+    def:~壳() {
+        print(8);
+    }
+}
+
+def:缓冲 造(int 个数) {
+    def:缓冲 临时(个数);
+    return 临时;
+}
+
+def:int main(int 个数, string* 参数) {
+    def:缓冲 甲(3);
+    def:缓冲 乙(4);
+
+    print(10);
+    甲 = 乙;
+    print(甲.取长());
+
+    print(11);
+    甲 = move(乙);
+    print(甲.取长());
+    print(乙.取长());
+
+    print(12);
+    def:缓冲 丙(5);
+    甲 = 丙;
+    print(甲.取长());
+
+    print(13);
+    def:壳 丁(6);
+    def:壳 戊(7);
+    丁 = 戊;
+    print(丁.内.取长());
+
+    print(14);
+    甲 = 造(8);
+    print(甲.取长());
+
+    print(15);
+    return 0;
+}

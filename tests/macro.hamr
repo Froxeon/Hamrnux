@@ -1,0 +1,17 @@
+// 无参宏：token 替换、位置敏感、不递归、仅当前文件
+
+def:macro 问候 "你好，宏"
+def:macro 基数 100
+def:macro 长算式 1 + \
+                 2 + 3
+
+// 定义点：这个宏之后才能用，前面若引用会报未定义
+def:macro 倍数 4
+
+def:int main()
+{
+    print(问候);
+    print(基数 + 长算式);
+    print(基数 * 倍数);
+    return 0;
+}

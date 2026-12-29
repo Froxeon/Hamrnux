@@ -1,0 +1,28 @@
+// switch 语义验证：默认不穿透，每个分支结束自动跳出
+
+def:int 分类(int n)
+{
+    switch (n) {
+        case 1: {
+            print("一");
+            return 1;
+        }
+        case 2: {
+            print("二");
+            return 2;
+        }
+        default: {
+            print("其他");
+            return 100;
+        }
+    }
+    return -1;
+}
+
+def:int main()
+{
+    分类(1);
+    分类(2);
+    分类(9);
+    return 0;
+}

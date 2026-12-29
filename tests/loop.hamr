@@ -1,0 +1,94 @@
+// loop:for、break、continue
+def:int main()
+{
+    // 1. 基本计数循环
+    def:int 和 = 0;
+    loop:for (def:int i = 1; i <= 10; i += 1) {
+        和 = 和 + i;
+    }
+    print(和);
+
+    // 2. continue：只累加奇数
+    def:int 奇和 = 0;
+    loop:for (def:int i = 0; i < 10; i += 1) {
+        if (i % 2 == 0) {
+            continue;
+        }
+        奇和 = 奇和 + i;
+    }
+    print(奇和);
+
+    // 3. continue 之后仍然要走步进，不能死循环
+    def:int 计数 = 0;
+    loop:for (def:int i = 0; i < 5; i += 1) {
+        计数 += 1;
+        if (i < 100) {
+            continue;
+        }
+    }
+    print(计数);
+
+    // 4. break：找第一个能被 7 整除的数
+    def:int 目标 = 0;
+    loop:for (def:int i = 1; i < 100; i += 1) {
+        if (i % 7 == 0) {
+            目标 = i;
+            break;
+        }
+    }
+    print(目标);
+
+    // 5. 嵌套：内层 break 只跳出内层
+    def:int 内 = 0;
+    loop:for (def:int i = 0; i < 3; i += 1) {
+        loop:for (def:int j = 0; j < 10; j += 1) {
+            if (j == 2) {
+                break;
+            }
+            内 += 1;
+        }
+    }
+    print(内);
+
+    // 6. 空条件 + break 退出
+    def:int n = 0;
+    loop:for (;;) {
+        n += 1;
+        if (n == 4) {
+            break;
+        }
+    }
+    print(n);
+
+    // 7. while 里的 break / continue
+    def:int w = 0;
+    def:int 轮 = 0;
+    loop:while (true) {
+        轮 += 1;
+        if (轮 > 5) {
+            break;
+        }
+        if (轮 == 3) {
+            continue;
+        }
+        w += 轮;
+    }
+    print(w);
+    print(轮);
+
+    // 8. switch 里的 break 跳出的是外层循环（switch 自己不需要 break）
+    def:int 命中 = 0;
+    loop:for (def:int i = 0; i < 10; i += 1) {
+        switch (i) {
+            case 3: {
+                命中 = i;
+                break;
+            }
+            default: {
+                命中 = 命中 + 100;
+            }
+        }
+    }
+    print(命中);
+    return 0;
+}

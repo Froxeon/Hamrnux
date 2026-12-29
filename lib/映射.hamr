@@ -1,0 +1,152 @@
+module 映射;
+
+// 标准库：string 键 → int 值的哈希表（拉链式，只增不删）
+// 项放在一片连续池里，桶里存项的下标（-1 表示空）。
+// 键只存指针，不复制：调用方要保证键的内存在映射用完之前一直有效（字面量最省心）。
+
+pub def:struct 项 {
+    def:string 键;
+    def:int 值;
+    def:int 下一个;
+}
+
+pub def:struct 映射 {
+    def:项* 池;
+    def:int* 桶;
+    def:int 容量;
+    def:int 桶数;
+    def:int 已用;
+}
+
+def:int 哈希(string 键, int 桶数) {
+    def:int 和 = 0;
+    def:int i = 0;
+    loop:while (i < len(键)) {
+        和 = (和 * 31 + char_at(键, i)) % 桶数;
+        i += 1;
+    }
+    if (和 < 0) {
+        和 = -和;
+    }
+    return 和;
+}
+
+pub def:映射* 新建() {
+    def:映射* m = new 映射;
+    m->桶数 = 16;
+    m->容量 = 16;
+    m->已用 = 0;
+    m->池 = new 项[m->容量];
+    m->桶 = new int[m->桶数];
+    def:int i = 0;
+    loop:while (i < m->桶数) {
+        m->桶[i] = -1;
+        i += 1;
+    }
+    return m;
+}
+
+pub def:void 释放(映射* m) {
+    if (m->池 != null) {
+        delete m->池;
+    }
+    if (m->桶 != null) {
+        delete m->桶;
+    }
+    m->池 = null;
+    m->桶 = null;
+    m->容量 = 0;
+    m->桶数 = 0;
+    m->已用 = 0;
+    delete m;
+}
+
+def:void 扩容(映射* m) {
+    def:int 新桶数 = m->桶数 * 2;
+    def:int 新容量 = m->容量 * 2;
+    def:项* 新池 = new 项[新容量];
+    def:int* 新桶 = new int[新桶数];
+    def:int i = 0;
+    loop:while (i < 新桶数) {
+        新桶[i] = -1;
+        i += 1;
+    }
+    i = 0;
+    loop:while (i < m->已用) {
+        新池[i].键 = m->池[i].键;
+        新池[i].值 = m->池[i].值;
+        def:int b = 哈希(新池[i].键, 新桶数);
+        新池[i].下一个 = 新桶[b];
+        新桶[b] = i;
+        i += 1;
+    }
+    delete m->池;
+    delete m->桶;
+    m->池 = 新池;
+    m->桶 = 新桶;
+    m->桶数 = 新桶数;
+    m->容量 = 新容量;
+}
+
+// 找到键对应的项下标，没有返回 -1
+def:int 找项(映射* m, string 键) {
+    def:项* 池 = m->池;
+    def:int* 桶 = m->桶;
+    def:int b = 哈希(键, m->桶数);
+    def:int p = 桶[b];
+    loop:while (p >= 0) {
+        if (池[p].键 == 键) {
+            return p;
+        }
+        p = 池[p].下一个;
+    }
+    return -1;
+}
+
+pub def:void 放(映射* m, string 键, int 值) {
+    def:int p = 找项(m, 键);
+    if (p >= 0) {
+        m->池[p].值 = 值;
+        return;
+    }
+    if (m->已用 >= m->容量) {
+        扩容(m);
+    }
+    def:项* 池 = m->池;
+    def:int b = 哈希(键, m->桶数);
+    池[m->已用].键 = 键;
+    池[m->已用].值 = 值;
+    池[m->已用].下一个 = m->桶[b];
+    m->桶[b] = m->已用;
+    m->已用 += 1;
+}
+
+// 没有这个键返回 0
+pub def:int 取(映射* m, string 键) {
+    def:int p = 找项(m, 键);
+    if (p < 0) {
+        return 0;
+    }
+    return m->池[p].值;
+}
+
+pub def:bool 有没有(映射* m, string 键) {
+    return 找项(m, 键) >= 0;
+}
+
+pub def:int 个数(映射* m) {
+    return m->已用;
+}
+
+pub def:int 容量(映射* m) {
+    return m->容量;
+}
+
+pub def:void 清空(映射* m) {
+    def:int i = 0;
+    loop:while (i < m->桶数) {
+        m->桶[i] = -1;
+        i += 1;
+    }
+    m->已用 = 0;
+}

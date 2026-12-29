@@ -1,0 +1,128 @@
+module lexer;
+
+// M2：用 Hamrnux 自己写一个词法器 —— 按字节扫，认得中文标识符、数字、符号、注释和行号
+
+def:int 是字母(int c) {
+    if (c >= 97 && c <= 122) { return 1; }   // a-z
+    if (c >= 65 && c <= 90) { return 1; }    // A-Z
+    if (c == 95) { return 1; }               // _
+    if (c >= 128) { return 1; }              // UTF-8 多字节（中文）
+    return 0;
+}
+
+def:int 是数字(int c) {
+    if (c >= 48 && c <= 57) {
+        return 1;
+    }
+    return 0;
+}
+
+def:int 是空白(int c) {
+    if (c == 32 || c == 9 || c == 10 || c == 13) {
+        return 1;
+    }
+    return 0;
+}
+
+// 计数[0]=标识符 [1]=数字 [2]=符号 [3]=注释，返回值是行数
+def:int 扫描(string 源码, int* 计数) {
+    def:int n = len(源码);
+    def:int i = 0;
+    def:int 行 = 1;
+
+    loop:while (i < n) {
+        def:int c = char_at(源码, i);
+
+        // 注释：// 或 /* ... */
+        if (c == 47 && i + 1 < n && char_at(源码, i + 1) == 47) {
+            计数[3] += 1;
+            i += 2;
+            loop:while (i < n && char_at(源码, i) != 10) {
+                i += 1;
+            }
+            continue;
+        }
+        if (c == 47 && i + 1 < n && char_at(源码, i + 1) == 42) {
+            计数[3] += 1;
+            i += 2;
+            loop:while (i + 1 < n && !(char_at(源码, i) == 42 && char_at(源码, i + 1) == 47)) {
+                if (char_at(源码, i) == 10) {
+                    行 += 1;
+                }
+                i += 1;
+            }
+            i += 2;
+            continue;
+        }
+
+        if (c == 10) {
+            行 += 1;
+            i += 1;
+            continue;
+        }
+        if (是空白(c)) {
+            i += 1;
+            continue;
+        }
+        if (是字母(c)) {
+            计数[0] += 1;
+            loop:while (i < n) {
+                def:int d = char_at(源码, i);
+                if (是字母(d) || 是数字(d)) {
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            continue;
+        }
+        if (是数字(c)) {
+            计数[1] += 1;
+            loop:while (i < n && 是数字(char_at(源码, i))) {
+                i += 1;
+            }
+            continue;
+        }
+        计数[2] += 1;
+        i += 1;
+    }
+    return 行;
+}
+
+def:int main() {
+    def:string 源码 = "def:int 和 = 1 + 22;\n// 一行注释\nloop:while (和 < 100) { 和 += x9; }\n/* 块注释\n   跨两行 */\n";
+
+    def:int* 计数 = new int[4];
+    def:int i = 0;
+    loop:for (i = 0; i < 4; i += 1) {
+        计数[i] = 0;
+    }
+
+    def:int 行数 = 扫描(源码, 计数);
+    print(计数[0]);
+    print(计数[1]);
+    print(计数[2]);
+    print(计数[3]);
+    print(行数);
+    print(计数[0] + 计数[1] + 计数[2]);
+
+    // 再走一遍文件：写出去、读回来、扫它
+    def:string 路径 = "hnx_lexer_input.hamr";
+    print(write_file(路径, 源码));
+    def:string 回来 = read_file(路径);
+    print(len(回来));
+
+    def:int* 计数2 = new int[4];
+    loop:for (i = 0; i < 4; i += 1) {
+        计数2[i] = 0;
+    }
+    print(扫描(回来, 计数2));
+    print(计数2[0]);
+    print(计数2[1]);
+    print(计数2[2]);
+    print(计数2[3]);
+
+    delete 计数;
+    delete 计数2;
+    return 0;
+}

@@ -1,0 +1,10 @@
+// 反例：块内声明的变量出了块就不可见
+def:int main()
+{
+    {
+        def:int 内 = 5;
+        print(内);
+    }
+    print(内);
+    return 0;
+}

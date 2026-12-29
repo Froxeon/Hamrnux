@@ -1,0 +1,822 @@
+module 词法库;
+
+// M4 自举件之一：把 hnxc 的词法器（src/lexer/Lexer.cpp）用 Hamrnux 重写。
+// 作为库模块供 tests\词法.hamr、tests\预处理.hamr 使用。
+// 记号不带文本实体，而是「源码 + 起址 + 长度」的视图，配合校验和做对拍。
+
+pub def:struct 记号 {
+    def:string 种类;
+    def:string 源码;
+    def:int 起址;
+    def:int 长度;
+    def:int 行;
+    def:int 列;
+    def:int 逻辑行;
+    def:int 和;
+}
+
+def:struct 状态 {
+    def:string 源码;
+    def:int 长;
+    def:int 位置;
+    def:int 行;
+    def:int 列;
+    def:int 逻辑行;
+    def:int 错误数;
+}
+
+def:int 取字节(状态* s, int 偏移) {
+    def:int i = s->位置 + 偏移;
+    if (i < 0 || i >= s->长) {
+        return -1;
+    }
+    return char_at(s->源码, i);
+}
+
+def:int 码点长(int 首) {
+    if (首 < 0x80) {
+        return 1;
+    }
+    if (首 >= 0xF0) {
+        return 4;
+    }
+    if (首 >= 0xE0) {
+        return 3;
+    }
+    if (首 >= 0xC0) {
+        return 2;
+    }
+    return 1;
+}
+
+// 前进一个完整字符（中文按 3 字节算一个字符，列号按码点走）
+def:void 前进(状态* s) {
+    def:int 首 = 取字节(s, 0);
+    if (首 < 0) {
+        return;
+    }
+    if (首 == 10) {
+        s->行 += 1;
+        s->逻辑行 += 1;
+        s->列 = 1;
+    } else {
+        s->列 += 1;
+    }
+    s->位置 += 码点长(首);
+}
+
+def:bool 是数字(int c) {
+    return c >= 48 && c <= 57;
+}
+
+def:bool 是十六进制(int c) {
+    if (是数字(c)) {
+        return true;
+    }
+    if (c >= 97 && c <= 102) {
+        return true;
+    }
+    if (c >= 65 && c <= 70) {
+        return true;
+    }
+    return false;
+}
+
+def:bool 是字母(int c) {
+    if (c >= 97 && c <= 122) {
+        return true;
+    }
+    if (c >= 65 && c <= 90) {
+        return true;
+    }
+    return c == 95;
+}
+
+def:bool 片段相等(string 源码, int 起, int 长, string 词) {
+    if (len(词) != 长) {
+        return false;
+    }
+    def:int i = 0;
+    loop:while (i < 长) {
+        if (char_at(源码, 起 + i) != char_at(词, i)) {
+            return false;
+        }
+        i += 1;
+    }
+    return true;
+}
+
+def:void 词法报错(状态* s, int 行, int 列, string 消息) {
+    s->错误数 += 1;
+    print(concat(to_string(行), concat(":", concat(to_string(列), concat(": error: ", 消息)))));
+}
+
+def:bool 是转义(int c) {
+    if (c == 110 || c == 116 || c == 114 || c == 48) {
+        return true;
+    }
+    if (c == 92 || c == 34 || c == 39) {
+        return true;
+    }
+    return false;
+}
+
+def:void 跳空白(状态* s) {
+    loop:while (true) {
+        def:int b = 取字节(s, 0);
+        if (b < 0) {
+            return;
+        }
+        if (b == 32 || b == 9 || b == 13 || b == 10) {
+            前进(s);
+            continue;
+        }
+        // 全角空格 U+3000 当空白
+        if (b == 0xE3 && 取字节(s, 1) == 0x80 && 取字节(s, 2) == 0x80) {
+            前进(s);
+            continue;
+        }
+        // 续行：反斜杠 + 换行，物理行 +1、逻辑行不变
+        if (b == 92 && (取字节(s, 1) == 10 || (取字节(s, 1) == 13 && 取字节(s, 2) == 10))) {
+            s->位置 += 1;
+            if (取字节(s, 0) == 13) {
+                s->位置 += 1;
+            }
+            if (取字节(s, 0) == 10) {
+                s->位置 += 1;
+            }
+            s->行 += 1;
+            s->列 = 1;
+            continue;
+        }
+        // 行注释
+        if (b == 47 && 取字节(s, 1) == 47) {
+            loop:while (取字节(s, 0) >= 0 && 取字节(s, 0) != 10) {
+                前进(s);
+            }
+            continue;
+        }
+        // 块注释
+        if (b == 47 && 取字节(s, 1) == 42) {
+            def:int 注行 = s->行;
+            def:int 注列 = s->列;
+            前进(s);
+            前进(s);
+            def:bool 闭合 = false;
+            loop:while (取字节(s, 0) >= 0) {
+                if (取字节(s, 0) == 42 && 取字节(s, 1) == 47) {
+                    前进(s);
+                    前进(s);
+                    闭合 = true;
+                    break;
+                }
+                前进(s);
+            }
+            if (!闭合) {
+                词法报错(s, 注行, 注列, "unterminated block comment (missing \"*/\")");
+            }
+            continue;
+        }
+        return;
+    }
+}
+
+// 返回 1 表示是浮点字面量
+def:int 扫数字(状态* s) {
+    def:int 起行 = s->行;
+    def:int 起列 = s->列;
+    def:int 是浮点 = 0;
+    if (取字节(s, 0) == 48 && (取字节(s, 1) == 120 || 取字节(s, 1) == 88)) {
+        前进(s);
+        前进(s);
+        def:int 数起 = s->位置;
+        loop:while (是十六进制(取字节(s, 0))) {
+            前进(s);
+        }
+        if (s->位置 == 数起) {
+            词法报错(s, 起行, 起列, "hex literal has no digits");
+        }
+    } else if (取字节(s, 0) == 48 && (取字节(s, 1) == 98 || 取字节(s, 1) == 66)) {
+        前进(s);
+        前进(s);
+        def:int 数起2 = s->位置;
+        loop:while (取字节(s, 0) == 48 || 取字节(s, 0) == 49) {
+            前进(s);
+        }
+        if (s->位置 == 数起2) {
+            词法报错(s, 起行, 起列, "binary literal has no digits");
+        }
+    } else {
+        loop:while (是数字(取字节(s, 0))) {
+            前进(s);
+        }
+        // 小数部分：点后面必须跟数字
+        if (取字节(s, 0) == 46 && 是数字(取字节(s, 1))) {
+            是浮点 = 1;
+            前进(s);
+            loop:while (是数字(取字节(s, 0))) {
+                前进(s);
+            }
+        }
+        // 指数部分
+        if (取字节(s, 0) == 101 || 取字节(s, 0) == 69) {
+            def:int 存位置 = s->位置;
+            def:int 存行 = s->行;
+            def:int 存列 = s->列;
+            前进(s);
+            if (取字节(s, 0) == 43 || 取字节(s, 0) == 45) {
+                前进(s);
+            }
+            if (是数字(取字节(s, 0))) {
+                是浮点 = 1;
+                loop:while (是数字(取字节(s, 0))) {
+                    前进(s);
+                }
+            } else {
+                s->位置 = 存位置;
+                s->行 = 存行;
+                s->列 = 存列;
+            }
+        }
+    }
+    // 后缀 u/U/l/L/f/F：吃掉不解释
+    loop:while (取字节(s, 0) == 117 || 取字节(s, 0) == 85 || 取字节(s, 0) == 108 || 取字节(s, 0) == 76 ||
+                取字节(s, 0) == 102 || 取字节(s, 0) == 70) {
+        前进(s);
+    }
+    // 数字后面紧跟标识符字符 → 报错，别静默吞掉；全角标点交给主循环报更准确的错
+    def:int 后 = 取字节(s, 0);
+    if (后 >= 0) {
+        def:bool 坏 = false;
+        if (后 < 0x80) {
+            if (是字母(后) || 是数字(后)) {
+                坏 = true;
+            }
+        } else {
+            def:string 名 = "";
+            def:string 半 = "";
+            if (!全角(三字节码(s, 0), &名, &半)) {
+                坏 = true;
+            }
+        }
+        if (坏) {
+            词法报错(s, s->行, s->列, "invalid character right after a numeric literal");
+        }
+    }
+    return 是浮点;
+}
+
+def:bool 扫字符串(状态* s) {
+    def:int 起行 = s->行;
+    def:int 起列 = s->列;
+    前进(s);  // 开头的双引号
+    loop:while (true) {
+        def:int b = 取字节(s, 0);
+        if (b < 0) {
+            词法报错(s, 起行, 起列, "unterminated string literal (missing closing double quote)");
+            return false;
+        }
+        if (b == 34) {
+            前进(s);
+            return true;
+        }
+        if (b == 10) {
+            词法报错(s, s->行, s->列, "string literal cannot span lines; use \\n for a newline");
+            return false;
+        }
+        if (b == 92) {
+            def:int 转行 = s->行;
+            def:int 转列 = s->列;
+            前进(s);
+            def:int e = 取字节(s, 0);
+            if (e < 0) {
+                词法报错(s, 起行, 起列, "unterminated string literal");
+                return false;
+            }
+            if (e == 120) {  // \xHH
+                前进(s);
+                def:int n = 0;
+                loop:while (n < 2 && 是十六进制(取字节(s, 0))) {
+                    前进(s);
+                    n += 1;
+                }
+                if (n == 0) {
+                    词法报错(s, 转行, 转列, "expected 1 to 2 hex digits after \\x");
+                }
+                continue;
+            }
+            if (e == 117) {  // \u{XXXX}
+                前进(s);
+                if (取字节(s, 0) != 123) {
+                    词法报错(s, 转行, 转列, "hex escape is written \\u{XXXX}");
+                    continue;
+                }
+                前进(s);
+                def:int n2 = 0;
+                loop:while (是十六进制(取字节(s, 0))) {
+                    前进(s);
+                    n2 += 1;
+                }
+                if (取字节(s, 0) != 125 || n2 == 0) {
+                    词法报错(s, 转行, 转列, "\\u{...} is not closed properly");
+                    continue;
+                }
+                前进(s);
+                continue;
+            }
+            if (是转义(e)) {
+                前进(s);
+                continue;
+            }
+            词法报错(s, 转行, 转列,
+                     concat("unknown escape character \\",
+                            concat(substr(s->源码, s->位置, 1),
+                                   ". supported escapes: \\n \\t \\r \\\\ \\\" \\' \\0 \\xHH \\u{XXXX}")));
+            前进(s);
+            continue;
+        }
+        前进(s);
+    }
+    return true;
+}
+
+def:bool 扫字符(状态* s) {
+    def:int 起行 = s->行;
+    def:int 起列 = s->列;
+    前进(s);  // 开头的单引号
+    if (取字节(s, 0) < 0) {
+        词法报错(s, 起行, 起列, "unterminated character literal");
+        return false;
+    }
+    if (取字节(s, 0) == 92) {
+        前进(s);
+        if (取字节(s, 0) < 0) {
+            词法报错(s, 起行, 起列, "unterminated character literal");
+            return false;
+        }
+        if (!是转义(取字节(s, 0))) {
+            词法报错(s, s->行, s->列,
+                     concat("unknown escape character \\", substr(s->源码, s->位置, 1)));
+        }
+        前进(s);
+    } else if (取字节(s, 0) == 39) {
+        词法报错(s, 起行, 起列, "empty character literal");
+        前进(s);
+        return false;
+    } else {
+        前进(s);
+    }
+    if (取字节(s, 0) != 39) {
+        词法报错(s, s->行, s->列,
+                 "character literal must hold exactly one character and end with a single quote");
+        return false;
+    }
+    前进(s);
+    return true;
+}
+
+def:string 关键字种类(string 源码, int 起, int 长) {
+    if (片段相等(源码, 起, 长, "def")) { return "KwDef"; }
+    if (片段相等(源码, 起, 长, "loop")) { return "KwLoop"; }
+    if (片段相等(源码, 起, 长, "include")) { return "KwInclude"; }
+    if (片段相等(源码, 起, 长, "from")) { return "KwFrom"; }
+    if (片段相等(源码, 起, 长, "pub")) { return "KwPub"; }
+    if (片段相等(源码, 起, 长, "module")) { return "KwModule"; }
+    if (片段相等(源码, 起, 长, "macro")) { return "KwMacro"; }
+    if (片段相等(源码, 起, 长, "if")) { return "KwIf"; }
+    if (片段相等(源码, 起, 长, "else")) { return "KwElse"; }
+    if (片段相等(源码, 起, 长, "while")) { return "KwWhile"; }
+    if (片段相等(源码, 起, 长, "for")) { return "KwFor"; }
+    if (片段相等(源码, 起, 长, "switch")) { return "KwSwitch"; }
+    if (片段相等(源码, 起, 长, "case")) { return "KwCase"; }
+    if (片段相等(源码, 起, 长, "default")) { return "KwDefault"; }
+    if (片段相等(源码, 起, 长, "fallthrough")) { return "KwFallthrough"; }
+    if (片段相等(源码, 起, 长, "return")) { return "KwReturn"; }
+    if (片段相等(源码, 起, 长, "break")) { return "KwBreak"; }
+    if (片段相等(源码, 起, 长, "continue")) { return "KwContinue"; }
+    if (片段相等(源码, 起, 长, "const")) { return "KwConst"; }
+    if (片段相等(源码, 起, 长, "override")) { return "KwOverride"; }
+    if (片段相等(源码, 起, 长, "unsigned")) { return "KwUnsigned"; }
+    if (片段相等(源码, 起, 长, "class")) { return "KwClass"; }
+    if (片段相等(源码, 起, 长, "struct")) { return "KwStruct"; }
+    if (片段相等(源码, 起, 长, "enum")) { return "KwEnum"; }
+    if (片段相等(源码, 起, 长, "true")) { return "KwTrue"; }
+    if (片段相等(源码, 起, 长, "false")) { return "KwFalse"; }
+    if (片段相等(源码, 起, 长, "and")) { return "KwAnd"; }
+    if (片段相等(源码, 起, 长, "or")) { return "KwOr"; }
+    if (片段相等(源码, 起, 长, "not")) { return "KwNot"; }
+    if (片段相等(源码, 起, 长, "self")) { return "KwSelf"; }
+    if (片段相等(源码, 起, 长, "new")) { return "KwNew"; }
+    if (片段相等(源码, 起, 长, "delete")) { return "KwDelete"; }
+    if (片段相等(源码, 起, 长, "null")) { return "KwNull"; }
+    return "Ident";
+}
+
+// 标点 / 运算符：长的先认，认出来就前进对应字节并返回种类名；返回 "" 表示不是标点。
+def:string 扫符号(状态* s) {
+    def:int b0 = 取字节(s, 0);
+    def:int b1 = 取字节(s, 1);
+    def:int b2 = 取字节(s, 2);
+
+    // 三字符
+    if (b0 == 60 && b1 == 60 && b2 == 61) { 前进(s); 前进(s); 前进(s); return "ShlAssign"; }
+    if (b0 == 62 && b1 == 62 && b2 == 61) { 前进(s); 前进(s); 前进(s); return "ShrAssign"; }
+    if (b0 == 46 && b1 == 46 && b2 == 46) { 前进(s); 前进(s); 前进(s); return "Ellipsis"; }
+
+    // 两字符
+    if (b0 == 45 && b1 == 62) { 前进(s); 前进(s); return "Arrow"; }
+    if (b0 == 60 && b1 == 60) { 前进(s); 前进(s); return "Shl"; }
+    if (b0 == 62 && b1 == 62) { 前进(s); 前进(s); return "Shr"; }
+    if (b0 == 61 && b1 == 61) { 前进(s); 前进(s); return "Eq"; }
+    if (b0 == 33 && b1 == 61) { 前进(s); 前进(s); return "Ne"; }
+    if (b0 == 60 && b1 == 61) { 前进(s); 前进(s); return "Le"; }
+    if (b0 == 62 && b1 == 61) { 前进(s); 前进(s); return "Ge"; }
+    if (b0 == 38 && b1 == 38) { 前进(s); 前进(s); return "AmpAmp"; }
+    if (b0 == 124 && b1 == 124) { 前进(s); 前进(s); return "PipePipe"; }
+    if (b0 == 43 && b1 == 61) { 前进(s); 前进(s); return "PlusAssign"; }
+    if (b0 == 45 && b1 == 61) { 前进(s); 前进(s); return "MinusAssign"; }
+    if (b0 == 42 && b1 == 61) { 前进(s); 前进(s); return "StarAssign"; }
+    if (b0 == 47 && b1 == 61) { 前进(s); 前进(s); return "SlashAssign"; }
+    if (b0 == 37 && b1 == 61) { 前进(s); 前进(s); return "PercentAssign"; }
+    if (b0 == 38 && b1 == 61) { 前进(s); 前进(s); return "AmpAssign"; }
+    if (b0 == 124 && b1 == 61) { 前进(s); 前进(s); return "PipeAssign"; }
+    if (b0 == 94 && b1 == 61) { 前进(s); 前进(s); return "CaretAssign"; }
+
+    // 单字符
+    if (b0 == 58) { 前进(s); return "Colon"; }
+    if (b0 == 59) { 前进(s); return "Semi"; }
+    if (b0 == 44) { 前进(s); return "Comma"; }
+    if (b0 == 46) { 前进(s); return "Dot"; }
+    if (b0 == 40) { 前进(s); return "LParen"; }
+    if (b0 == 41) { 前进(s); return "RParen"; }
+    if (b0 == 123) { 前进(s); return "LBrace"; }
+    if (b0 == 125) { 前进(s); return "RBrace"; }
+    if (b0 == 91) { 前进(s); return "LBracket"; }
+    if (b0 == 93) { 前进(s); return "RBracket"; }
+    if (b0 == 61) { 前进(s); return "Assign"; }
+    if (b0 == 43) { 前进(s); return "Plus"; }
+    if (b0 == 45) { 前进(s); return "Minus"; }
+    if (b0 == 42) { 前进(s); return "Star"; }
+    if (b0 == 47) { 前进(s); return "Slash"; }
+    if (b0 == 37) { 前进(s); return "Percent"; }
+    if (b0 == 38) { 前进(s); return "Amp"; }
+    if (b0 == 124) { 前进(s); return "Pipe"; }
+    if (b0 == 94) { 前进(s); return "Caret"; }
+    if (b0 == 126) { 前进(s); return "Tilde"; }
+    if (b0 == 33) { 前进(s); return "Bang"; }
+    if (b0 == 60) { 前进(s); return "Lt"; }
+    if (b0 == 62) { 前进(s); return "Gt"; }
+    if (b0 == 63) { 前进(s); return "Question"; }
+    return "";
+}
+
+pub def:int 校验和(string 源码, int 起点, int 长度) {
+    def:int 和 = 0;
+    def:int i = 0;
+    loop:while (i < 长度) {
+        和 = (和 * 31 + char_at(源码, 起点 + i)) % 1000003;
+        i += 1;
+    }
+    return 和;
+}
+
+// 三字节 UTF-8 的码点；不是三字节序列就返回 0
+def:int 三字节码(状态* s, int 偏) {
+    def:int b0 = 取字节(s, 偏);
+    def:int b1 = 取字节(s, 偏 + 1);
+    def:int b2 = 取字节(s, 偏 + 2);
+    if (b0 < 0 || b1 < 0 || b2 < 0) {
+        return 0;
+    }
+    if (b0 < 0xE0 || b0 > 0xEF) {
+        return 0;
+    }
+    return ((b0 & 15) << 12) + ((b1 & 63) << 6) + (b2 & 63);
+}
+
+// 全角标点表：命中就把名字和建议的半角写法写进出参
+def:bool 全角(int cp, string* 名, string* 半) {
+    *名 = "";
+    *半 = "";
+    if (cp == 0xFF0C) {
+        *名 = "fullwidth comma";
+        *半 = ",";
+        return true;
+    }
+    if (cp == 0x3002) {
+        *名 = "ideographic full stop";
+        *半 = ";";
+        return true;
+    }
+    if (cp == 0xFF1B) {
+        *名 = "fullwidth semicolon";
+        *半 = ";";
+        return true;
+    }
+    if (cp == 0xFF1A) {
+        *名 = "fullwidth colon";
+        *半 = ":";
+        return true;
+    }
+    if (cp == 0xFF01) {
+        *名 = "fullwidth exclamation mark";
+        *半 = "!";
+        return true;
+    }
+    if (cp == 0xFF1F) {
+        *名 = "fullwidth question mark";
+        *半 = "?";
+        return true;
+    }
+    if (cp == 0x3001) {
+        *名 = "ideographic comma";
+        *半 = ",";
+        return true;
+    }
+    if (cp == 0xFF08) {
+        *名 = "fullwidth left parenthesis";
+        *半 = "(";
+        return true;
+    }
+    if (cp == 0xFF09) {
+        *名 = "fullwidth right parenthesis";
+        *半 = ")";
+        return true;
+    }
+    if (cp == 0xFF5B) {
+        *名 = "fullwidth left curly brace";
+        *半 = "{";
+        return true;
+    }
+    if (cp == 0xFF5D) {
+        *名 = "fullwidth right curly brace";
+        *半 = "}";
+        return true;
+    }
+    if (cp == 0xFF3B) {
+        *名 = "fullwidth left square bracket";
+        *半 = "[";
+        return true;
+    }
+    if (cp == 0xFF3D) {
+        *名 = "fullwidth right square bracket";
+        *半 = "]";
+        return true;
+    }
+    if (cp == 0x3010) {
+        *名 = "left black square bracket";
+        *半 = "[";
+        return true;
+    }
+    if (cp == 0x3011) {
+        *名 = "right black square bracket";
+        *半 = "]";
+        return true;
+    }
+    if (cp == 0x300A) {
+        *名 = "left angle bracket";
+        *半 = "<";
+        return true;
+    }
+    if (cp == 0x300B) {
+        *名 = "right angle bracket";
+        *半 = ">";
+        return true;
+    }
+    if (cp == 0x201C) {
+        *名 = "left double quote";
+        *半 = "\"";
+        return true;
+    }
+    if (cp == 0x201D) {
+        *名 = "right double quote";
+        *半 = "\"";
+        return true;
+    }
+    if (cp == 0x2018) {
+        *名 = "left single quote";
+        *半 = "'";
+        return true;
+    }
+    if (cp == 0x2019) {
+        *名 = "right single quote";
+        *半 = "'";
+        return true;
+    }
+    if (cp == 0xFF0B) {
+        *名 = "fullwidth plus sign";
+        *半 = "+";
+        return true;
+    }
+    if (cp == 0xFF0D) {
+        *名 = "fullwidth hyphen-minus";
+        *半 = "-";
+        return true;
+    }
+    if (cp == 0xFF0A) {
+        *名 = "fullwidth asterisk";
+        *半 = "*";
+        return true;
+    }
+    if (cp == 0xFF0F) {
+        *名 = "fullwidth solidus";
+        *半 = "/";
+        return true;
+    }
+    if (cp == 0xFF1C) {
+        *名 = "fullwidth less-than sign";
+        *半 = "<";
+        return true;
+    }
+    if (cp == 0xFF1E) {
+        *名 = "fullwidth greater-than sign";
+        *半 = ">";
+        return true;
+    }
+    if (cp == 0xFF1D) {
+        *名 = "fullwidth equals sign";
+        *半 = "=";
+        return true;
+    }
+    if (cp == 0xFF06) {
+        *名 = "fullwidth ampersand";
+        *半 = "&";
+        return true;
+    }
+    if (cp == 0xFF5C) {
+        *名 = "fullwidth vertical line";
+        *半 = "|";
+        return true;
+    }
+    if (cp == 0xFF5E) {
+        *名 = "fullwidth tilde";
+        *半 = "~";
+        return true;
+    }
+    if (cp == 0xFF05) {
+        *名 = "fullwidth percent sign";
+        *半 = "%";
+        return true;
+    }
+    if (cp == 0xFF04) {
+        *名 = "fullwidth dollar sign";
+        *半 = "$";
+        return true;
+    }
+    if (cp == 0xFF20) {
+        *名 = "fullwidth commercial at";
+        *半 = "@";
+        return true;
+    }
+    if (cp == 0xFF03) {
+        *名 = "fullwidth number sign";
+        *半 = "#";
+        return true;
+    }
+    return false;
+}
+
+// 返回 token 个数（含末尾的 End）
+pub def:int 词法分析(string 源码, 记号* 输出, int 上限, int* 错误数) {
+    def:状态 s;
+    s.源码 = 源码;
+    s.长 = len(源码);
+    s.位置 = 0;
+    s.行 = 1;
+    s.列 = 1;
+    s.逻辑行 = 1;
+    s.错误数 = 0;
+
+    // 跳过 UTF-8 BOM
+    if (s.长 >= 3 && char_at(源码, 0) == 0xEF && char_at(源码, 1) == 0xBB && char_at(源码, 2) == 0xBF) {
+        s.位置 = 3;
+    }
+
+    def:int 计数 = 0;
+    loop:while (true) {
+        跳空白(&s);
+        def:int b = 取字节(&s, 0);
+        if (b < 0) {
+            break;
+        }
+        if (计数 >= 上限 - 1) {
+            break;
+        }
+        def:int 起行 = s.行;
+        def:int 起列 = s.列;
+        def:int 起逻辑行 = s.逻辑行;
+        def:int 起址 = s.位置;
+        def:string 种类 = "";
+
+        if (b >= 0x80) {
+            def:string 名0 = "";
+            def:string 半0 = "";
+            if (全角(三字节码(&s, 0), &名0, &半0)) {
+                def:string 消0 = concat("found ", 名0);
+                if (len(半0) > 0) {
+                    消0 = concat(消0, concat("; please use the halfwidth \"", concat(半0, "\"")));
+                }
+                词法报错(&s, 起行, 起列, 消0);
+                前进(&s);
+                前进(&s);
+                前进(&s);
+                continue;
+            }
+        }
+
+        if (是数字(b)) {
+            if (扫数字(&s) == 1) {
+                种类 = "FloatLit";
+            } else {
+                种类 = "IntLit";
+            }
+        } else if (b == 34) {
+            if (!扫字符串(&s)) {
+                continue;
+            }
+            种类 = "StrLit";
+        } else if (b == 39) {
+            if (!扫字符(&s)) {
+                continue;
+            }
+            种类 = "CharLit";
+        } else if (是字母(b) || b >= 0x80) {
+            def:bool 断 = false;
+            loop:while (true) {
+                def:int c = 取字节(&s, 0);
+                if (c < 0) {
+                    break;
+                }
+                if (c < 0x80) {
+                    if (!是字母(c) && !是数字(c)) {
+                        break;
+                    }
+                    前进(&s);
+                    continue;
+                }
+                def:string 名1 = "";
+                def:string 半1 = "";
+                if (全角(三字节码(&s, 0), &名1, &半1)) {
+                    def:string 消1 = concat("identifier cannot contain ", 名1);
+                    if (len(半1) > 0) {
+                        消1 = concat(消1, concat("; did you mean \"", concat(半1, "\"?")));
+                    }
+                    词法报错(&s, s.行, s.列, 消1);
+                    断 = true;
+                    break;
+                }
+                前进(&s);
+            }
+            if (断) {
+                continue;
+            }
+            种类 = 关键字种类(源码, 起址, s.位置 - 起址);
+        } else {
+            种类 = 扫符号(&s);
+            if (len(种类) == 0) {
+                if (b < 0x80) {
+                    词法报错(&s, 起行, 起列,
+                             concat("unrecognized character '", concat(substr(源码, 起址, 1), "'")));
+                } else {
+                    词法报错(&s, 起行, 起列, "unrecognized character");
+                }
+                前进(&s);
+                continue;
+            }
+        }
+
+        输出[计数].种类 = 种类;
+        输出[计数].源码 = 源码;
+        输出[计数].起址 = 起址;
+        输出[计数].长度 = s.位置 - 起址;
+        输出[计数].行 = 起行;
+        输出[计数].列 = 起列;
+        输出[计数].逻辑行 = 起逻辑行;
+        输出[计数].和 = 校验和(源码, 起址, s.位置 - 起址);
+        计数 += 1;
+    }
+
+    输出[计数].种类 = "End";
+    输出[计数].源码 = 源码;
+    输出[计数].起址 = s.位置;
+    输出[计数].长度 = 0;
+    输出[计数].行 = s.行;
+    输出[计数].列 = s.列;
+    输出[计数].逻辑行 = s.逻辑行;
+    输出[计数].和 = 0;
+    计数 += 1;
+    *错误数 = s.错误数;
+    return 计数;
+}
+
+// 对拍用的一行摘要：行:列|种类|字节数|校验和
+pub def:string 拼接(记号* t) {
+    return concat(to_string(t->行),
+                  concat(":",
+                         concat(to_string(t->列),
+                                concat("|",
+                                       concat(t->种类,
+                                              concat("|",
+                                                     concat(to_string(t->长度),
+                                                            concat("|", to_string(t->和)))))))));
+}

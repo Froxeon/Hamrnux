@@ -1,0 +1,19 @@
+// 递归 + 循环 + 变量，验证表达式和调用的代码生成
+
+def:int fib(int n)
+{
+    if (n < 2) { return n; }
+    return fib(n - 1) + fib(n - 2);
+}
+
+def:int main()
+{
+    def:int 总和 = 0;
+    def:int i = 0;
+    loop:while (i < 10) {
+        总和 = 总和 + fib(i);
+        i = i + 1;
+    }
+    print(总和);
+    return 0;
+}

@@ -1,0 +1,19 @@
+// 构造 / 析构函数的名字必须等于类型名
+def:struct 点
+{
+    def:int x;
+
+    def:线(int a)      // 构造函数必须叫 点
+    {
+        self.x = a;
+    }
+
+    def:~线()          // 析构函数必须叫 ~点
+    {
+    }
+}
+
+def:int main()
+{
+    return 0;
+}

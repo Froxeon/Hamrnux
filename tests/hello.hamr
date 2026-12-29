@@ -1,0 +1,16 @@
+// 第一个 Hamrnux 程序
+// 中文注释、中文标识符、字符串里的全角标点都应该正常工作
+
+def:int 打招呼()
+{
+    print("Hello, world!");
+    print("你好，Hamrnux！这是一门中文友好的系统级语言。");
+    return 0;
+}
+
+def:int main()
+{
+    def:string 名字 = "世界";
+    print(名字);
+    return 打招呼();
+}

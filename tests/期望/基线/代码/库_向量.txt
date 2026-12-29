@@ -1,0 +1,757 @@
+.intel_syntax noprefix
+.text
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 368
+    call 向量__新建
+    mov qword ptr [rbp - 8], rax
+    mov eax, 0
+    mov dword ptr [rbp - 16], eax
+.Lwhile1:
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 24], eax
+    mov eax, 10
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 24]
+    mov ecx, dword ptr [rbp - 32]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lwend2
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 40], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 64], eax
+    mov eax, dword ptr [rbp - 56]
+    mov ecx, dword ptr [rbp - 64]
+    imul eax, ecx
+    mov dword ptr [rbp - 48], eax
+    mov rcx, qword ptr [rbp - 40]
+    mov edx, dword ptr [rbp - 48]
+    call 向量__加
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 72], rax
+    mov rcx, qword ptr [rbp - 72]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 80], eax
+    mov eax, 1
+    mov dword ptr [rbp - 88], eax
+    mov eax, dword ptr [rbp - 80]
+    mov ecx, dword ptr [rbp - 88]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 72]
+    mov dword ptr [rcx], eax
+    jmp .Lwhile1
+.Lwend2:
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 96], rax
+    mov rcx, qword ptr [rbp - 96]
+    call 向量__长度
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 104], rax
+    mov rcx, qword ptr [rbp - 104]
+    call 向量__容量
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 112], rax
+    mov eax, 3
+    mov dword ptr [rbp - 120], eax
+    mov rcx, qword ptr [rbp - 112]
+    mov edx, dword ptr [rbp - 120]
+    call 向量__取
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 128], rax
+    mov eax, 0
+    mov rcx, qword ptr [rbp - 128]
+    mov dword ptr [rcx], eax
+.Lfcond3:
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 136], eax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 144], rax
+    mov rcx, qword ptr [rbp - 144]
+    call 向量__长度
+    mov dword ptr [rbp - 152], eax
+    mov eax, dword ptr [rbp - 136]
+    mov ecx, dword ptr [rbp - 152]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lfend5
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 160], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 168], eax
+    mov rcx, qword ptr [rbp - 160]
+    mov edx, dword ptr [rbp - 168]
+    call 向量__取
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+.Lfstep4:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 176], rax
+    mov rcx, qword ptr [rbp - 176]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 184], eax
+    mov eax, 1
+    mov dword ptr [rbp - 192], eax
+    mov eax, dword ptr [rbp - 184]
+    mov ecx, dword ptr [rbp - 192]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 176]
+    mov dword ptr [rcx], eax
+    jmp .Lfcond3
+.Lfend5:
+.Lfbreak6:
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 200], rax
+    mov eax, 0
+    mov dword ptr [rbp - 208], eax
+    mov eax, 99
+    mov dword ptr [rbp - 216], eax
+    mov rcx, qword ptr [rbp - 200]
+    mov edx, dword ptr [rbp - 208]
+    mov r8d, dword ptr [rbp - 216]
+    call 向量__设
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 224], rax
+    mov eax, 0
+    mov dword ptr [rbp - 232], eax
+    mov rcx, qword ptr [rbp - 224]
+    mov edx, dword ptr [rbp - 232]
+    call 向量__取
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 240], rax
+    mov eax, 99
+    mov dword ptr [rbp - 248], eax
+    mov rcx, qword ptr [rbp - 240]
+    mov edx, dword ptr [rbp - 248]
+    call 向量__取
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 256], rax
+    mov eax, 99
+    mov dword ptr [rbp - 264], eax
+    mov eax, 5
+    mov dword ptr [rbp - 272], eax
+    mov rcx, qword ptr [rbp - 256]
+    mov edx, dword ptr [rbp - 264]
+    mov r8d, dword ptr [rbp - 272]
+    call 向量__设
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 280], rax
+    mov rcx, qword ptr [rbp - 280]
+    call 向量__删末
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 288], rax
+    mov rcx, qword ptr [rbp - 288]
+    call 向量__长度
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 296], rax
+    mov rcx, qword ptr [rbp - 296]
+    call 向量__清空
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 304], rax
+    mov rcx, qword ptr [rbp - 304]
+    call 向量__长度
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 312], rax
+    mov rcx, qword ptr [rbp - 312]
+    call 向量__容量
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 320], rax
+    mov rcx, qword ptr [rbp - 320]
+    call 向量__释放
+    mov eax, 123
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 328], eax
+    mov eax, dword ptr [rbp - 328]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl 向量__新建
+向量__新建:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 80
+    mov ecx, 16
+    call malloc
+    mov qword ptr [rbp - 16], rax
+    mov rdi, qword ptr [rbp - 16]
+    mov ecx, 16
+    xor eax, eax
+    rep stosb
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 8], rax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 24], rax
+    xor eax, eax
+    mov rcx, qword ptr [rbp - 24]
+    mov qword ptr [rcx], rax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov qword ptr [rbp - 32], rax
+    mov eax, 0
+    mov rcx, qword ptr [rbp - 32]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 12
+    mov qword ptr [rbp - 40], rax
+    mov eax, 0
+    mov rcx, qword ptr [rbp - 40]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 48], rax
+    mov rax, qword ptr [rbp - 48]
+    jmp .Lret7
+    mov eax, 0
+.Lret7:
+    leave
+    ret
+
+.globl 向量__释放
+向量__释放:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 80
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 16], rax
+    xor eax, eax
+    mov qword ptr [rbp - 24], rax
+    mov rax, qword ptr [rbp - 16]
+    mov rcx, qword ptr [rbp - 24]
+    cmp rax, rcx
+    setne al
+    movzx eax, al
+    test eax, eax
+    je .Lelse9
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov rcx, rax
+    call free
+.Lelse9:
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 32], rax
+    xor eax, eax
+    mov rcx, qword ptr [rbp - 32]
+    mov qword ptr [rcx], rax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov qword ptr [rbp - 40], rax
+    mov eax, 0
+    mov rcx, qword ptr [rbp - 40]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 12
+    mov qword ptr [rbp - 48], rax
+    mov eax, 0
+    mov rcx, qword ptr [rbp - 48]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    mov rcx, rax
+    call free
+    mov eax, 0
+.Lret8:
+    leave
+    ret
+
+.globl 向量__扩容
+向量__扩容:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 272
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov rax, qword ptr [rbp - 8]
+    add rax, 12
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 48], eax
+    mov eax, 2
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 48]
+    mov ecx, dword ptr [rbp - 56]
+    imul eax, ecx
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 24]
+    mov dword ptr [rbp - 64], eax
+    mov eax, 4
+    mov dword ptr [rbp - 72], eax
+    mov eax, dword ptr [rbp - 64]
+    mov ecx, dword ptr [rbp - 72]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lelse12
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 80], rax
+    mov eax, 4
+    mov rcx, qword ptr [rbp - 80]
+    mov dword ptr [rcx], eax
+.Lelse12:
+.Lwhile14:
+    mov eax, dword ptr [rbp - 24]
+    mov dword ptr [rbp - 88], eax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 96], eax
+    mov eax, dword ptr [rbp - 88]
+    mov ecx, dword ptr [rbp - 96]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lwend15
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 104], rax
+    mov eax, dword ptr [rbp - 24]
+    mov dword ptr [rbp - 112], eax
+    mov eax, 2
+    mov dword ptr [rbp - 120], eax
+    mov eax, dword ptr [rbp - 112]
+    mov ecx, dword ptr [rbp - 120]
+    imul eax, ecx
+    mov rcx, qword ptr [rbp - 104]
+    mov dword ptr [rcx], eax
+    jmp .Lwhile14
+.Lwend15:
+    mov eax, dword ptr [rbp - 24]
+    mov qword ptr [rbp - 128], rax
+    mov rax, qword ptr [rbp - 128]
+    imul rax, 4
+    mov qword ptr [rbp - 136], rax
+    mov rcx, qword ptr [rbp - 136]
+    call malloc
+    mov qword ptr [rbp - 144], rax
+    mov rdi, qword ptr [rbp - 144]
+    mov rcx, qword ptr [rbp - 136]
+    xor eax, eax
+    rep stosb
+    mov rax, qword ptr [rbp - 144]
+    mov qword ptr [rbp - 32], rax
+    mov eax, 0
+    mov dword ptr [rbp - 40], eax
+.Lwhile16:
+    mov eax, dword ptr [rbp - 40]
+    mov dword ptr [rbp - 152], eax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 160], eax
+    mov eax, dword ptr [rbp - 152]
+    mov ecx, dword ptr [rbp - 160]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lwend17
+    lea rax, [rbp - 32]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 168], rax
+    mov eax, dword ptr [rbp - 40]
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 168]
+    mov qword ptr [rbp - 176], rax
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 184], rax
+    mov eax, dword ptr [rbp - 40]
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 184]
+    mov eax, dword ptr [rax]
+    mov rcx, qword ptr [rbp - 176]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 40]
+    mov qword ptr [rbp - 192], rax
+    mov rcx, qword ptr [rbp - 192]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 200], eax
+    mov eax, 1
+    mov dword ptr [rbp - 208], eax
+    mov eax, dword ptr [rbp - 200]
+    mov ecx, dword ptr [rbp - 208]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 192]
+    mov dword ptr [rcx], eax
+    jmp .Lwhile16
+.Lwend17:
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 216], rax
+    xor eax, eax
+    mov qword ptr [rbp - 224], rax
+    mov rax, qword ptr [rbp - 216]
+    mov rcx, qword ptr [rbp - 224]
+    cmp rax, rcx
+    setne al
+    movzx eax, al
+    test eax, eax
+    je .Lelse18
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov rcx, rax
+    call free
+.Lelse18:
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 232], rax
+    mov rax, qword ptr [rbp - 32]
+    mov rcx, qword ptr [rbp - 232]
+    mov qword ptr [rcx], rax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 12
+    mov qword ptr [rbp - 240], rax
+    mov eax, dword ptr [rbp - 24]
+    mov rcx, qword ptr [rbp - 240]
+    mov dword ptr [rcx], eax
+    mov eax, 0
+.Lret11:
+    leave
+    ret
+
+.globl 向量__加
+向量__加:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 144
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 24], eax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 12
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 24]
+    mov ecx, dword ptr [rbp - 32]
+    cmp eax, ecx
+    setge al
+    movzx eax, al
+    test eax, eax
+    je .Lelse21
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 40], rax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 56], eax
+    mov eax, 1
+    mov dword ptr [rbp - 64], eax
+    mov eax, dword ptr [rbp - 56]
+    mov ecx, dword ptr [rbp - 64]
+    add eax, ecx
+    mov dword ptr [rbp - 48], eax
+    mov rcx, qword ptr [rbp - 40]
+    mov edx, dword ptr [rbp - 48]
+    call 向量__扩容
+.Lelse21:
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 72], rax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 72]
+    mov qword ptr [rbp - 80], rax
+    mov eax, dword ptr [rbp - 16]
+    mov rcx, qword ptr [rbp - 80]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov qword ptr [rbp - 88], rax
+    mov rcx, qword ptr [rbp - 88]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 96], eax
+    mov eax, 1
+    mov dword ptr [rbp - 104], eax
+    mov eax, dword ptr [rbp - 96]
+    mov ecx, dword ptr [rbp - 104]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 88]
+    mov dword ptr [rcx], eax
+    mov eax, 0
+.Lret20:
+    leave
+    ret
+
+.globl 向量__取
+向量__取:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 112
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 24], eax
+    mov eax, 0
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 24]
+    mov ecx, dword ptr [rbp - 32]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    jne .Lsc26
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 40], eax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 48], eax
+    mov eax, dword ptr [rbp - 40]
+    mov ecx, dword ptr [rbp - 48]
+    cmp eax, ecx
+    setge al
+    movzx eax, al
+    test eax, eax
+    setne al
+    movzx eax, al
+    jmp .Lscend27
+.Lsc26:
+    mov eax, 1
+.Lscend27:
+    test eax, eax
+    je .Lelse24
+    mov eax, 0
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 56]
+    jmp .Lret23
+.Lelse24:
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 64], rax
+    mov eax, dword ptr [rbp - 16]
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 64]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 72], eax
+    mov eax, dword ptr [rbp - 72]
+    jmp .Lret23
+    mov eax, 0
+.Lret23:
+    leave
+    ret
+
+.globl 向量__设
+向量__设:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 112
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov dword ptr [rbp - 24], r8d
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 32], eax
+    mov eax, 0
+    mov dword ptr [rbp - 40], eax
+    mov eax, dword ptr [rbp - 32]
+    mov ecx, dword ptr [rbp - 40]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    jne .Lsc31
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 48], eax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 48]
+    mov ecx, dword ptr [rbp - 56]
+    cmp eax, ecx
+    setge al
+    movzx eax, al
+    test eax, eax
+    setne al
+    movzx eax, al
+    jmp .Lscend32
+.Lsc31:
+    mov eax, 1
+.Lscend32:
+    test eax, eax
+    je .Lelse29
+    jmp .Lret28
+.Lelse29:
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 64], rax
+    mov eax, dword ptr [rbp - 16]
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 64]
+    mov qword ptr [rbp - 72], rax
+    mov eax, dword ptr [rbp - 24]
+    mov rcx, qword ptr [rbp - 72]
+    mov dword ptr [rcx], eax
+    mov eax, 0
+.Lret28:
+    leave
+    ret
+
+.globl 向量__长度
+向量__长度:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 16]
+    jmp .Lret33
+    mov eax, 0
+.Lret33:
+    leave
+    ret
+
+.globl 向量__容量
+向量__容量:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    add rax, 12
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 16]
+    jmp .Lret34
+    mov eax, 0
+.Lret34:
+    leave
+    ret
+
+.globl 向量__清空
+向量__清空:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov qword ptr [rbp - 16], rax
+    mov eax, 0
+    mov rcx, qword ptr [rbp - 16]
+    mov dword ptr [rcx], eax
+    mov eax, 0
+.Lret35:
+    leave
+    ret
+
+.globl 向量__删末
+向量__删末:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 112
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 16], eax
+    mov eax, 0
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 16]
+    mov ecx, dword ptr [rbp - 24]
+    cmp eax, ecx
+    sete al
+    movzx eax, al
+    test eax, eax
+    je .Lelse37
+    mov eax, 0
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
+    jmp .Lret36
+.Lelse37:
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov qword ptr [rbp - 40], rax
+    mov rcx, qword ptr [rbp - 40]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 48], eax
+    mov eax, 1
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 48]
+    mov ecx, dword ptr [rbp - 56]
+    sub eax, ecx
+    mov rcx, qword ptr [rbp - 40]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 64], rax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 64]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 72], eax
+    mov eax, dword ptr [rbp - 72]
+    jmp .Lret36
+    mov eax, 0
+.Lret36:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"

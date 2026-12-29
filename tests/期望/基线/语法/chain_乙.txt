@@ -1,0 +1,7 @@
+# exit=0
+(program entry 乙)
+(module 乙)
+  (import 丁 @2:1)
+  (func 乙值 (ret int) @3:5 (pub) (block @3:18 (return @3:20 (binary + (call 底 () @3:27) (int 1 @3:33) @3:31))))
+(module 丁)
+  (func 底 (ret int) @2:5 (pub) (block @2:17 (return @2:19 (int 4 @2:26))))

@@ -1,0 +1,21 @@
+module bad_全局;
+
+def:struct 点 {
+    def:int x;
+}
+
+def:const int 上限 = 10;
+def:int 计数 = 0;
+def:int 坏 = 求值();
+def:点 原点 = 3;
+
+def:int 求值() {
+    return 1;
+}
+
+def:int main() {
+    上限 = 11;
+    计数 += 1;
+    上限 += 1;
+    return 0;
+}

@@ -1,0 +1,118 @@
+module 字符串;
+
+// 标准库：字符串工具（按字节处理，和语言本身的 string 语义一致）。
+// 用法：include 字符串;  然后 字符串.找(s, 子) / 字符串.分割(s, 分隔, &数)
+
+// s 从 起 开始的那一段是不是 子
+def:bool 匹配(string s, int 起, string 子) {
+    def:int n = len(子);
+    if (起 < 0 || 起 + n > len(s)) {
+        return false;
+    }
+    def:int i = 0;
+    loop:while (i < n) {
+        if (char_at(s, 起 + i) != char_at(子, i)) {
+            return false;
+        }
+        i += 1;
+    }
+    return true;
+}
+
+// 找 子 第一次出现的位置，没有返回 -1；空子串返回 0
+pub def:int 找(string s, string 子) {
+    def:int n = len(子);
+    if (n == 0) {
+        return 0;
+    }
+    def:int i = 0;
+    loop:while (i + n <= len(s)) {
+        if (匹配(s, i, 子)) {
+            return i;
+        }
+        i += 1;
+    }
+    return -1;
+}
+
+pub def:int 找尾(string s, string 子) {
+    def:int n = len(子);
+    if (n == 0) {
+        return len(s);
+    }
+    def:int i = len(s) - n;
+    loop:while (i >= 0) {
+        if (匹配(s, i, 子)) {
+            return i;
+        }
+        i -= 1;
+    }
+    return -1;
+}
+
+pub def:bool 含(string s, string 子) {
+    return 找(s, 子) >= 0;
+}
+
+pub def:bool 开头(string s, string 子) {
+    return 匹配(s, 0, 子);
+}
+
+pub def:bool 结尾(string s, string 子) {
+    def:int n = len(子);
+    if (n > len(s)) {
+        return false;
+    }
+    return 匹配(s, len(s) - n, 子);
+}
+
+// 把 s 重复 n 次（n <= 0 返回空串）
+pub def:string 重复(string s, int 次) {
+    def:string 果 = "";
+    def:int i = 0;
+    loop:while (i < 次) {
+        果 = concat(果, s);
+        i += 1;
+    }
+    return 果;
+}
+
+// 按 分隔 切开：返回一段 string 数组，段数写进 *个数。
+// 分隔 为空串时整串作为一段；相邻分隔符之间算一个空段。
+pub def:string* 分割(string s, string 分隔, int* 个数) {
+    def:string* 段 = null;
+    def:int 隔长 = len(分隔);
+    if (隔长 == 0) {
+        段 = new string[1];
+        段[0] = s;
+        *个数 = 1;
+        return 段;
+    }
+    def:int 数 = 1;
+    def:int i = 0;
+    loop:while (i + 隔长 <= len(s)) {
+        if (匹配(s, i, 分隔)) {
+            数 += 1;
+            i += 隔长;
+        } else {
+            i += 1;
+        }
+    }
+    段 = new string[数];
+    def:int 序 = 0;
+    def:int 起 = 0;
+    i = 0;
+    loop:while (i + 隔长 <= len(s)) {
+        if (匹配(s, i, 分隔)) {
+            段[序] = substr(s, 起, i - 起);
+            序 += 1;
+            i += 隔长;
+            起 = i;
+        } else {
+            i += 1;
+        }
+    }
+    段[序] = substr(s, 起, len(s) - 起);
+    *个数 = 数;
+    return 段;
+}

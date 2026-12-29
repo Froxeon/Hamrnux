@@ -1,0 +1,188 @@
+.intel_syntax noprefix
+.text
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 256
+    lea rax, [rip + .LC0]
+    mov qword ptr [rbp - 8], rax
+    lea rax, [rip + .LC1]
+    mov qword ptr [rbp - 16], rax
+    lea rax, [rip + .LC0]
+    mov qword ptr [rbp - 24], rax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 40], rax
+    lea rax, [rip + .LC0]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 40]
+    mov rdx, qword ptr [rbp - 48]
+    call strcmp
+    cmp eax, 0
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 56], rax
+    lea rax, [rip + .LC0]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 56]
+    mov rdx, qword ptr [rbp - 64]
+    call strcmp
+    cmp eax, 0
+    setne al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 72], rax
+    mov rax, qword ptr [rbp - 24]
+    mov qword ptr [rbp - 80], rax
+    mov rcx, qword ptr [rbp - 72]
+    mov rdx, qword ptr [rbp - 80]
+    call strcmp
+    cmp eax, 0
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 88], rax
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 96], rax
+    mov rcx, qword ptr [rbp - 88]
+    mov rdx, qword ptr [rbp - 96]
+    call strcmp
+    cmp eax, 0
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 104], rax
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 112], rax
+    mov rcx, qword ptr [rbp - 104]
+    mov rdx, qword ptr [rbp - 112]
+    call strcmp
+    cmp eax, 0
+    setl al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 120], rax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 128], rax
+    mov rcx, qword ptr [rbp - 120]
+    mov rdx, qword ptr [rbp - 128]
+    call strcmp
+    cmp eax, 0
+    setg al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 136], rax
+    mov rax, qword ptr [rbp - 24]
+    mov qword ptr [rbp - 144], rax
+    mov rcx, qword ptr [rbp - 136]
+    mov rdx, qword ptr [rbp - 144]
+    call strcmp
+    cmp eax, 0
+    setle al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 152], rax
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 160], rax
+    mov rcx, qword ptr [rbp - 152]
+    mov rdx, qword ptr [rbp - 160]
+    call strcmp
+    cmp eax, 0
+    setge al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    xor eax, eax
+    mov qword ptr [rbp - 32], rax
+    mov rax, qword ptr [rbp - 32]
+    mov qword ptr [rbp - 168], rax
+    xor eax, eax
+    mov qword ptr [rbp - 176], rax
+    mov rax, qword ptr [rbp - 168]
+    mov rcx, qword ptr [rbp - 176]
+    cmp rax, rcx
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 184], rax
+    xor eax, eax
+    mov qword ptr [rbp - 192], rax
+    mov rax, qword ptr [rbp - 184]
+    mov rcx, qword ptr [rbp - 192]
+    cmp rax, rcx
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 200], rax
+    lea rax, [rip + .LC0]
+    mov qword ptr [rbp - 208], rax
+    mov rcx, qword ptr [rbp - 200]
+    mov rdx, qword ptr [rbp - 208]
+    call strcmp
+    cmp eax, 0
+    sete al
+    movzx eax, al
+    test eax, eax
+    je .Lelse1
+    lea rax, [rip + .LC3]
+    mov rcx, rax
+    call puts
+.Lelse1:
+    mov eax, 0
+    mov dword ptr [rbp - 216], eax
+    mov eax, dword ptr [rbp - 216]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "abc"
+.LC1:
+    .asciz "abd"
+.LC2:
+    .asciz "%d\012"
+.LC3:
+    .asciz "match"

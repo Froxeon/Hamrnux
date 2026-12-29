@@ -1,0 +1,106 @@
+module 链表;
+
+// 标准库：int 单链表（尾插），节点各自 new 出来。
+// 用法：include 链表;  然后 链表.新建() / 链表.加(l, 值) / 链表.取(l, i)
+
+pub def:struct 节点 {
+    def:int 值;
+    def:节点* 下一个;
+}
+
+pub def:struct 链表 {
+    def:节点* 头;
+    def:节点* 尾;
+    def:int 个数;
+}
+
+pub def:链表* 新建() {
+    def:链表* l = new 链表;
+    l->头 = null;
+    l->尾 = null;
+    l->个数 = 0;
+    return l;
+}
+
+// 从尾插，O(1)
+pub def:void 加(链表* l, int 值) {
+    def:节点* n = new 节点;
+    n->值 = 值;
+    n->下一个 = null;
+    if (l->尾 == null) {
+        l->头 = n;
+        l->尾 = n;
+    } else {
+        l->尾->下一个 = n;
+        l->尾 = n;
+    }
+    l->个数 += 1;
+}
+
+// 从头顶，O(1)
+pub def:void 前插(链表* l, int 值) {
+    def:节点* n = new 节点;
+    n->值 = 值;
+    n->下一个 = l->头;
+    l->头 = n;
+    if (l->尾 == null) {
+        l->尾 = n;
+    }
+    l->个数 += 1;
+}
+
+// 越界返回 0
+pub def:int 取(链表* l, int 序) {
+    if (序 < 0 || 序 >= l->个数) {
+        return 0;
+    }
+    def:节点* p = l->头;
+    def:int i = 0;
+    loop:while (i < 序) {
+        p = p->下一个;
+        i += 1;
+    }
+    return p->值;
+}
+
+pub def:bool 含(链表* l, int 值) {
+    def:节点* p = l->头;
+    loop:while (p != null) {
+        if (p->值 == 值) {
+            return true;
+        }
+        p = p->下一个;
+    }
+    return false;
+}
+
+pub def:int 长度(链表* l) {
+    return l->个数;
+}
+
+pub def:int 求和(链表* l) {
+    def:int 和 = 0;
+    def:节点* p = l->头;
+    loop:while (p != null) {
+        和 += p->值;
+        p = p->下一个;
+    }
+    return 和;
+}
+
+pub def:void 清空(链表* l) {
+    def:节点* p = l->头;
+    loop:while (p != null) {
+        def:节点* 下 = p->下一个;
+        delete p;
+        p = 下;
+    }
+    l->头 = null;
+    l->尾 = null;
+    l->个数 = 0;
+}
+
+pub def:void 释放(链表* l) {
+    清空(l);
+    delete l;
+}

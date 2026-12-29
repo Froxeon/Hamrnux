@@ -1,0 +1,331 @@
+.intel_syntax noprefix
+.text
+
+.globl 全局__加一
+全局__加一:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    lea rax, [rip + 全局__计数]
+    mov qword ptr [rbp - 8], rax
+    mov rcx, qword ptr [rbp - 8]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 16], eax
+    mov eax, 1
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 16]
+    mov ecx, dword ptr [rbp - 24]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 8]
+    mov dword ptr [rcx], eax
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl 全局__改名
+全局__改名:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    lea rax, [rip + 全局__名字]
+    mov qword ptr [rbp - 16], rax
+    mov rax, qword ptr [rbp - 8]
+    mov rcx, qword ptr [rbp - 16]
+    mov qword ptr [rcx], rax
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.globl 全局__分类
+全局__分类:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 80
+    mov dword ptr [rbp - 8], ecx
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 16], eax
+    cmp dword ptr [rbp - 16], 16
+    je .Lcase4
+    cmp dword ptr [rbp - 16], 64
+    je .Lcase5
+    jmp .Lcase6
+.Lcase4:
+    mov eax, 100
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 24]
+    jmp .Lret2
+    jmp .Lswend3
+.Lcase5:
+    mov eax, 200
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
+    jmp .Lret2
+    jmp .Lswend3
+.Lcase6:
+    mov eax, 0
+    mov dword ptr [rbp - 40], eax
+    mov eax, dword ptr [rbp - 40]
+    jmp .Lret2
+    jmp .Lswend3
+.Lswend3:
+    mov eax, 0
+.Lret2:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 240
+    mov eax, dword ptr [rip + 全局__桶数]
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov eax, dword ptr [rip + 全局__池上限]
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rip + 全局__版本]
+    mov rcx, rax
+    call puts
+    mov eax, dword ptr [rip + 全局__调试]
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov eax, dword ptr [rip + 全局__负数]
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rip + 全局__空名]
+    mov qword ptr [rbp - 8], rax
+    xor eax, eax
+    mov qword ptr [rbp - 16], rax
+    mov rax, qword ptr [rbp - 8]
+    mov rcx, qword ptr [rbp - 16]
+    cmp rax, rcx
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov eax, dword ptr [rip + 全局__计数]
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    call 全局__加一
+    call 全局__加一
+    mov eax, dword ptr [rip + 全局__计数]
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rip + 全局__名字]
+    mov rcx, rax
+    call puts
+    lea rax, [rip + .LC3]
+    mov qword ptr [rbp - 24], rax
+    mov rcx, qword ptr [rbp - 24]
+    call 全局__改名
+    mov rax, qword ptr [rip + 全局__名字]
+    mov rcx, rax
+    call puts
+    mov eax, 16
+    mov dword ptr [rbp - 32], eax
+    mov ecx, dword ptr [rbp - 32]
+    call 全局__分类
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov eax, 64
+    mov dword ptr [rbp - 40], eax
+    mov ecx, dword ptr [rbp - 40]
+    call 全局__分类
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov eax, 1
+    mov dword ptr [rbp - 48], eax
+    mov ecx, dword ptr [rbp - 48]
+    call 全局__分类
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    lea rax, [rip + 全局__原点]
+    mov qword ptr [rbp - 56], rax
+    mov eax, 3
+    mov rcx, qword ptr [rbp - 56]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + 全局__原点]
+    add rax, 4
+    mov qword ptr [rbp - 64], rax
+    mov eax, 4
+    mov rcx, qword ptr [rbp - 64]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + 全局__原点]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 72], eax
+    lea rax, [rip + 全局__原点]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 80], eax
+    mov eax, dword ptr [rbp - 72]
+    mov ecx, dword ptr [rbp - 80]
+    add eax, ecx
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    lea rax, [rip + 全局__原点]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    lea rax, [rip + 全局__堆]
+    mov qword ptr [rbp - 88], rax
+    mov eax, 4
+    mov qword ptr [rbp - 96], rax
+    mov rax, qword ptr [rbp - 96]
+    imul rax, 4
+    mov qword ptr [rbp - 104], rax
+    mov rcx, qword ptr [rbp - 104]
+    call malloc
+    mov qword ptr [rbp - 112], rax
+    mov rdi, qword ptr [rbp - 112]
+    mov rcx, qword ptr [rbp - 104]
+    xor eax, eax
+    rep stosb
+    mov rax, qword ptr [rbp - 112]
+    mov rcx, qword ptr [rbp - 88]
+    mov qword ptr [rcx], rax
+    lea rax, [rip + 全局__堆]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 120], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 120]
+    mov qword ptr [rbp - 128], rax
+    mov eax, 9
+    mov rcx, qword ptr [rbp - 128]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + 全局__堆]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 136], rax
+    mov eax, 3
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 136]
+    mov qword ptr [rbp - 144], rax
+    lea rax, [rip + 全局__堆]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 152], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 152]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 160], eax
+    mov eax, 2
+    mov dword ptr [rbp - 168], eax
+    mov eax, dword ptr [rbp - 160]
+    mov ecx, dword ptr [rbp - 168]
+    imul eax, ecx
+    mov rcx, qword ptr [rbp - 144]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + 全局__堆]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 176], rax
+    mov eax, 3
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 176]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rip + 全局__堆]
+    mov rcx, rax
+    call free
+    lea rax, [rip + 全局__堆]
+    mov qword ptr [rbp - 184], rax
+    xor eax, eax
+    mov rcx, qword ptr [rbp - 184]
+    mov qword ptr [rcx], rax
+    mov rax, qword ptr [rip + 全局__堆]
+    mov qword ptr [rbp - 192], rax
+    xor eax, eax
+    mov qword ptr [rbp - 200], rax
+    mov rax, qword ptr [rbp - 192]
+    mov rcx, qword ptr [rbp - 200]
+    cmp rax, rcx
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC2]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 208], eax
+    mov eax, dword ptr [rbp - 208]
+    jmp .Lret7
+    mov eax, 0
+.Lret7:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "Hamrnux 27"
+.LC1:
+    .asciz "\347\224\262"
+.LC2:
+    .asciz "%d\012"
+.LC3:
+    .asciz "\344\271\231"
+
+.data
+.align 8
+全局__桶数:
+    .long 16
+.align 8
+全局__池上限:
+    .long 64
+.align 8
+全局__版本:
+    .quad .LC0
+.align 8
+全局__调试:
+    .long 1
+.align 8
+全局__负数:
+    .long -7
+.align 8
+全局__空名:
+    .quad 0
+.align 8
+全局__计数:
+    .long 0
+.align 8
+全局__名字:
+    .quad .LC1
+.align 8
+全局__原点:
+    .zero 8
+.align 8
+全局__堆:
+    .quad 0

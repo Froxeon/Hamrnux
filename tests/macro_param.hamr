@@ -1,0 +1,21 @@
+// 带参宏：def:macro 名字(a, b) 宏体，调用点按实参替换参数名
+// 实参按顶层逗号切分（括号内的逗号不算），替换是纯 token 替换、不加括号
+
+def:macro 最大值(a, b) ((a) > (b) ? (a) : (b))
+def:macro 平方(x) ((x) * (x))
+def:macro 三数之积(a, b, c) ((a) * (b) * (c))
+
+def:int 两数和(int p, int q)
+{
+    return p + q;
+}
+
+def:int main()
+{
+    print(最大值(3, 9));
+    print(平方(7));
+    print(最大值(平方(2), 1 + 1));
+    print(三数之积(2, 3, 4));
+    print(平方(两数和(1, 2)));
+    return 0;
+}

@@ -1,0 +1,14 @@
+def:struct 丙 {
+    def:int x;
+
+    def:void operator=(丙&& 其他) {
+        self.x = 其他.x;
+    }
+}
+
+def:int main(int 个数, string* 参数) {
+    def:丙 三;
+    def:丙 四;
+    三 = 四;
+    return 0;
+}

@@ -1,0 +1,423 @@
+.intel_syntax noprefix
+.text
+
+.globl fallthrough__判定
+fallthrough__判定:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 144
+    mov dword ptr [rbp - 8], ecx
+    mov eax, 0
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 24], eax
+    cmp dword ptr [rbp - 24], 0
+    je .Lcase2
+    cmp dword ptr [rbp - 24], 1
+    je .Lcase3
+    cmp dword ptr [rbp - 24], 2
+    je .Lcase4
+    jmp .Lcase5
+.Lcase2:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 32], rax
+    mov eax, 10
+    mov rcx, qword ptr [rbp - 32]
+    mov dword ptr [rcx], eax
+    jmp .Lcase3
+.Lcase3:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 40], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 48], eax
+    mov eax, 1
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 48]
+    mov ecx, dword ptr [rbp - 56]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 40]
+    mov dword ptr [rcx], eax
+    jmp .Lswend1
+.Lcase4:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 64], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 72], eax
+    mov eax, 2
+    mov dword ptr [rbp - 80], eax
+    mov eax, dword ptr [rbp - 72]
+    mov ecx, dword ptr [rbp - 80]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 64]
+    mov dword ptr [rcx], eax
+    jmp .Lswend1
+.Lcase5:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 88], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 96], eax
+    mov eax, 100
+    mov dword ptr [rbp - 104], eax
+    mov eax, dword ptr [rbp - 96]
+    mov ecx, dword ptr [rbp - 104]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 88]
+    mov dword ptr [rcx], eax
+    jmp .Lswend1
+.Lswend1:
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 112], eax
+    mov eax, dword ptr [rbp - 112]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl fallthrough__链条
+fallthrough__链条:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 160
+    mov dword ptr [rbp - 8], ecx
+    mov eax, 0
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 24], eax
+    cmp dword ptr [rbp - 24], 0
+    je .Lcase8
+    cmp dword ptr [rbp - 24], 1
+    je .Lcase9
+    cmp dword ptr [rbp - 24], 2
+    je .Lcase10
+    jmp .Lcase11
+.Lcase8:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 32], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 40], eax
+    mov eax, 1
+    mov dword ptr [rbp - 48], eax
+    mov eax, dword ptr [rbp - 40]
+    mov ecx, dword ptr [rbp - 48]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 32]
+    mov dword ptr [rcx], eax
+    jmp .Lcase9
+.Lcase9:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 56], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 64], eax
+    mov eax, 2
+    mov dword ptr [rbp - 72], eax
+    mov eax, dword ptr [rbp - 64]
+    mov ecx, dword ptr [rbp - 72]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 56]
+    mov dword ptr [rcx], eax
+    jmp .Lcase10
+.Lcase10:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 80], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 88], eax
+    mov eax, 4
+    mov dword ptr [rbp - 96], eax
+    mov eax, dword ptr [rbp - 88]
+    mov ecx, dword ptr [rbp - 96]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 80]
+    mov dword ptr [rcx], eax
+    jmp .Lcase11
+.Lcase11:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 104], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 112], eax
+    mov eax, 8
+    mov dword ptr [rbp - 120], eax
+    mov eax, dword ptr [rbp - 112]
+    mov ecx, dword ptr [rbp - 120]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 104]
+    mov dword ptr [rcx], eax
+    jmp .Lswend7
+.Lswend7:
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 128], eax
+    mov eax, dword ptr [rbp - 128]
+    jmp .Lret6
+    mov eax, 0
+.Lret6:
+    leave
+    ret
+
+.globl fallthrough__条件穿透
+fallthrough__条件穿透:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 144
+    mov dword ptr [rbp - 8], ecx
+    mov dword ptr [rbp - 16], edx
+    mov eax, 0
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 32], eax
+    cmp dword ptr [rbp - 32], 1
+    je .Lcase14
+    cmp dword ptr [rbp - 32], 2
+    je .Lcase15
+    jmp .Lswend13
+.Lcase14:
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 40], rax
+    mov eax, 5
+    mov rcx, qword ptr [rbp - 40]
+    mov dword ptr [rcx], eax
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 48], eax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 48]
+    mov ecx, dword ptr [rbp - 56]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lelse16
+    jmp .Lcase15
+.Lelse16:
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 64], rax
+    mov eax, dword ptr [rbp - 24]
+    mov dword ptr [rbp - 72], eax
+    mov eax, 1
+    mov dword ptr [rbp - 80], eax
+    mov eax, dword ptr [rbp - 72]
+    mov ecx, dword ptr [rbp - 80]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 64]
+    mov dword ptr [rcx], eax
+    jmp .Lswend13
+.Lcase15:
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 88], rax
+    mov eax, dword ptr [rbp - 24]
+    mov dword ptr [rbp - 96], eax
+    mov eax, 20
+    mov dword ptr [rbp - 104], eax
+    mov eax, dword ptr [rbp - 96]
+    mov ecx, dword ptr [rbp - 104]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 88]
+    mov dword ptr [rcx], eax
+    jmp .Lswend13
+.Lswend13:
+    mov eax, dword ptr [rbp - 24]
+    mov dword ptr [rbp - 112], eax
+    mov eax, dword ptr [rbp - 112]
+    jmp .Lret12
+    mov eax, 0
+.Lret12:
+    leave
+    ret
+
+.globl fallthrough__嵌套
+fallthrough__嵌套:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 160
+    mov dword ptr [rbp - 8], ecx
+    mov eax, 0
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 24], eax
+    cmp dword ptr [rbp - 24], 1
+    je .Lcase20
+    cmp dword ptr [rbp - 24], 2
+    je .Lcase21
+    jmp .Lswend19
+.Lcase20:
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 32], eax
+    cmp dword ptr [rbp - 32], 1
+    je .Lcase23
+    cmp dword ptr [rbp - 32], 2
+    je .Lcase24
+    jmp .Lswend22
+.Lcase23:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 40], rax
+    mov eax, 100
+    mov rcx, qword ptr [rbp - 40]
+    mov dword ptr [rcx], eax
+    jmp .Lcase24
+.Lcase24:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 48], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 56], eax
+    mov eax, 1
+    mov dword ptr [rbp - 64], eax
+    mov eax, dword ptr [rbp - 56]
+    mov ecx, dword ptr [rbp - 64]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 48]
+    mov dword ptr [rcx], eax
+    jmp .Lswend22
+.Lswend22:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 72], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 80], eax
+    mov eax, 1000
+    mov dword ptr [rbp - 88], eax
+    mov eax, dword ptr [rbp - 80]
+    mov ecx, dword ptr [rbp - 88]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 72]
+    mov dword ptr [rcx], eax
+    jmp .Lswend19
+.Lcase21:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 96], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 104], eax
+    mov eax, 2000
+    mov dword ptr [rbp - 112], eax
+    mov eax, dword ptr [rbp - 104]
+    mov ecx, dword ptr [rbp - 112]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 96]
+    mov dword ptr [rcx], eax
+    jmp .Lswend19
+.Lswend19:
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 120], eax
+    mov eax, dword ptr [rbp - 120]
+    jmp .Lret18
+    mov eax, 0
+.Lret18:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 160
+    mov eax, 0
+    mov dword ptr [rbp - 8], eax
+    mov ecx, dword ptr [rbp - 8]
+    call fallthrough__判定
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 1
+    mov dword ptr [rbp - 16], eax
+    mov ecx, dword ptr [rbp - 16]
+    call fallthrough__判定
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 2
+    mov dword ptr [rbp - 24], eax
+    mov ecx, dword ptr [rbp - 24]
+    call fallthrough__判定
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 7
+    mov dword ptr [rbp - 32], eax
+    mov ecx, dword ptr [rbp - 32]
+    call fallthrough__判定
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 40], eax
+    mov ecx, dword ptr [rbp - 40]
+    call fallthrough__链条
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 1
+    mov dword ptr [rbp - 48], eax
+    mov ecx, dword ptr [rbp - 48]
+    call fallthrough__链条
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 2
+    mov dword ptr [rbp - 56], eax
+    mov ecx, dword ptr [rbp - 56]
+    call fallthrough__链条
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 9
+    mov dword ptr [rbp - 64], eax
+    mov ecx, dword ptr [rbp - 64]
+    call fallthrough__链条
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 1
+    mov dword ptr [rbp - 72], eax
+    mov eax, 0
+    mov dword ptr [rbp - 80], eax
+    mov ecx, dword ptr [rbp - 72]
+    mov edx, dword ptr [rbp - 80]
+    call fallthrough__条件穿透
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 1
+    mov dword ptr [rbp - 88], eax
+    mov eax, 5
+    mov dword ptr [rbp - 96], eax
+    mov ecx, dword ptr [rbp - 88]
+    mov edx, dword ptr [rbp - 96]
+    call fallthrough__条件穿透
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 1
+    mov dword ptr [rbp - 104], eax
+    mov ecx, dword ptr [rbp - 104]
+    call fallthrough__嵌套
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 2
+    mov dword ptr [rbp - 112], eax
+    mov ecx, dword ptr [rbp - 112]
+    call fallthrough__嵌套
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 120], eax
+    mov eax, dword ptr [rbp - 120]
+    jmp .Lret25
+    mov eax, 0
+.Lret25:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"

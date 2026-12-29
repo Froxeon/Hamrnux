@@ -1,0 +1,7 @@
+# exit=0
+(program entry const方法)
+(module const方法)
+  (type struct 盒 @2:5 (field int 值 @4:9) (method (func 取 (ret int) @6:9 (const) (block @7:5 (return @8:9 (name self.值 @8:16))))) (method (func 改 (ret void) @11:9 (param int 新 @11:16) (block @12:5 (expr @13:9 (assign = (name self.值 @13:9) (name 新 @13:18) @13:16))))))
+  (func 看 (ret void) @17:1 (param const 盒* p @17:12) (block @18:1 (expr @19:5 (call print ((call p.取 () @19:11)) @19:5))))
+  (func 读 (ret void) @22:1 (param const int* q @22:12) (block @23:1 (expr @24:5 (call print ((index (name q @24:11) (int 0 @24:13) @24:12)) @24:5))))
+  (func main (ret int) @27:1 (block @28:1 (var 盒 甲 @29:5) (expr @30:5 (call 甲.改 ((int 5 @30:9)) @30:5)) (expr @31:5 (call 看 ((unary & (name 甲 @31:8) @31:7)) @31:5)) (var int 数 @33:5 (init (int 6 @33:17))) (expr @34:5 (call 读 ((unary & (name 数 @34:8) @34:7)) @34:5)) (return @35:5 (int 0 @35:12))))

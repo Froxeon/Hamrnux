@@ -1,0 +1,82 @@
+module 队列;
+
+// 标准库：int 队列（先进先出），内部是环形缓冲区，满了翻倍。
+// 用法：include 队列;  然后 队列.新建() / 队列.入(q, 值) / 队列.出(q)
+
+pub def:struct 队列 {
+    def:int* 数据;
+    def:int 头;
+    def:int 个数;
+    def:int 容量;
+}
+
+pub def:队列* 新建() {
+    def:队列* q = new 队列;
+    q->数据 = new int[8];
+    q->头 = 0;
+    q->个数 = 0;
+    q->容量 = 8;
+    return q;
+}
+
+pub def:void 释放(队列* q) {
+    if (q->数据 != null) {
+        delete q->数据;
+    }
+    q->数据 = null;
+    q->头 = 0;
+    q->个数 = 0;
+    q->容量 = 0;
+    delete q;
+}
+
+def:void 扩容(队列* q) {
+    def:int 新容量 = q->容量 * 2;
+    def:int* 新块 = new int[新容量];
+    def:int i = 0;
+    loop:while (i < q->个数) {
+        新块[i] = q->数据[(q->头 + i) % q->容量];
+        i += 1;
+    }
+    delete q->数据;
+    q->数据 = 新块;
+    q->头 = 0;
+    q->容量 = 新容量;
+}
+
+pub def:void 入(队列* q, int 值) {
+    if (q->个数 >= q->容量) {
+        扩容(q);
+    }
+    q->数据[(q->头 + q->个数) % q->容量] = 值;
+    q->个数 += 1;
+}
+
+pub def:int 出(队列* q) {
+    if (q->个数 == 0) {
+        return 0;
+    }
+    def:int 值 = q->数据[q->头];
+    q->头 = (q->头 + 1) % q->容量;
+    q->个数 -= 1;
+    return 值;
+}
+
+pub def:int 首(队列* q) {
+    if (q->个数 == 0) {
+        return 0;
+    }
+    return q->数据[q->头];
+}
+
+pub def:bool 空(队列* q) {
+    return q->个数 == 0;
+}
+
+pub def:int 大小(队列* q) {
+    return q->个数;
+}
+
+pub def:int 容量(队列* q) {
+    return q->容量;
+}

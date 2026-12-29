@@ -1,0 +1,7 @@
+// 类型反例：指针与非指针互赋、多级指针
+def:int main()
+{
+    def:int 值 = 1;
+    def:int* 指针 = 值;
+    return 0;
+}

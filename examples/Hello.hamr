@@ -1,0 +1,6 @@
+def:int main()
+{
+    print("Hello, world!");
+    print("你好，Hamrnux 27！");
+    return 0;
+}

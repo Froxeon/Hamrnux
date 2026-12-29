@@ -1,0 +1,20 @@
+module bad_heap;
+
+// 新增指针 / 字符串规则的反例
+
+def:int main() {
+    def:int x = 1;
+    def:int* p = &x;
+
+    // 1) 字符串不能参与算术
+    print(p[0] + "abc");
+
+    // 2) delete 只接受指针
+    delete 5;
+
+    def:string a = "x";
+    if (a == "x") {
+        print(1);
+    }
+    return 0;
+}

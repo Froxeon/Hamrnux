@@ -1,0 +1,66 @@
+// 堆上的生命周期：new 带构造、delete 带析构；条件里的临时对象
+// 构造打 -1 / -7，析构打 号+100 / 号+200
+
+def:struct 堆块
+{
+    def:int 号;
+
+    def:堆块()
+    {
+        self.号 = 0;
+        print(-1);
+    }
+
+    def:~堆块()
+    {
+        print(self.号 + 100);
+    }
+}
+
+def:struct 票
+{
+    def:int 号;
+
+    def:票(int n)
+    {
+        self.号 = n;
+        print(-7);
+    }
+
+    def:~票()
+    {
+        print(self.号 + 200);
+    }
+}
+
+def:票 造(int n)
+{
+    def:票 b(n);
+    return b;
+}
+
+def:int 读(票 b)
+{
+    return b.号;
+}
+
+def:int main()
+{
+    def:堆块* p = new 堆块;
+    p.号 = 5;
+    print(p.号);
+    delete p;
+
+    def:int i = 0;
+    loop:while (i < 2)
+    {
+        if (读(造(7)) == 7)
+        {
+            print(777);
+        }
+        i += 1;
+    }
+
+    print(999);
+    return 0;
+}

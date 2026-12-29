@@ -1,0 +1,16 @@
+module 全局库;
+
+// 模块级常量与变量：pub 才能被别的模块看到
+pub def:const int 上限 = 64;
+pub def:int 调用次数 = 0;
+pub def:string 名字 = "全局库";
+def:int 私有值 = 7;
+
+pub def:int 加一() {
+    调用次数 += 1;
+    return 调用次数;
+}
+
+pub def:int 读私有() {
+    return 私有值;
+}

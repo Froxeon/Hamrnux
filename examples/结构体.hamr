@@ -1,0 +1,39 @@
+def:struct 点
+{
+    def:int x;
+    def:int y;
+}
+
+def:enum 颜色
+{
+    红, 绿, 蓝
+}
+
+def:点 造(int x, int y)
+{
+    def:点 p;
+    p.x = x;
+    p.y = y;
+    return p;
+}
+
+def:int 面积(点 甲, 点 乙)
+{
+    return (乙.x - 甲.x) * (乙.y - 甲.y);
+}
+
+def:int main()
+{
+    def:点 甲 = 造(1, 2);
+    def:点 乙 = {4, 6};
+    print(面积(甲, 乙));
+
+    def:点 丙 = 甲;
+    丙.x = 100;
+    print(甲.x);
+    print(丙.x);
+
+    print(红);
+    print(蓝);
+    return 0;
+}

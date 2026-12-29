@@ -1,0 +1,8 @@
+// 反例：模块外访问私有函数
+include demo.工具;
+
+def:int main()
+{
+    print(工具.秘密());
+    return 0;
+}

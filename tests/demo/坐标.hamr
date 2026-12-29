@@ -1,0 +1,11 @@
+// 跨模块导出类型：pub 的结构体和枚举
+pub def:struct 坐标
+{
+    def:int x;
+    def:int y;
+}
+
+pub def:enum 轴
+{
+    横, 纵
+}

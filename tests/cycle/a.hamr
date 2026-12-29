@@ -1,0 +1,13 @@
+// 循环导入：a → b → a
+include b;
+
+pub def:int 甲()
+{
+    return 1;
+}
+
+def:int main()
+{
+    print(乙());
+    return 0;
+}

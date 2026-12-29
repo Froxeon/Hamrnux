@@ -1,0 +1,4 @@
+# exit=0
+(program entry 参数)
+(module 参数)
+  (func main (ret int) @3:1 (param int 个数 @3:14) (param string* 参数 @3:22) (block @3:34 (expr @4:5 (call print ((name 个数 @4:11)) @4:5)) (if @5:5 (binary != (index (name 参数 @5:9) (int 0 @5:12) @5:11) (null @5:18) @5:15) (block @5:24 (expr @6:9 (call print ((str "程序路径非空" @6:15)) @6:9))) -) (if @8:5 (binary > (name 个数 @8:9) (int 1 @8:14) @8:12) (block @8:17 (expr @9:9 (call print ((index (name 参数 @9:15) (int 1 @9:18) @9:17)) @9:9))) -) (return @11:5 (int 0 @11:12))))

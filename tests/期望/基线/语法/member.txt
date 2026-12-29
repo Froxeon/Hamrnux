@@ -1,0 +1,7 @@
+# exit=0
+(program entry member)
+(module member)
+  (type struct 内件 @3:5 (field int 号 @5:9) (method (func 内件 (ret void) @7:9 (ctor) (block @8:5 (expr @9:9 (assign = (name self.号 @9:9) (int 7 @9:18) @9:16)) (expr @10:9 (call print ((binary * (name self.号 @10:15) (int 10 @10:24) @10:22)) @10:9))))) (method (func 内件 (ret void) @13:9 (dtor) (block @14:5 (expr @15:9 (call print ((binary * (name self.号 @15:15) (int 100 @15:24) @15:22)) @15:9))))))
+  (type struct 外壳 @20:5 (field 内件 件 @22:9) (field int 标记 @23:9))
+  (type struct 大盒 @27:5 (field 外壳 盒 @29:9) (field int 层 @30:9))
+  (func main (ret int) @33:1 (block @34:1 (block @35:5 (var 外壳 甲 @36:9) (expr @37:9 (call print ((name 甲.标记 @37:15)) @37:9)) (expr @38:9 (call print ((name 甲.件.号 @38:15)) @38:9))) (expr @40:5 (call print ((int 1 @40:11)) @40:5)) (var 大盒 乙 @42:5) (expr @43:5 (assign = (name 乙.层 @43:5) (int 3 @43:11) @43:9)) (expr @44:5 (call print ((name 乙.层 @44:11)) @44:5)) (return @45:5 (int 0 @45:12))))

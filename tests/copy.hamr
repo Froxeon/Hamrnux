@@ -1,0 +1,55 @@
+// 隐式拷贝构造 / 拷贝赋值 + 按值传参 + 按值返回
+def:struct 计数
+{
+    def:int 值;
+
+    def:计数()
+    {
+        self.值 = 1;
+        print("构造");
+    }
+
+    def:~计数()
+    {
+        print("析构");
+    }
+
+    def:int 取()
+    {
+        return self.值;
+    }
+}
+
+// 按值传参：调用者拷贝一份，callee 析构
+def:int 加十(计数 c)
+{
+    c.值 += 10;
+    return c.值;
+}
+
+// 按值返回：结果拷进 sret 空间，然后局部对象析构
+def:计数 造()
+{
+    def:计数 临();
+    临.值 = 5;
+    return 临;
+}
+
+def:int main()
+{
+    def:计数 甲();
+    print(甲.取());
+
+    def:计数 乙 = 甲;
+    print(乙.取());
+
+    print(加十(甲));
+
+    乙.值 = 9;
+    甲 = 乙;
+    print(甲.取());
+
+    def:计数 丙 = 造();
+    print(丙.取());
+    return 0;
+}

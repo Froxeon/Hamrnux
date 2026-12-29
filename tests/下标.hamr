@@ -1,0 +1,48 @@
+def:struct 盒 {
+    def:int 值;
+}
+
+def:int 取下标() {
+    return 2;
+}
+
+def:int main() {
+    def:盒* 表 = new 盒[4];
+    def:int* 指 = new int[4];
+    def:int* 段 = new int[6];
+
+    def:int i = 0;
+    loop:while (i < 4) {
+        表[i].值 = i * 10;
+        指[i] = i;
+        i += 1;
+    }
+    i = 0;
+    loop:while (i < 6) {
+        段[i] = i * i;
+        i += 1;
+    }
+
+    print(表[指[2]].值);
+    print(表[取下标()].值);
+    print(段[段[2]]);
+
+    指[0] = 3;
+    print(表[指[段[1]]].值);
+
+    def:盒* 桶 = new 盒[2];
+    桶[1].值 = 42;
+    print(桶[指[1]].值);
+
+    i = 1;
+    print(表[指[i] + 1].值);
+
+    print(段[指[0]]);
+    def:int* 表2 = 段;
+    print(表2[指[0]]);
+    delete 表;
+    delete 指;
+    delete 段;
+    delete 桶;
+    return 0;
+}

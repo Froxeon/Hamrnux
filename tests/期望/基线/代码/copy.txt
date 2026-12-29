@@ -1,0 +1,280 @@
+.intel_syntax noprefix
+.text
+
+.globl copy__加十
+copy__加十:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 96
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 16], rax
+    mov rcx, qword ptr [rbp - 16]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 24], eax
+    mov eax, 10
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 24]
+    mov ecx, dword ptr [rbp - 32]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 16]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 40], eax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
+    call copy__计数__dtor
+    mov eax, dword ptr [rbp - 40]
+    jmp .Lret0
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 56], rax
+    mov rcx, qword ptr [rbp - 56]
+    call copy__计数__dtor
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl copy__造
+copy__造:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 96
+    mov qword ptr [rbp - 8], rcx
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 24], rax
+    mov rdi, qword ptr [rbp - 24]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    mov rcx, qword ptr [rbp - 24]
+    call copy__计数__ctor
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 32], rax
+    mov eax, 5
+    mov rcx, qword ptr [rbp - 32]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 40], rax
+    mov rdi, qword ptr [rbp - 8]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    mov rdi, qword ptr [rbp - 8]
+    mov rsi, qword ptr [rbp - 40]
+    mov rcx, 4
+    rep movsb
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
+    call copy__计数__dtor
+    mov rax, qword ptr [rbp - 8]
+    jmp .Lret1
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 56], rax
+    mov rcx, qword ptr [rbp - 56]
+    call copy__计数__dtor
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 256
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 32], rax
+    mov rdi, qword ptr [rbp - 32]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    mov rcx, qword ptr [rbp - 32]
+    call copy__计数__ctor
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 40], rax
+    mov rcx, qword ptr [rbp - 40]
+    call copy__计数__取
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 48], rax
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 56], rax
+    mov rdi, qword ptr [rbp - 48]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    mov rdi, qword ptr [rbp - 48]
+    mov rsi, qword ptr [rbp - 56]
+    mov rcx, 4
+    rep movsb
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 64]
+    call copy__计数__取
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 88], rax
+    lea rax, [rbp - 80]
+    mov qword ptr [rbp - 96], rax
+    mov rdi, qword ptr [rbp - 96]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    mov rdi, qword ptr [rbp - 96]
+    mov rsi, qword ptr [rbp - 88]
+    mov rcx, 4
+    rep movsb
+    mov rax, qword ptr [rbp - 96]
+    mov qword ptr [rbp - 72], rax
+    mov rcx, qword ptr [rbp - 72]
+    call copy__加十
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 104], rax
+    mov eax, 9
+    mov rcx, qword ptr [rbp - 104]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 112], rax
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 120], rax
+    mov rdi, qword ptr [rbp - 112]
+    mov rsi, qword ptr [rbp - 120]
+    mov rcx, 4
+    rep movsb
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 128], rax
+    mov rcx, qword ptr [rbp - 128]
+    call copy__计数__取
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 136], rax
+    lea rcx, [rbp - 144]
+    call copy__造
+    lea rax, [rbp - 144]
+    mov qword ptr [rbp - 152], rax
+    mov rdi, qword ptr [rbp - 136]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    mov rdi, qword ptr [rbp - 136]
+    mov rsi, qword ptr [rbp - 152]
+    mov rcx, 4
+    rep movsb
+    lea rax, [rbp - 144]
+    mov qword ptr [rbp - 160], rax
+    mov rcx, qword ptr [rbp - 160]
+    call copy__计数__dtor
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 168], rax
+    mov rcx, qword ptr [rbp - 168]
+    call copy__计数__取
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 176], eax
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 184], rax
+    mov rcx, qword ptr [rbp - 184]
+    call copy__计数__dtor
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 192], rax
+    mov rcx, qword ptr [rbp - 192]
+    call copy__计数__dtor
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 200], rax
+    mov rcx, qword ptr [rbp - 200]
+    call copy__计数__dtor
+    mov eax, dword ptr [rbp - 176]
+    jmp .Lret2
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 208], rax
+    mov rcx, qword ptr [rbp - 208]
+    call copy__计数__dtor
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 216], rax
+    mov rcx, qword ptr [rbp - 216]
+    call copy__计数__dtor
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 224], rax
+    mov rcx, qword ptr [rbp - 224]
+    call copy__计数__dtor
+    mov eax, 0
+.Lret2:
+    leave
+    ret
+
+.globl copy__计数__ctor
+copy__计数__ctor:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 16], rax
+    mov eax, 1
+    mov rcx, qword ptr [rbp - 16]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + .LC1]
+    mov rcx, rax
+    call puts
+    mov eax, 0
+.Lret3:
+    leave
+    ret
+
+.globl copy__计数__dtor
+copy__计数__dtor:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    lea rax, [rip + .LC2]
+    mov rcx, rax
+    call puts
+    mov eax, 0
+.Lret4:
+    leave
+    ret
+
+.globl copy__计数__取
+copy__计数__取:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 16]
+    jmp .Lret5
+    mov eax, 0
+.Lret5:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"
+.LC1:
+    .asciz "\346\236\204\351\200\240"
+.LC2:
+    .asciz "\346\236\220\346\236\204"

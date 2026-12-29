@@ -1,0 +1,5114 @@
+module 代码库;
+
+// M4 自举件之四：把 hnxc 的 x86-64 代码生成（src/codegen/AsmGen.cpp）用 Hamrnux 重写。
+// v1 覆盖：int / bool / string 局部变量、赋值与复合赋值、四则与比较、&& / || / !、三元、
+//          if / loop:while / loop:for / break / continue / return、print、用户函数调用（≤4 个整型实参）。
+// 还没搬：结构体 / 类 / 指针 / 堆 / 生命周期 / 模块级变量 / switch / 方法调用 / sret。
+// 输出与 C++ 版逐字节相同：.intel_syntax noprefix、Win64 调用约定、槽位按声明顺序分配、临时区在局部变量之上。
+
+include 语法库;
+from 语法库 include 场;
+
+def:const int T未知 = 0;
+def:const int T整数 = 1;
+def:const int T串 = 2;
+def:const int T布尔 = 3;
+def:const int T指针 = 4;
+def:const int T结构 = 5;
+def:const int T空 = 6;
+
+def:string 类型名(int t) {
+    if (t == T整数) {
+        return "int";
+    }
+    if (t == T串) {
+        return "string";
+    }
+    if (t == T布尔) {
+        return "bool";
+    }
+    if (t == T空) {
+        return "void";
+    }
+    if (t == T指针) {
+        return "pointer";
+    }
+    if (t == T结构) {
+        return "struct";
+    }
+    return "<unknown type>";
+}
+
+def:struct 局部 {
+    def:string 名字;
+    def:int 类型;
+    def:int 录;
+    def:int 元;
+    def:int 元录;
+    def:int 星;
+    def:int 槽;
+    def:int 槽数;
+    def:bool 引用;
+    def:bool 是常量;
+    def:bool 形参引用;
+    def:bool 穿透;
+}
+
+def:struct 布局 {
+    def:int 大小;
+    def:int 字段数;
+    def:int* 偏移;
+    def:int* 类型;
+    def:int* 记录;
+    def:int* 元;
+    def:int* 元录;
+}
+
+def:struct 活体 {
+    def:int 槽;
+    def:int 槽数;
+    def:int 录;
+    def:bool 间接;
+    def:int 深;
+}
+
+def:struct 临时体 {
+    def:int 槽;
+    def:int 槽数;
+    def:int 录;
+}
+def:struct 符号 {
+    def:string 模块;
+    def:string 名字;
+    def:int 池号;
+    def:int 种类;
+}
+
+// ---- 全局状态 ----
+def:构建器 头;
+def:构建器 数据;
+def:构建器 正文;
+
+def:int 标号数 = 0;
+def:int 临时基 = 0;
+def:int 临时用 = 0;
+def:int 返回类型 = 6;
+def:int 返回录 = -1;
+def:int sret槽 = -1;
+def:int 槽数 = 0;
+def:string 当前模块 = "";
+def:string 入口模块 = "";
+def:string 尾声 = "";
+
+def:局部* 局部表;
+def:int 局部数 = 0;
+def:int 局部上限 = 0;
+
+def:string* 名表;
+def:int* 项表;
+def:int 名数 = 0;
+def:int* 域头;
+def:int 域数 = 0;
+
+def:符号* 符号表;
+def:int 符号数 = 0;
+def:int 符号上限 = 0;
+
+def:int* 整值表;
+def:bool* 有值表;
+def:int 整值上限 = 0;
+
+def:string* 串文本;
+def:string* 串标签;
+def:int 串数 = 0;
+def:int 串上限 = 0;
+
+def:string* 跳出标;
+def:string* 继续标;
+def:int 循环数 = 0;
+def:int 循环上限 = 0;
+def:string 穿透标 = "";
+def:bool 在分支里 = false;
+
+def:模块* 模块数组;
+def:int 模块总数 = 0;
+def:int 错误数 = 0;
+
+// 类型解析的副产品：类录 是结构体下标（值类型本身，或指针指向的结构体），
+// 类元 / 类元录 是指针元素的种类与结构体下标。
+def:int 类录 = -1;
+def:int 类元 = 0;
+def:int 类元录 = -1;
+def:int 类星 = 0;
+
+def:布局* 布局表;
+def:int* 布局态;
+def:int 布局上限 = 0;
+
+// 每个表达式算出来的指针元素 / 结构体记录，按表达式下标存。
+def:int* 元表;
+def:int* 元录表;
+def:int 元表上限 = 0;
+
+// 生成地址 / 下标 的副产品：结果如果是结构体，址录 是它的下标；
+// 如果是指针，址元 / 址元录 是它指向什么。
+def:int 址录 = -1;
+def:int 址元 = 0;
+def:int 址元录 = -1;
+
+// 下一个 收局部 收到的名字是不是引用形参
+def:bool 局部引用 = false;
+def:bool 局部常量 = false;
+def:bool 局部形参引用 = false;
+def:bool 局部穿透 = false;
+def:bool 当前常量方法 = false;
+def:int 猜录 = -1;
+def:活体* 活表;
+def:int 活数 = 0;
+def:int 活上限 = 0;
+
+def:临时体* 临表;
+def:int 临数 = 0;
+def:int 临上限 = 0;
+
+def:int* 活态表;
+def:int 活态上限 = 0;
+
+def:int* 断深;
+def:int* 续深;
+
+// ---- 输出小工具 ----
+
+def:void 报错(string 消息) {
+    错误数 += 1;
+    print(concat("error: ", 消息));
+}
+
+def:void 行(string s) {
+    正文.加("    ");
+    正文.加(s);
+    正文.加("\n");
+}
+
+def:void 标号(string s) {
+    正文.加(s);
+    正文.加(":\n");
+}
+
+def:string 新标号(string 前缀) {
+    def:string s = concat(concat(".L", 前缀), to_string(标号数));
+    标号数 += 1;
+    return s;
+}
+
+def:string 槽址(int 槽) {
+    return concat("[rbp - ", concat(to_string((槽 + 1) * 8), "]"));
+}
+
+// 一段连续槽（槽数 > 1）的起始地址，用于结构体对象
+def:string 跨槽址(int 槽, int 槽数) {
+    return concat("[rbp - ", concat(to_string((槽 + 槽数) * 8), "]"));
+}
+
+def:string 槽内存(int 槽, bool 宽) {
+    if (宽) {
+        return concat("qword ptr ", 槽址(槽));
+    }
+    return concat("dword ptr ", 槽址(槽));
+}
+
+def:void 行槽(string 前, int 槽) {
+    行(concat(前, 槽内存(槽, true)));
+}
+
+def:void 行存(int 槽, string 源) {
+    行(concat(concat("mov ", 槽内存(槽, true)), concat(", ", 源)));
+}
+
+def:void 行广存(int 槽, string 源) {
+    行(concat(concat("mov qword ptr ", 槽内存(槽, true)), concat(", ", 源)));
+}
+
+def:int 分配临时() {
+    def:int s = 临时基 + 临时用;
+    临时用 += 1;
+    return s;
+}
+
+def:int 存临时() {
+    def:int s = 分配临时();
+    行(concat("mov qword ptr ", concat(槽址(s), ", rax")));
+    return s;
+}
+
+def:bool 宽型(int t) {
+    return t == T串 || t == T指针;
+}
+
+def:string 八进制3(int 值) {
+    def:int 高 = 值 / 64;
+    def:int 中 = (值 % 64) / 8;
+    def:int 低 = 值 % 8;
+    return concat(concat(concat("\\", to_string(高)), to_string(中)), to_string(低));
+}
+
+def:string 转义汇编(string s) {
+    def:string out = "";
+    def:int n = len(s);
+    def:int i = 0;
+    loop:while (i < n) {
+        def:int c = char_at(s, i);
+        if (c == 34) {
+            out = concat(out, "\\\"");
+        } else if (c == 92) {
+            out = concat(out, "\\\\");
+        } else if (c >= 32 && c < 127) {
+            out = concat(out, substr(s, i, 1));
+        } else {
+            out = concat(out, 八进制3(c));
+        }
+        i += 1;
+    }
+    return out;
+}
+
+def:void 扩串() {
+    def:int 新上 = 串上限 * 2;
+    def:string* 新文 = new string[新上];
+    def:string* 新标 = new string[新上];
+    def:int i = 0;
+    loop:while (i < 串数) {
+        新文[i] = 串文本[i];
+        新标[i] = 串标签[i];
+        i += 1;
+    }
+    串文本 = 新文;
+    串标签 = 新标;
+    串上限 = 新上;
+}
+
+def:string 取串(string s) {
+    if (串数 >= 串上限) {
+        扩串();
+    }
+    def:int i = 0;
+    loop:while (i < 串数) {
+        if (strcmp(串文本[i], s) == 0) {
+            return 串标签[i];
+        }
+        i += 1;
+    }
+    def:string 标签 = concat(".LC", to_string(串数));
+    串文本[串数] = s;
+    串标签[串数] = 标签;
+    串数 += 1;
+    数据.加(标签);
+    数据.加(":\n    .asciz \"");
+    数据.加(转义汇编(s));
+    数据.加("\"\n");
+    return 标签;
+}
+
+// ---- 局部变量表与作用域 ----
+
+def:int 查局部(string 名) {
+    def:int s = 域数 - 1;
+    loop:while (s >= 0) {
+        def:int i = 名数 - 1;
+        loop:while (i >= 域头[s]) {
+            if (strcmp(名表[i], 名) == 0) {
+                return 项表[i];
+            }
+            i -= 1;
+        }
+        s -= 1;
+    }
+    return -1;
+}
+
+// const 只修饰变量本身：a.b.c 只看根 a，*p 解引用不算
+def:bool 是常量目标(string 名) {
+    def:string 根 = 名;
+    def:int 点 = 点位置(根, 0);
+    if (点 >= 0) {
+        根 = substr(根, 0, 点);
+    }
+    def:int 局 = 查局部(根);
+    if (局 >= 0) {
+        if (当前常量方法 && strcmp(根, "self") == 0) {
+            return true;
+        }
+        if (局部表[局].穿透 && 点 >= 0) {
+            return true;
+        }
+        return 局部表[局].是常量;
+    }
+    def:int 全 = 找全局(根);
+    if (全 >= 0) {
+        return 场.全局池[全].是常量;
+    }
+    return false;
+}
+
+def:int 收局部(string 名, int 类型, int 槽, int 槽数) {
+    def:int i = 局部数;
+    局部表[i].名字 = 名;
+    局部表[i].类型 = 类型;
+    局部表[i].录 = 类录;
+    局部表[i].元 = 类元;
+    局部表[i].元录 = 类元录;
+    局部表[i].星 = 类星;
+    局部表[i].槽 = 槽;
+    局部表[i].槽数 = 槽数;
+    局部表[i].引用 = 局部引用;
+    局部表[i].是常量 = 局部常量;
+    局部表[i].形参引用 = 局部形参引用;
+    局部表[i].穿透 = 局部穿透;
+    局部数 += 1;
+    return i;
+}
+
+def:void 声明名(string 名, int 局部号) {
+    名表[名数] = 名;
+    项表[名数] = 局部号;
+    名数 += 1;
+}
+
+def:void 进作用域() {
+    域头[域数] = 名数;
+    域数 += 1;
+}
+
+def:void 出作用域() {
+    域数 -= 1;
+    名数 = 域头[域数];
+}
+
+// ---- 符号表（函数 / 类型 / 全局变量）----
+
+def:int 查符号(string 模块, string 名, int 种类) {
+    def:int i = 0;
+    loop:while (i < 符号数) {
+        if (符号表[i].种类 == 种类 && strcmp(符号表[i].模块, 模块) == 0 &&
+            strcmp(符号表[i].名字, 名) == 0) {
+            return 符号表[i].池号;
+        }
+        i += 1;
+    }
+    return -1;
+}
+
+def:void 收符号(string 模块, string 名, int 池号, int 种类) {
+    if (符号数 >= 符号上限) {
+        return;
+    }
+    符号表[符号数].模块 = 模块;
+    符号表[符号数].名字 = 名;
+    符号表[符号数].池号 = 池号;
+    符号表[符号数].种类 = 种类;
+    符号数 += 1;
+}
+
+def:void 建表() {
+    def:int k = 0;
+    loop:while (k < 模块总数) {
+        def:string 模块名 = 模块数组[k].名字;
+        def:int f = 模块数组[k].函数;
+        loop:while (f >= 0) {
+            收符号(模块名, 场.函数池[f].名字, f, 1);
+            f = 场.函数池[f].下一个;
+        }
+        def:int t = 模块数组[k].类型;
+        loop:while (t >= 0) {
+            收符号(模块名, 场.类型池[t].名字, t, 2);
+            t = 场.类型池[t].下一个;
+        }
+        def:int g = 模块数组[k].全局;
+        loop:while (g >= 0) {
+            收符号(模块名, 场.全局池[g].名字, g, 3);
+            g = 场.全局池[g].下一个;
+        }
+        k += 1;
+    }
+}
+
+def:int 找函数(string 名) {
+    def:int i = 查符号(当前模块, 名, 1);
+    if (i >= 0) {
+        return i;
+    }
+    def:int k = 0;
+    loop:while (k < 模块总数) {
+        def:int j = 查符号(模块数组[k].名字, 名, 1);
+        if (j >= 0) {
+            return j;
+        }
+        k += 1;
+    }
+    return -1;
+}
+
+def:string 函数所在模块(string 名) {
+    if (查符号(当前模块, 名, 1) >= 0) {
+        return 当前模块;
+    }
+    def:int k = 0;
+    loop:while (k < 模块总数) {
+        if (查符号(模块数组[k].名字, 名, 1) >= 0) {
+            return 模块数组[k].名字;
+        }
+        k += 1;
+    }
+    return 当前模块;
+}
+
+def:string 函数所属模块(int f) {
+    def:int k = 0;
+    loop:while (k < 模块总数) {
+        def:int x = 模块数组[k].函数;
+        loop:while (x >= 0) {
+            if (x == f) {
+                return 模块数组[k].名字;
+            }
+            x = 场.函数池[x].下一个;
+        }
+        k += 1;
+    }
+    return 当前模块;
+}
+
+def:string 函数符号(string 模块, string 名) {
+    if (strcmp(模块, 入口模块) == 0 && strcmp(名, "main") == 0) {
+        return "main";
+    }
+    return concat(concat(模块, "__"), 名);
+}
+
+// ---- 模块级变量 ----
+
+def:int 模块下标(string 名) {
+    def:int k = 0;
+    loop:while (k < 模块总数) {
+        if (strcmp(模块数组[k].名字, 名) == 0) {
+            return k;
+        }
+        k += 1;
+    }
+    return -1;
+}
+
+def:string 路径末名(string 路径) {
+    def:int 点 = 末点位置(路径);
+    if (点 < 0) {
+        return 路径;
+    }
+    return substr(路径, 点 + 1, len(路径) - 点 - 1);
+}
+
+def:bool 已include模块(string 名) {
+    def:int 本 = 模块下标(当前模块);
+    if (本 < 0) {
+        return false;
+    }
+    def:int 项 = 模块数组[本].导入;
+    loop:while (项 >= 0) {
+        if (!场.导入池[项].是from && strcmp(路径末名(场.导入池[项].路径), 名) == 0) {
+            return true;
+        }
+        项 = 场.导入池[项].下一个;
+    }
+    return false;
+}
+
+def:int 找全局核(string 名, bool 诊断) {
+    if (含点(名) == 1) {
+        def:int 点 = 末点位置(名);
+        def:string 模块名 = substr(名, 0, 点);
+        def:string 成员 = substr(名, 点 + 1, len(名) - 点 - 1);
+        if (模块下标(模块名) < 0) {
+            if (诊断) {
+                报错(concat("no module named \"", concat(模块名, "\"")));
+            }
+            return -1;
+        }
+        if (strcmp(模块名, 当前模块) != 0) {
+            def:bool 有导入 = false;
+            def:int 本序 = 模块下标(当前模块);
+            if (本序 >= 0) {
+                def:int 条 = 模块数组[本序].导入;
+                loop:while (条 >= 0) {
+                    if (strcmp(路径末名(场.导入池[条].路径), 模块名) == 0) {
+                        有导入 = true;
+                    }
+                    条 = 场.导入池[条].下一个;
+                }
+            }
+            if (!有导入) {
+                if (诊断) {
+                    报错(concat("module \"", concat(模块名, "\" is not imported (from only brings in the listed names; use include to get a qualified name)")));
+                }
+                return -1;
+            }
+        }
+        def:int 中 = 查符号(模块名, 成员, 3);
+        if (中 < 0) {
+            if (诊断) {
+                报错(concat("module \"", concat(模块名, concat("\" has no variable \"", concat(成员, "\"")))));
+            }
+            return -1;
+        }
+        if (!场.全局池[中].是导出 && strcmp(模块名, 当前模块) != 0) {
+            if (诊断) {
+                报错(concat("variable \"", concat(成员, concat("\" is private in module \"", concat(模块名, "\" and not exported")))));
+            }
+            return -1;
+        }
+        return 中;
+    }
+    def:int 己 = 查符号(当前模块, 名, 3);
+    if (己 >= 0) {
+        return 己;
+    }
+    def:int 找到 = -1;
+    def:int 本模块 = 模块下标(当前模块);
+    if (本模块 < 0) {
+        return -1;
+    }
+    def:int 项 = 模块数组[本模块].导入;
+    loop:while (项 >= 0) {
+        def:int 序 = 模块下标(路径末名(场.导入池[项].路径));
+        if (序 >= 0) {
+            def:int 记 = 查符号(模块数组[序].名字, 名, 3);
+            if (记 >= 0 && 场.全局池[记].是导出) {
+                if (找到 >= 0 && 找到 != 记) {
+                    if (诊断) {
+                        报错(concat("variable name \"", concat(名, "\" is exported by more than one imported module; use module.name to disambiguate")));
+                    }
+                    return -1;
+                }
+                找到 = 记;
+            }
+        }
+        项 = 场.导入池[项].下一个;
+    }
+    return 找到;
+}
+
+def:int 找全局(string 名) {
+    return 找全局核(名, false);
+}
+
+def:string 全局所在模块(int g) {
+    def:int k = 0;
+    loop:while (k < 模块总数) {
+        def:int x = 模块数组[k].全局;
+        loop:while (x >= 0) {
+            if (x == g) {
+                return 模块数组[k].名字;
+            }
+            x = 场.全局池[x].下一个;
+        }
+        k += 1;
+    }
+    return 当前模块;
+}
+
+def:string 全局符号(int g) {
+    return concat(concat(全局所在模块(g), "__"), 场.全局池[g].名字);
+}
+
+def:int 全局类型(int g) {
+    return 类型解析(场.全局池[g].类型);
+}
+
+def:string 全局类型文本(int g) {
+    def:int 号 = 场.全局池[g].类型;
+    def:string 文本 = 场.引用池[号].名;
+    def:int i = 0;
+    loop:while (i < 场.引用池[号].指针层) {
+        文本 = concat(文本, "*");
+        i += 1;
+    }
+    if (场.引用池[号].引用) {
+        文本 = concat(文本, "&");
+    }
+    return 文本;
+}
+
+// ---- 类型 ----
+
+def:int 有尖(string 名) {
+    def:int n = len(名);
+    def:int i = 0;
+    loop:while (i < n) {
+        if (char_at(名, i) == 60) {
+            return i;
+        }
+        i += 1;
+    }
+    return -1;
+}
+
+def:string 尖前(string 名) {
+    def:int 尖 = 有尖(名);
+    if (尖 < 0) {
+        return 名;
+    }
+    return substr(名, 0, 尖);
+}
+
+def:string 净名(string 名) {
+    def:int n = len(名);
+    def:string 出 = new string[n * 2 + 1];
+    def:int i = 0;
+    def:int j = 0;
+    loop:while (i < n) {
+        def:int c = char_at(名, i);
+        if (c == 60) {
+            set_char(出, j, 95);
+            j += 1;
+            set_char(出, j, 76);
+            j += 1;
+        } else if (c == 62) {
+            set_char(出, j, 95);
+            j += 1;
+            set_char(出, j, 71);
+            j += 1;
+        } else if (c == 44) {
+            set_char(出, j, 95);
+            j += 1;
+            set_char(出, j, 99);
+            j += 1;
+        } else if (c == 32) {
+        } else {
+            set_char(出, j, c);
+            j += 1;
+        }
+        i += 1;
+    }
+    set_char(出, j, 0);
+    return 出;
+}
+
+def:int 查类型名(int 序, string 名, bool 是枚举) {
+    def:int t = 模块数组[序].类型;
+    loop:while (t >= 0) {
+        def:bool 枚 = strcmp(场.类型池[t].种类, "enum") == 0;
+        if (枚 == 是枚举 && strcmp(场.类型池[t].名字, 名) == 0) {
+            return t;
+        }
+        t = 场.类型池[t].下一个;
+    }
+    return -1;
+}
+
+def:bool 导入含名(int 项, string 名) {
+    if (!场.导入池[项].是from) {
+        return true;
+    }
+    def:int s = 场.导入池[项].符号;
+    loop:while (s >= 0) {
+        if (strcmp(场.串池[s].值, 名) == 0) {
+            return true;
+        }
+        s = 场.串池[s].下一个;
+    }
+    return false;
+}
+
+def:int 查类型核(string 名, bool 是枚举, bool 诊断) {
+    def:int 本 = 模块下标(当前模块);
+    if (本 < 0) {
+        return -1;
+    }
+    def:int 己 = 查类型名(本, 名, 是枚举);
+    if (己 >= 0) {
+        return 己;
+    }
+    def:int 找到 = -1;
+    def:int 项 = 模块数组[本].导入;
+    loop:while (项 >= 0) {
+        if (导入含名(项, 名)) {
+            def:int 序 = 模块下标(路径末名(场.导入池[项].路径));
+            if (序 >= 0) {
+                def:int 记 = 查类型名(序, 名, 是枚举);
+                if (记 >= 0 && 场.类型池[记].是导出) {
+                    if (找到 >= 0 && 找到 != 记) {
+                        if (诊断) {
+                            报错(concat("type name \"", concat(名, "\" is exported by more than one imported module; use module.name to disambiguate")));
+                        }
+                        return -1;
+                    }
+                    找到 = 记;
+                }
+            }
+        }
+        项 = 场.导入池[项].下一个;
+    }
+    if (找到 < 0 && !是枚举 && 有尖(名) >= 0) {
+        def:int i = 0;
+        loop:while (i < 场.类型用) {
+            if (strcmp(场.类型池[i].名字, 名) == 0) {
+                return i;
+            }
+            i += 1;
+        }
+    }
+    return 找到;
+}
+
+def:int 找类型(string 名) {
+    return 查类型核(名, false, false);
+}
+
+def:int 找枚举(string 名) {
+    return 查类型核(名, true, false);
+}
+
+def:bool 枚举值(string 名, int* 出) {
+    def:int k = 0;
+    loop:while (k < 模块总数) {
+        def:int t = 模块数组[k].类型;
+        loop:while (t >= 0) {
+            if (strcmp(场.类型池[t].种类, "enum") == 0) {
+                def:int e = 场.类型池[t].枚举;
+                def:int v = 0;
+                loop:while (e >= 0) {
+                    if (strcmp(场.串池[e].值, 名) == 0) {
+                        *出 = v;
+                        return true;
+                    }
+                    v += 1;
+                    e = 场.串池[e].下一个;
+                }
+            }
+            t = 场.类型池[t].下一个;
+        }
+        k += 1;
+    }
+    return false;
+}
+
+def:int 原始宽(int t) {
+    if (t == T布尔) {
+        return 4;
+    }
+    if (t == T整数) {
+        return 4;
+    }
+    if (t == T串) {
+        return 8;
+    }
+    if (t == T指针) {
+        return 8;
+    }
+    return 0;
+}
+
+def:int 对齐(int 大小) {
+    if (大小 >= 8) {
+        return 8;
+    }
+    if (大小 >= 4) {
+        return 4;
+    }
+    if (大小 >= 2) {
+        return 2;
+    }
+    return 1;
+}
+
+def:int 按名解析(string 名) {
+    类录 = -1;
+    类元 = 0;
+    类元录 = -1;
+    if (strcmp(名, "int") == 0) {
+        return T整数;
+    }
+    if (strcmp(名, "string") == 0) {
+        return T串;
+    }
+    if (strcmp(名, "bool") == 0) {
+        return T布尔;
+    }
+    if (strcmp(名, "void") == 0) {
+        return T空;
+    }
+    if (找枚举(名) >= 0) {
+        return T整数;
+    }
+    def:int t = 找类型(名);
+    if (t < 0) {
+        报错(concat("unknown type name \"", concat(名, "\"")));
+        return T未知;
+    }
+    类录 = t;
+    return T结构;
+}
+
+def:int 类型解析(int 引用) {
+    类录 = -1;
+    类元 = 0;
+    类元录 = -1;
+    类星 = 0;
+    if (引用 < 0) {
+        return T空;
+    }
+    def:int 基 = 按名解析(场.引用池[引用].名);
+    if (基 == T未知) {
+        return T未知;
+    }
+    if (场.引用池[引用].指针层 > 0) {
+        类星 = 场.引用池[引用].指针层;
+        类元 = 基;
+        类元录 = 类录;
+        return T指针;
+    }
+    return 基;
+}
+
+def:void 设元(int e, int 元, int 元录) {
+    if (e < 0 || e >= 元表上限) {
+        return;
+    }
+    元表[e] = 元;
+    元录表[e] = 元录;
+}
+
+def:int 取元(int e) {
+    if (e < 0 || e >= 元表上限) {
+        return 0;
+    }
+    return 元表[e];
+}
+
+def:int 取元录(int e) {
+    if (e < 0 || e >= 元表上限) {
+        return -1;
+    }
+    return 元录表[e];
+}
+
+def:布局* 布局算(int 类型号) {
+    if (类型号 < 0 || 类型号 >= 布局上限) {
+        return null;
+    }
+    if (布局态[类型号] == 2) {
+        return &布局表[类型号];
+    }
+    if (布局态[类型号] == 1) {
+        return null;
+    }
+    布局态[类型号] = 1;
+
+    def:布局* L = &布局表[类型号];
+    def:int 数 = 0;
+    def:int f = 场.类型池[类型号].字段;
+    loop:while (f >= 0) {
+        数 += 1;
+        f = 场.字段池[f].下一个;
+    }
+    L.字段数 = 数;
+    L.偏移 = new int[数 + 1];
+    L.类型 = new int[数 + 1];
+    L.记录 = new int[数 + 1];
+    L.元 = new int[数 + 1];
+    L.元录 = new int[数 + 1];
+
+    def:int 偏 = 0;
+    def:int i = 0;
+    def:bool 好 = true;
+    f = 场.类型池[类型号].字段;
+    loop:while (f >= 0) {
+        def:int t = 类型解析(场.字段池[f].类型);
+        if (t == T未知) {
+            好 = false;
+            break;
+        }
+        def:int 大小 = 0;
+        if (t == T结构) {
+            def:int 子录 = 类录;
+            def:int 子元 = 类元;
+            def:int 子元录 = 类元录;
+            if (子录 == 类型号) {
+                报错("a struct cannot contain itself by value; use a pointer instead");
+                好 = false;
+                break;
+            }
+            def:布局* 子 = 布局算(子录);
+            if (子 == null) {
+                好 = false;
+                break;
+            }
+            大小 = 子.大小;
+            类录 = 子录;
+            类元 = 子元;
+            类元录 = 子元录;
+        } else {
+            大小 = 原始宽(t);
+        }
+        def:int 对 = 对齐(大小);
+        偏 = (偏 + 对 - 1) / 对 * 对;
+        L.偏移[i] = 偏;
+        L.类型[i] = t;
+        L.记录[i] = 类录;
+        L.元[i] = 类元;
+        L.元录[i] = 类元录;
+        偏 += 大小;
+        i += 1;
+        f = 场.字段池[f].下一个;
+    }
+    if (!好) {
+        return null;
+    }
+    L.大小 = (偏 + 7) / 8 * 8;
+    if (L.大小 == 0) {
+        L.大小 = 8;
+    }
+    布局态[类型号] = 2;
+    return L;
+}
+
+def:int 槽数算(int 类型号) {
+    def:布局* L = 布局算(类型号);
+    if (L == null) {
+        return 1;
+    }
+    return (L.大小 + 7) / 8;
+}
+
+def:int 字段序号(int 类型号, string 名) {
+    def:int f = 场.类型池[类型号].字段;
+    def:int i = 0;
+    loop:while (f >= 0) {
+        if (strcmp(场.字段池[f].名字, 名) == 0) {
+            return i;
+        }
+        i += 1;
+        f = 场.字段池[f].下一个;
+    }
+    return -1;
+}
+
+// int 与 bool 可以互相赋值，字符串可以赋 null，其余必须一致
+def:bool 类型相容(int 目标, int 源) {
+    if (目标 == 源) {
+        return true;
+    }
+    if ((目标 == T整数 || 目标 == T布尔) && (源 == T整数 || 源 == T布尔)) {
+        return true;
+    }
+    if (目标 == T串 && 源 == T指针) {
+        return true;
+    }
+    return false;
+}
+
+// ---- 槽位预扫描 ----
+
+def:void 计槽(int 语句号) {
+    if (语句号 < 0) {
+        return;
+    }
+    def:string k = 场.语句池[语句号].种类;
+    if (strcmp(k, "block") == 0) {
+        def:int c = 场.语句池[语句号].子句;
+        loop:while (c >= 0) {
+            计槽(c);
+            c = 场.语句池[c].下一个;
+        }
+        return;
+    }
+    if (strcmp(k, "var") == 0) {
+        def:int 类 = 类型解析(场.语句池[语句号].类型);
+        if (类 == T结构) {
+            槽数 += 槽数算(类录);
+        } else {
+            槽数 += 1;
+        }
+        return;
+    }
+    if (strcmp(k, "if") == 0) {
+        计槽(场.语句池[语句号].然后);
+        计槽(场.语句池[语句号].否则);
+        return;
+    }
+    if (strcmp(k, "while") == 0) {
+        计槽(场.语句池[语句号].体);
+        return;
+    }
+    if (strcmp(k, "for") == 0) {
+        计槽(场.语句池[语句号].初始化);
+        计槽(场.语句池[语句号].体);
+        return;
+    }
+    if (strcmp(k, "switch") == 0) {
+        def:int b = 场.语句池[语句号].分支体;
+        loop:while (b >= 0) {
+            计槽(b);
+            b = 场.语句池[b].下一个;
+        }
+        return;
+    }
+}
+
+// ---- 式子 ----
+
+def:string 寄存器64(int 号) {
+    if (号 == 0) {
+        return "rcx";
+    }
+    if (号 == 1) {
+        return "rdx";
+    }
+    if (号 == 2) {
+        return "r8";
+    }
+    return "r9";
+}
+
+def:string 寄存器32(int 号) {
+    if (号 == 0) {
+        return "ecx";
+    }
+    if (号 == 1) {
+        return "edx";
+    }
+    if (号 == 2) {
+        return "r8d";
+    }
+    return "r9d";
+}
+
+def:int 含点(string 名) {
+    def:int n = len(名);
+    def:int i = 0;
+    loop:while (i < n) {
+        if (char_at(名, i) == 46) {
+            return 1;
+        }
+        i += 1;
+    }
+    return 0;
+}
+
+def:int 点位置(string 名, int 起) {
+    def:int n = len(名);
+    def:int i = 起;
+    loop:while (i < n) {
+        if (char_at(名, i) == 46) {
+            return i;
+        }
+        i += 1;
+    }
+    return n;
+}
+
+def:int 表达式层(int e) {
+    if (e < 0) {
+        return 0;
+    }
+    def:string k = 场.表达式池[e].种类;
+    if (strcmp(k, "name") == 0) {
+        def:string 名 = 场.表达式池[e].文本;
+        def:int 点 = 点位置(名, 0);
+        if (点 >= 0) {
+            名 = substr(名, 0, 点);
+        }
+        def:int 局 = 查局部(名);
+        if (局 >= 0) {
+            return 局部表[局].星;
+        }
+        def:int 全 = 找全局(名);
+        if (全 >= 0) {
+            return 场.引用池[场.全局池[全].类型].指针层;
+        }
+        return 0;
+    }
+    if (strcmp(k, "index") == 0) {
+        def:int n = 表达式层(场.表达式池[e].左) - 1;
+        if (n < 0) {
+            return 0;
+        }
+        return n;
+    }
+    if (strcmp(k, "unary") == 0) {
+        if (strcmp(场.表达式池[e].文本, "*") == 0) {
+            def:int n = 表达式层(场.表达式池[e].左) - 1;
+            if (n < 0) {
+                return 0;
+            }
+            return n;
+        }
+        if (strcmp(场.表达式池[e].文本, "&") == 0) {
+            return 表达式层(场.表达式池[e].左) + 1;
+        }
+        return 0;
+    }
+    if (strcmp(k, "null") == 0) {
+        return 1;
+    }
+    if (strcmp(k, "new") == 0) {
+        def:int n = 场.表达式池[e].星层;
+        if (场.表达式池[e].实参 >= 0) {
+            n += 1;
+        }
+        return n;
+    }
+    return 0;
+}
+
+def:int 生成名字址(string 名) {
+    if (含点(名) == 0) {
+        def:int 局0 = 查局部(名);
+        if (局0 >= 0) {
+            址录 = 局部表[局0].录;
+            址元 = 局部表[局0].元;
+            址元录 = 局部表[局0].元录;
+            if (局部表[局0].引用) {
+                行(concat("mov rax, ", 槽内存(局部表[局0].槽, true)));
+            } else {
+                行(concat("lea rax, ", 跨槽址(局部表[局0].槽, 局部表[局0].槽数)));
+            }
+            return 局部表[局0].类型;
+        }
+        def:int 全0 = 找全局(名);
+        if (全0 >= 0) {
+            def:int t0 = 全局类型(全0);
+            址录 = 类录;
+            址元 = 类元;
+            址元录 = 类元录;
+            行(concat("lea rax, [rip + ", concat(全局符号(全0), "]")));
+            return t0;
+        }
+        报错(concat("undefined identifier \"", concat(名, "\"")));
+        return T未知;
+    }
+    def:int 整 = 找全局(名);
+    if (整 >= 0) {
+        def:int t整 = 全局类型(整);
+        址录 = 类录;
+        址元 = 类元;
+        址元录 = 类元录;
+        if (t整 == T指针) {
+            if (址元 != T结构) {
+                报错(concat("\"", concat(名, "\" is a pointer to a non-struct type, so it has no member")));
+                return T未知;
+            }
+            行(concat("mov rax, qword ptr [rip + ", concat(全局符号(整), "]")));
+        } else {
+            行(concat("lea rax, [rip + ", concat(全局符号(整), "]")));
+        }
+        return t整;
+    }
+    def:int n = len(名);
+    def:int 点 = 点位置(名, 0);
+    def:string 根 = substr(名, 0, 点);
+    def:int 局 = 查局部(根);
+    def:int t = 0;
+    def:int 元 = 0;
+    def:int 元录 = -1;
+    def:int 录 = -1;
+    if (局 >= 0) {
+        t = 局部表[局].类型;
+        元 = 局部表[局].元;
+        元录 = 局部表[局].元录;
+        录 = 局部表[局].录;
+        if (t == T指针) {
+            if (元 != T结构) {
+                报错(concat("pointer \"", concat(根, "\" points to a non-struct type, so it has no members")));
+                return T未知;
+            }
+            行(concat("mov rax, ", 槽内存(局部表[局].槽, true)));
+            t = T结构;
+            录 = 元录;
+            元 = 0;
+            元录 = -1;
+        } else if (局部表[局].引用) {
+            行(concat("mov rax, ", 槽内存(局部表[局].槽, true)));
+        } else {
+            行(concat("lea rax, ", 跨槽址(局部表[局].槽, 局部表[局].槽数)));
+        }
+    } else {
+        def:int 根全 = 找全局(根);
+        if (根全 < 0) {
+            if (模块下标(根) >= 0) {
+                找全局核(名, true);
+            } else {
+                报错(concat("undefined identifier \"", concat(根, "\"")));
+            }
+            return T未知;
+        }
+        t = 全局类型(根全);
+        元 = 类元;
+        元录 = 类元录;
+        录 = 类录;
+        if (t == T指针) {
+            if (元 != T结构) {
+                报错(concat("\"", concat(根, "\" is a pointer to a non-struct type, so it has no member")));
+                return T未知;
+            }
+            行(concat("mov rax, qword ptr [rip + ", concat(全局符号(根全), "]")));
+            t = T结构;
+            录 = 元录;
+            元 = 0;
+            元录 = -1;
+        } else if (t != T结构) {
+            报错(concat("no member named \"", concat(substr(名, 点 + 1, len(名) - 点 - 1), "\" in a value of this type")));
+            return T未知;
+        } else {
+            行(concat("lea rax, [rip + ", concat(全局符号(根全), "]")));
+        }
+    }
+    def:int 起 = 点 + 1;
+    loop:while (起 <= n) {
+        def:int 止 = 点位置(名, 起);
+        def:string 段 = substr(名, 起, 止 - 起);
+        if (t == T指针) {
+            行("mov rax, qword ptr [rax]");
+            t = 元;
+            录 = 元录;
+            元 = 0;
+            元录 = -1;
+        }
+        if (t != T结构) {
+            报错(concat("no member named \"", concat(段, "\" in a value of this type")));
+            return T未知;
+        }
+        def:int 序 = 字段序号(录, 段);
+        if (序 < 0) {
+            报错(concat("no member named \"", concat(段, "\" in this struct")));
+            return T未知;
+        }
+        def:布局* L = 布局算(录);
+        if (L == null) {
+            报错("incomplete struct type in a member access");
+            return T未知;
+        }
+        if (L.偏移[序] != 0) {
+            行(concat("add rax, ", to_string(L.偏移[序])));
+        }
+        t = L.类型[序];
+        录 = L.记录[序];
+        元 = L.元[序];
+        元录 = L.元录[序];
+        if (止 >= n) {
+            break;
+        }
+        起 = 止 + 1;
+    }
+    址录 = 录;
+    址元 = 元;
+    址元录 = 元录;
+    return t;
+}
+
+// 点号路径的地址：p.x / 框.左上.x / q.x（q 是结构体指针）
+def:int 生成路径(int e) {
+    def:int t = 生成名字址(场.表达式池[e].文本);
+    if (t == T未知) {
+        return T未知;
+    }
+    设元(e, 址元, 址元录);
+    return t;
+}
+
+// 下标表达式的地址：基址 + 下标 * 步长
+def:int 生成下标址(int e) {
+    def:int 基 = 场.表达式池[e].左;
+    def:int 基层 = 表达式层(基);
+    def:int bt = 生成地址(基);
+    if (bt != T指针) {
+        报错("subscripting needs a pointer");
+        return T未知;
+    }
+    def:int 元 = 址元;
+    def:int 元录 = 址元录;
+    def:int 基元 = 元;
+    def:int 基元录 = 元录;
+    if (基层 >= 2) {
+        元 = T指针;
+    }
+    行("mov rax, qword ptr [rax]");
+    def:int 基槽 = 存临时();
+    def:int it = 生成表达式(场.表达式池[e].右);
+    if (it == T未知) {
+        return T未知;
+    }
+    if (元 == 0) {
+        元 = T整数;
+    }
+    def:int 步长 = 原始宽(元);
+    if (元 == T结构) {
+        def:布局* L = 布局算(元录);
+        if (L == null) {
+            报错("incomplete struct type in a subscript");
+            return T未知;
+        }
+        步长 = L.大小;
+    }
+    if (步长 <= 0) {
+        步长 = 8;
+    }
+    行("movsxd rax, eax");
+    if (步长 != 1) {
+        行(concat("imul rax, ", to_string(步长)));
+    }
+    行(concat("add rax, ", 槽内存(基槽, true)));
+    址录 = -1;
+    址元 = 0;
+    址元录 = -1;
+    if (基层 >= 2) {
+        址元 = 基元;
+        if (址元 == 0) {
+            址元 = T整数;
+        }
+        址元录 = 基元录;
+        设元(e, 址元, 址元录);
+    } else {
+        if (元 == T结构) {
+            址录 = 元录;
+        }
+        设元(e, 0, -1);
+    }
+    return 元;
+}
+
+// 生成左值地址到 rax，返回它的类型
+def:int 生成地址(int e) {
+    址录 = -1;
+    址元 = 0;
+    址元录 = -1;
+    def:string k = 场.表达式池[e].种类;
+    if (strcmp(k, "name") == 0) {
+        def:string 名 = 场.表达式池[e].文本;
+        if (含点(名) == 1) {
+            return 生成路径(e);
+        }
+        def:int 局 = 查局部(名);
+        if (局 < 0) {
+            def:int 全 = 找全局(名);
+            if (全 >= 0) {
+                def:int 全型 = 全局类型(全);
+                址录 = 类录;
+                址元 = 类元;
+                址元录 = 类元录;
+                行(concat("lea rax, [rip + ", concat(全局符号(全), "]")));
+                return 全型;
+            }
+            报错(concat("undefined identifier \"", concat(名, "\"")));
+            return T未知;
+        }
+        if (局部表[局].引用) {
+            行(concat("mov rax, ", 槽内存(局部表[局].槽, true)));
+        } else {
+            行(concat("lea rax, ", 跨槽址(局部表[局].槽, 局部表[局].槽数)));
+        }
+        址录 = 局部表[局].录;
+        址元 = 局部表[局].元;
+        址元录 = 局部表[局].元录;
+        return 局部表[局].类型;
+    }
+    if (strcmp(k, "index") == 0) {
+        return 生成下标址(e);
+    }
+    if (strcmp(k, "member") == 0) {
+        def:int bt = 生成地址(场.表达式池[e].左);
+        if (bt == T未知) {
+            return T未知;
+        }
+        if (bt == T指针 && 址元 == T结构) {
+            行("mov rax, qword ptr [rax]");
+            bt = T结构;
+            址录 = 址元录;
+            址元 = 0;
+            址元录 = -1;
+        }
+        if (bt != T结构) {
+            报错("cannot read a member of a value that is not a struct");
+            return T未知;
+        }
+        def:int 序 = 字段序号(址录, 场.表达式池[e].文本);
+        if (序 < 0) {
+            报错(concat("no member named \"", concat(场.表达式池[e].文本, "\" in this struct")));
+            return T未知;
+        }
+        def:布局* L = 布局算(址录);
+        if (L == null) {
+            报错("incomplete struct type in a member access");
+            return T未知;
+        }
+        if (L.偏移[序] != 0) {
+            行(concat("add rax, ", to_string(L.偏移[序])));
+        }
+        址录 = L.记录[序];
+        址元 = L.元[序];
+        址元录 = L.元录[序];
+        设元(e, 址元, 址元录);
+        return L.类型[序];
+    }
+    if (strcmp(k, "unary") == 0) {
+        if (strcmp(场.表达式池[e].文本, "*") == 0) {
+            def:int 层 = 表达式层(场.表达式池[e].左);
+            def:int t = 生成表达式(场.表达式池[e].左);
+            if (t != T指针) {
+                报错("cannot dereference a non-pointer");
+                return T未知;
+            }
+            def:int 元 = 取元(场.表达式池[e].左);
+            def:int 元录 = 取元录(场.表达式池[e].左);
+            if (层 >= 2) {
+                址录 = -1;
+                址元 = 元;
+                址元录 = 元录;
+                设元(e, 元, 元录);
+                return T指针;
+            }
+            if (元 == 0) {
+                元 = T整数;
+            }
+            if (元 == T结构) {
+                址录 = 元录;
+            }
+            设元(e, 0, -1);
+            return 元;
+        }
+    }
+    报错("this left-hand side is not supported yet by the self-hosted code generator");
+    return T未知;
+}
+
+def:void 基础运算(string op) {
+    if (strcmp(op, "+") == 0) {
+        行("add eax, ecx");
+        return;
+    }
+    if (strcmp(op, "-") == 0) {
+        行("sub eax, ecx");
+        return;
+    }
+    if (strcmp(op, "*") == 0) {
+        行("imul eax, ecx");
+        return;
+    }
+    if (strcmp(op, "/") == 0) {
+        行("cdq");
+        行("idiv ecx");
+        return;
+    }
+    if (strcmp(op, "%") == 0) {
+        行("cdq");
+        行("idiv ecx");
+        行("mov eax, edx");
+        return;
+    }
+    if (strcmp(op, "&") == 0) {
+        行("and eax, ecx");
+        return;
+    }
+    if (strcmp(op, "|") == 0) {
+        行("or eax, ecx");
+        return;
+    }
+    if (strcmp(op, "^") == 0) {
+        行("xor eax, ecx");
+        return;
+    }
+    if (strcmp(op, "<<") == 0) {
+        行("shl eax, cl");
+        return;
+    }
+    if (strcmp(op, ">>") == 0) {
+        行("sar eax, cl");
+        return;
+    }
+}
+
+def:int 生成赋值(int e) {
+    def:int 左 = 场.表达式池[e].左;
+    def:int 右 = 场.表达式池[e].右;
+    def:string op = 场.表达式池[e].文本;
+    if (strcmp(场.表达式池[左].种类, "name") == 0) {
+        if (是常量目标(场.表达式池[左].文本)) {
+            if (strcmp(op, "=") == 0) {
+                报错("cannot assign to a const variable");
+            } else {
+                报错(concat("cannot apply compound assignment ", concat(op, "= to a const variable")));
+            }
+            return T未知;
+        }
+    }
+    def:int lt = 生成地址(左);
+    if (lt == T未知) {
+        return T未知;
+    }
+    def:int 址槽 = 分配临时();
+    行(concat("mov qword ptr ", concat(槽址(址槽), ", rax")));
+
+    if (strcmp(op, "=") == 0 && lt == T结构) {
+        def:布局* L = 布局算(址录);
+        if (L == null) {
+            报错("incomplete struct type in an assignment");
+            return T未知;
+        }
+        def:int 拟定 = 生成表达式(右);
+        if (拟定 == T未知) {
+            return T未知;
+        }
+        if (拟定 != T结构) {
+            报错("assignment type mismatch");
+            return T未知;
+        }
+        if (活型(址录)) {
+            def:int 源槽 = 存临时();
+            def:int 目赋 = 找特殊方法(址录, 3);
+            def:int 移赋 = 找特殊方法(址录, 4);
+            def:bool 右值 = 是右值(右);
+            if (目赋 < 0 && 移赋 >= 0 && !右值) {
+                def:string 赋错 = concat("type \"", 场.类型池[址录].名字);
+                赋错 = concat(赋错, "\" has only a move assignment operator; write 甲 = move(乙); or add a copy assignment operator def:void operator=(const ");
+                赋错 = concat(赋错, concat(场.类型池[址录].名字, "& 其他)"));
+                报错(赋错);
+                return T未知;
+            }
+            if (右值 && 移赋 >= 0) {
+                移赋对象(址录, 址槽, 源槽);
+            } else {
+                拷赋对象(址录, 址槽, 源槽);
+                if (右值) {
+                    清槽(源槽, L.大小);
+                }
+            }
+            return T结构;
+        }
+        行("mov rsi, rax");
+        行(concat("mov rdi, ", 槽内存(址槽, true)));
+        行(concat("mov rcx, ", to_string(L.大小)));
+        行("rep movsb");
+        return T结构;
+    }
+
+    if (strcmp(op, "=") != 0) {
+        if (lt != T整数 && lt != T布尔) {
+            报错("compound assignment only supports integers");
+            return T未知;
+        }
+        def:int 旧 = 分配临时();
+        行(concat("mov rcx, qword ptr ", 槽址(址槽)));
+        行("mov eax, dword ptr [rcx]");
+        行(concat("mov ", concat(槽内存(旧, false), ", eax")));
+        def:int rt = 生成表达式(右);
+        if (rt == T未知) {
+            return T未知;
+        }
+        def:int 右槽 = 分配临时();
+        行(concat("mov ", concat(槽内存(右槽, false), ", eax")));
+        行(concat("mov eax, ", 槽内存(旧, false)));
+        行(concat("mov ecx, ", 槽内存(右槽, false)));
+        基础运算(op);
+        行(concat("mov rcx, qword ptr ", 槽址(址槽)));
+        行("mov dword ptr [rcx], eax");
+        return lt;
+    }
+
+    def:int rt = 生成表达式(右);
+    if (rt == T未知) {
+        return T未知;
+    }
+    if (!类型相容(lt, rt)) {
+        报错("assignment type mismatch");
+        return T未知;
+    }
+    def:bool 宽 = 宽型(lt);
+    行(concat("mov rcx, qword ptr ", 槽址(址槽)));
+    if (宽) {
+        行("mov qword ptr [rcx], rax");
+    } else {
+        行("mov dword ptr [rcx], eax");
+    }
+    return lt;
+}
+
+def:int 生成一元(int e) {
+    def:string op = 场.表达式池[e].文本;
+    if (strcmp(op, "&") == 0) {
+        if (场.表达式池[e].左 >= 0) {
+            if (strcmp(场.表达式池[场.表达式池[e].左].种类, "name") == 0) {
+                if (是常量目标(场.表达式池[场.表达式池[e].左].文本)) {
+                    报错("cannot take the address of a const variable (there is no const pointer yet, so the address could be used to modify it)");
+                    return T未知;
+                }
+            }
+        }
+        def:int t = 生成地址(场.表达式池[e].左);
+        if (t == T未知) {
+            return T未知;
+        }
+        def:int 元 = t;
+        def:int 元录 = 址录;
+        if (t == T指针) {
+            元 = 址元;
+            元录 = 址元录;
+        }
+        设元(e, 元, 元录);
+        return T指针;
+    }
+    if (strcmp(op, "*") == 0) {
+        def:int 层 = 表达式层(场.表达式池[e].左);
+        def:int t = 生成表达式(场.表达式池[e].左);
+        if (t != T指针) {
+            报错("cannot dereference a non-pointer");
+            return T未知;
+        }
+        def:int 元 = 取元(场.表达式池[e].左);
+        def:int 元录 = 取元录(场.表达式池[e].左);
+        if (层 >= 2) {
+            设元(e, 元, 元录);
+            行("mov rax, qword ptr [rax]");
+            return T指针;
+        }
+        if (元 == 0) {
+            元 = T整数;
+        }
+        设元(e, 0, -1);
+        if (元 == T结构) {
+            return T结构;
+        }
+        if (宽型(元)) {
+            行("mov rax, qword ptr [rax]");
+        } else {
+            行("mov eax, dword ptr [rax]");
+        }
+        return 元;
+    }
+    def:int t = 生成表达式(场.表达式池[e].左);
+    if (t == T未知) {
+        return T未知;
+    }
+    if (strcmp(op, "-") == 0) {
+        行("neg eax");
+        return t;
+    }
+    if (strcmp(op, "!") == 0) {
+        行("test eax, eax");
+        行("sete al");
+        行("movzx eax, al");
+        return T布尔;
+    }
+    if (strcmp(op, "~") == 0) {
+        行("not eax");
+        return t;
+    }
+    return t;
+}
+
+def:int 生成三元(int e) {
+    def:string 假标 = 新标号("condelse");
+    def:string 末标 = 新标号("condend");
+    生成表达式(场.表达式池[e].条件);
+    行("test eax, eax");
+    行(concat("je ", 假标));
+    def:int t1 = 生成表达式(场.表达式池[e].左);
+    行(concat("jmp ", 末标));
+    标号(假标);
+    def:int t2 = 生成表达式(场.表达式池[e].右);
+    标号(末标);
+    if (t1 != t2) {
+        报错("the two branches of a conditional expression have different types");
+    }
+    return t1;
+}
+
+def:int 生成二元(int e) {
+    def:string op = 场.表达式池[e].文本;
+
+    if (strcmp(op, "?:") == 0) {
+        return 生成三元(e);
+    }
+
+    if (strcmp(op, "&&") == 0 || strcmp(op, "||") == 0) {
+        def:string 短标 = 新标号("sc");
+        def:string 末标 = 新标号("scend");
+        生成表达式(场.表达式池[e].左);
+        行("test eax, eax");
+        if (strcmp(op, "&&") == 0) {
+            行(concat("je ", 短标));
+        } else {
+            行(concat("jne ", 短标));
+        }
+        生成表达式(场.表达式池[e].右);
+        行("test eax, eax");
+        行("setne al");
+        行("movzx eax, al");
+        行(concat("jmp ", 末标));
+        标号(短标);
+        if (strcmp(op, "&&") == 0) {
+            行("xor eax, eax");
+        } else {
+            行("mov eax, 1");
+        }
+        标号(末标);
+        return T布尔;
+    }
+
+    def:int lt = 生成表达式(场.表达式池[e].左);
+    def:bool 左宽 = 宽型(lt);
+    def:int t0 = 分配临时();
+    行(concat("mov ", concat(槽内存(t0, 左宽), concat(", ", (左宽) ? "rax" : "eax"))));
+
+    def:int rt = 生成表达式(场.表达式池[e].右);
+    def:bool 右宽 = 宽型(rt);
+    def:int t1 = 分配临时();
+    行(concat("mov ", concat(槽内存(t1, 右宽), concat(", ", (右宽) ? "rax" : "eax"))));
+
+    if (lt == T串 || rt == T串) {
+        def:bool 左串 = lt == T串;
+        def:bool 右串 = rt == T串;
+        if (左串 && 右串) {
+            if (!(strcmp(op, "==") == 0 || strcmp(op, "!=") == 0 || strcmp(op, "<") == 0 ||
+                  strcmp(op, ">") == 0 || strcmp(op, "<=") == 0 || strcmp(op, ">=") == 0)) {
+                报错("strings cannot take part in arithmetic; only == != < > <= >= compare contents");
+                return T未知;
+            }
+            行(concat("mov rcx, ", 槽内存(t0, true)));
+            行(concat("mov rdx, ", 槽内存(t1, true)));
+            行("call strcmp");
+            行("cmp eax, 0");
+            if (strcmp(op, "==") == 0) {
+                行("sete al");
+            } else if (strcmp(op, "!=") == 0) {
+                行("setne al");
+            } else if (strcmp(op, "<") == 0) {
+                行("setl al");
+            } else if (strcmp(op, ">") == 0) {
+                行("setg al");
+            } else if (strcmp(op, "<=") == 0) {
+                行("setle al");
+            } else {
+                行("setge al");
+            }
+            行("movzx eax, al");
+            return T布尔;
+        }
+        if (strcmp(op, "==") != 0 && strcmp(op, "!=") != 0) {
+            报错("strings cannot take part in arithmetic or comparison (yet); use strcmp for contents");
+            return T未知;
+        }
+        if (!((左串 && rt == T指针) || (右串 && lt == T指针))) {
+            报错("a string can only be compared with null (use strcmp for contents)");
+            return T未知;
+        }
+        行(concat("mov rax, ", 槽内存(t0, true)));
+        行(concat("mov rcx, ", 槽内存(t1, true)));
+        行("cmp rax, rcx");
+        if (strcmp(op, "==") == 0) {
+            行("sete al");
+        } else {
+            行("setne al");
+        }
+        行("movzx eax, al");
+        return T布尔;
+    }
+    if (lt == T指针 || rt == T指针) {
+        if (lt != T指针 || rt != T指针) {
+            报错("pointers can only be compared with pointers (no pointer arithmetic, no mixing with integers)");
+            return T未知;
+        }
+        if (strcmp(op, "==") != 0 && strcmp(op, "!=") != 0) {
+            报错("pointers only support == and != comparison");
+            return T未知;
+        }
+        行(concat("mov rax, ", 槽内存(t0, true)));
+        行(concat("mov rcx, ", 槽内存(t1, true)));
+        行("cmp rax, rcx");
+        if (strcmp(op, "==") == 0) {
+            行("sete al");
+        } else {
+            行("setne al");
+        }
+        行("movzx eax, al");
+        return T布尔;
+    }
+
+    行(concat("mov eax, ", 槽内存(t0, false)));
+    行(concat("mov ecx, ", 槽内存(t1, false)));
+
+    if (strcmp(op, "+") == 0 || strcmp(op, "-") == 0 || strcmp(op, "*") == 0 || strcmp(op, "/") == 0 ||
+        strcmp(op, "%") == 0 || strcmp(op, "&") == 0 || strcmp(op, "|") == 0 || strcmp(op, "^") == 0 ||
+        strcmp(op, "<<") == 0 || strcmp(op, ">>") == 0) {
+        基础运算(op);
+        return T整数;
+    }
+    if (strcmp(op, "==") == 0 || strcmp(op, "!=") == 0 || strcmp(op, "<") == 0 || strcmp(op, ">") == 0 ||
+        strcmp(op, "<=") == 0 || strcmp(op, ">=") == 0) {
+        行("cmp eax, ecx");
+        if (strcmp(op, "==") == 0) {
+            行("sete al");
+        } else if (strcmp(op, "!=") == 0) {
+            行("setne al");
+        } else if (strcmp(op, "<") == 0) {
+            行("setl al");
+        } else if (strcmp(op, ">") == 0) {
+            行("setg al");
+        } else if (strcmp(op, "<=") == 0) {
+            行("setle al");
+        } else {
+            行("setge al");
+        }
+        行("movzx eax, al");
+        return T布尔;
+    }
+
+    报错(concat("unsupported binary operator ", op));
+    return T未知;
+}
+
+def:int 实参数(int e) {
+    def:int n = 0;
+    def:int a = 场.表达式池[e].实参;
+    loop:while (a >= 0) {
+        n += 1;
+        a = 场.表达式池[a].下一个;
+    }
+    return n;
+}
+
+def:int 第几个实参(int e, int 序号) {
+    def:int a = 场.表达式池[e].实参;
+    def:int i = 0;
+    loop:while (a >= 0) {
+        if (i == 序号) {
+            return a;
+        }
+        a = 场.表达式池[a].下一个;
+        i += 1;
+    }
+    return -1;
+}
+
+def:bool 是内建(string 名) {
+    if (strcmp(名, "len") == 0) { return true; }
+    if (strcmp(名, "strcmp") == 0) { return true; }
+    if (strcmp(名, "char_at") == 0) { return true; }
+    if (strcmp(名, "substr") == 0) { return true; }
+    if (strcmp(名, "set_char") == 0) { return true; }
+    if (strcmp(名, "exec") == 0) { return true; }
+    if (strcmp(名, "to_string") == 0) { return true; }
+    if (strcmp(名, "concat") == 0) { return true; }
+    if (strcmp(名, "read_file") == 0) { return true; }
+    if (strcmp(名, "write_file") == 0) { return true; }
+    if (strcmp(名, "write_bytes") == 0) { return true; }
+    return false;
+}
+
+def:int 生成内建(int e) {
+    def:string 名 = 场.表达式池[e].文本;
+    def:int 数 = 实参数(e);
+
+    if (strcmp(名, "len") == 0) {
+        if (数 != 1) {
+            报错("len takes exactly 1 argument");
+            return T未知;
+        }
+        def:int at = 生成表达式(第几个实参(e, 0));
+        if (at == T未知) { return T未知; }
+        if (at != T串) {
+            报错("len takes a string");
+            return T未知;
+        }
+        行("mov rcx, rax");
+        行("call strlen");
+        return T整数;
+    }
+
+    if (strcmp(名, "strcmp") == 0) {
+        if (数 != 2) {
+            报错("strcmp takes exactly 2 arguments");
+            return T未知;
+        }
+        def:int at = 生成表达式(第几个实参(e, 0));
+        if (at == T未知) { return T未知; }
+        if (at != T串) {
+            报错("strcmp takes strings");
+            return T未知;
+        }
+        def:int 甲 = 存临时();
+        def:int bt = 生成表达式(第几个实参(e, 1));
+        if (bt == T未知) { return T未知; }
+        if (bt != T串) {
+            报错("strcmp takes strings");
+            return T未知;
+        }
+        行("mov rdx, rax");
+        行(concat("mov rcx, ", 槽内存(甲, true)));
+        行("call strcmp");
+        return T整数;
+    }
+
+    if (strcmp(名, "char_at") == 0) {
+        if (数 != 2) {
+            报错("char_at takes exactly 2 arguments (text, index)");
+            return T未知;
+        }
+        def:int at = 生成表达式(第几个实参(e, 0));
+        if (at == T未知) { return T未知; }
+        if (at != T串) {
+            报错("char_at takes a string first");
+            return T未知;
+        }
+        def:int 甲 = 存临时();
+        def:int it = 生成表达式(第几个实参(e, 1));
+        if (it == T未知) { return T未知; }
+        if (it != T整数 && it != T布尔) {
+            报错("the index in char_at must be an integer");
+            return T未知;
+        }
+        行("movsxd rax, eax");
+        行(concat("mov rcx, ", 槽内存(甲, true)));
+        行("add rcx, rax");
+        行("movzx eax, byte ptr [rcx]");
+        return T整数;
+    }
+
+    if (strcmp(名, "substr") == 0) {
+        if (数 != 3) {
+            报错("substr takes exactly 3 arguments (text, start, length)");
+            return T未知;
+        }
+        def:int at = 生成表达式(第几个实参(e, 0));
+        if (at == T未知) { return T未知; }
+        if (at != T串) {
+            报错("substr takes a string first");
+            return T未知;
+        }
+        def:int 源 = 存临时();
+        def:int st = 生成表达式(第几个实参(e, 1));
+        if (st == T未知) { return T未知; }
+        if (st != T整数 && st != T布尔) {
+            报错("the start in substr must be an integer");
+            return T未知;
+        }
+        def:int 起 = 存临时();
+        def:int lt = 生成表达式(第几个实参(e, 2));
+        if (lt == T未知) { return T未知; }
+        if (lt != T整数 && lt != T布尔) {
+            报错("the length in substr must be an integer");
+            return T未知;
+        }
+        def:int 长 = 存临时();
+
+        行(concat("mov rcx, ", 槽内存(源, true)));
+        行("call strlen");
+        def:int 源长 = 存临时();
+
+        def:string 起一 = 新标号("sstart1");
+        def:string 起二 = 新标号("sstart2");
+        行(concat("movsxd rax, ", 槽内存(起, false)));
+        行("test rax, rax");
+        行(concat("jns ", 起一));
+        行("xor eax, eax");
+        标号(起一);
+        行(concat("mov rcx, ", 槽内存(源长, true)));
+        行("cmp rax, rcx");
+        行(concat("jle ", 起二));
+        行("mov rax, rcx");
+        标号(起二);
+        def:int 起二槽 = 存临时();
+
+        def:string 长一 = 新标号("slen1");
+        def:string 长二 = 新标号("slen2");
+        行(concat("movsxd rax, ", 槽内存(长, false)));
+        行("test rax, rax");
+        行(concat("jns ", 长一));
+        行("xor eax, eax");
+        标号(长一);
+        行(concat("mov rcx, ", 槽内存(源长, true)));
+        行(concat("sub rcx, ", 槽内存(起二槽, true)));
+        行("cmp rax, rcx");
+        行(concat("jle ", 长二));
+        行("mov rax, rcx");
+        标号(长二);
+        def:int 长二槽 = 存临时();
+
+        行(concat("mov rcx, ", 槽内存(长二槽, true)));
+        行("add rcx, 1");
+        行("call malloc");
+        def:int 缓冲 = 存临时();
+        行(concat("mov rcx, ", 槽内存(缓冲, true)));
+        行(concat("mov rdx, ", 槽内存(源, true)));
+        行(concat("add rdx, ", 槽内存(起二槽, true)));
+        行(concat("mov r8, ", 槽内存(长二槽, true)));
+        行("call memcpy");
+        行(concat("mov rax, ", 槽内存(缓冲, true)));
+        行(concat("mov rcx, ", 槽内存(长二槽, true)));
+        行("mov byte ptr [rax + rcx], 0");
+        行(concat("mov rax, ", 槽内存(缓冲, true)));
+        return T串;
+    }
+
+    if (strcmp(名, "set_char") == 0) {
+        if (数 != 3) {
+            报错("set_char takes exactly 3 arguments (text, index, byte)");
+            return T未知;
+        }
+        def:int at = 生成表达式(第几个实参(e, 0));
+        if (at == T未知) { return T未知; }
+        if (at != T串) {
+            报错("set_char takes a string first");
+            return T未知;
+        }
+        def:int 目 = 存临时();
+        def:int it = 生成表达式(第几个实参(e, 1));
+        if (it == T未知) { return T未知; }
+        if (it != T整数 && it != T布尔) {
+            报错("the index in set_char must be an integer");
+            return T未知;
+        }
+        def:int 位 = 存临时();
+        def:int vt = 生成表达式(第几个实参(e, 2));
+        if (vt == T未知) { return T未知; }
+        if (vt != T整数 && vt != T布尔) {
+            报错("the byte in set_char must be an integer");
+            return T未知;
+        }
+        行(concat("mov rcx, ", 槽内存(目, true)));
+        行(concat("movsxd rdx, ", 槽内存(位, false)));
+        行("add rcx, rdx");
+        行("mov byte ptr [rcx], al");
+        行("movzx eax, al");
+        return T整数;
+    }
+
+    if (strcmp(名, "exec") == 0) {
+        if (数 != 1) {
+            报错("exec takes exactly 1 argument (command line)");
+            return T未知;
+        }
+        def:int at = 生成表达式(第几个实参(e, 0));
+        if (at == T未知) { return T未知; }
+        if (at != T串) {
+            报错("exec takes a command string");
+            return T未知;
+        }
+        行("mov rcx, rax");
+        行("call system");
+        return T整数;
+    }
+
+    if (strcmp(名, "to_string") == 0) {
+        if (数 != 1) {
+            报错("to_string takes exactly 1 argument");
+            return T未知;
+        }
+        def:int at = 生成表达式(第几个实参(e, 0));
+        if (at == T未知) { return T未知; }
+        if (at != T整数 && at != T布尔) {
+            报错("to_string takes an integer");
+            return T未知;
+        }
+        def:int 值 = 存临时();
+        行("mov ecx, 24");
+        行("call malloc");
+        def:int 冲 = 存临时();
+        行(concat("mov rcx, ", 槽内存(冲, true)));
+        行(concat("lea rdx, [rip + ", concat(取串("%d"), "]")));
+        行(concat("mov r8d, ", 槽内存(值, false)));
+        行("xor eax, eax");
+        行("call sprintf");
+        行(concat("mov rax, ", 槽内存(冲, true)));
+        return T串;
+    }
+
+    if (strcmp(名, "concat") == 0) {
+        if (数 != 2) {
+            报错("concat takes exactly 2 arguments");
+            return T未知;
+        }
+        def:int at = 生成表达式(第几个实参(e, 0));
+        if (at == T未知) { return T未知; }
+        if (at != T串) {
+            报错("concat takes strings");
+            return T未知;
+        }
+        def:int 甲 = 存临时();
+        def:int bt = 生成表达式(第几个实参(e, 1));
+        if (bt == T未知) { return T未知; }
+        if (bt != T串) {
+            报错("concat takes strings");
+            return T未知;
+        }
+        def:int 乙 = 存临时();
+        行(concat("mov rcx, ", 槽内存(甲, true)));
+        行("call strlen");
+        def:int 甲长 = 存临时();
+        行(concat("mov rcx, ", 槽内存(乙, true)));
+        行("call strlen");
+        def:int 乙长 = 存临时();
+        行(concat("mov ecx, ", 槽内存(甲长, false)));
+        行(concat("add ecx, ", 槽内存(乙长, false)));
+        行("add ecx, 1");
+        行("call malloc");
+        def:int 拼 = 存临时();
+        行(concat("mov rcx, ", 槽内存(拼, true)));
+        行(concat("mov rdx, ", 槽内存(甲, true)));
+        行("call strcpy");
+        行(concat("mov rcx, ", 槽内存(拼, true)));
+        行(concat("mov rdx, ", 槽内存(乙, true)));
+        行("call strcat");
+        行(concat("mov rax, ", 槽内存(拼, true)));
+        return T串;
+    }
+
+    if (strcmp(名, "read_file") == 0) {
+        if (数 != 1) {
+            报错("read_file takes exactly 1 argument");
+            return T未知;
+        }
+        def:int at = 生成表达式(第几个实参(e, 0));
+        if (at == T未知) { return T未知; }
+        if (at != T串) {
+            报错("read_file takes a path string");
+            return T未知;
+        }
+        def:int 路径 = 存临时();
+        def:string 失败标 = 新标号("rfail");
+        def:string 完成标 = 新标号("rdone");
+        行(concat("mov rcx, ", 槽内存(路径, true)));
+        行(concat("lea rdx, [rip + ", concat(取串("rb"), "]")));
+        行("call fopen");
+        def:int 句柄 = 存临时();
+        行("test rax, rax");
+        行(concat("je ", 失败标));
+        行(concat("mov rcx, ", 槽内存(句柄, true)));
+        行("xor edx, edx");
+        行("mov r8d, 2");
+        行("call fseek");
+        行(concat("mov rcx, ", 槽内存(句柄, true)));
+        行("call ftell");
+        def:int 大小 = 存临时();
+        行(concat("mov rcx, ", 槽内存(句柄, true)));
+        行("xor edx, edx");
+        行("xor r8d, r8d");
+        行("call fseek");
+        行(concat("mov rcx, ", 槽内存(大小, true)));
+        行("add rcx, 1");
+        行("call malloc");
+        def:int 缓冲 = 存临时();
+        行(concat("mov rcx, ", 槽内存(缓冲, true)));
+        行("mov edx, 1");
+        行(concat("mov r8, ", 槽内存(大小, true)));
+        行(concat("mov r9, ", 槽内存(句柄, true)));
+        行("call fread");
+        行(concat("mov rax, ", 槽内存(缓冲, true)));
+        行(concat("mov rcx, ", 槽内存(大小, true)));
+        行("mov byte ptr [rax + rcx], 0");
+        行(concat("mov rcx, ", 槽内存(句柄, true)));
+        行("call fclose");
+        行(concat("mov rax, ", 槽内存(缓冲, true)));
+        行(concat("jmp ", 完成标));
+        标号(失败标);
+        行("xor eax, eax");
+        标号(完成标);
+        return T串;
+    }
+
+    if (strcmp(名, "write_bytes") == 0) {
+        return 生成写字节(e);
+    }
+
+    // write_file
+    if (数 != 2) {
+        报错("write_file takes exactly 2 arguments (path, text)");
+        return T未知;
+    }
+    def:int at = 生成表达式(第几个实参(e, 0));
+    if (at == T未知) { return T未知; }
+    if (at != T串) {
+        报错("write_file takes a path string first");
+        return T未知;
+    }
+    def:int 路径 = 存临时();
+    def:int bt = 生成表达式(第几个实参(e, 1));
+    if (bt == T未知) { return T未知; }
+    if (bt != T串) {
+        报错("write_file takes a text string second");
+        return T未知;
+    }
+    def:int 文本 = 存临时();
+    def:string 失败标 = 新标号("wfail");
+    def:string 完成标 = 新标号("wdone");
+    行(concat("mov rcx, ", 槽内存(路径, true)));
+    行(concat("lea rdx, [rip + ", concat(取串("wb"), "]")));
+    行("call fopen");
+    def:int 句柄 = 存临时();
+    行("test rax, rax");
+    行(concat("je ", 失败标));
+    行(concat("mov rcx, ", 槽内存(文本, true)));
+    行(concat("mov rdx, ", 槽内存(句柄, true)));
+    行("call fputs");
+    行(concat("mov rcx, ", 槽内存(句柄, true)));
+    行("call fclose");
+    行("xor eax, eax");
+    行(concat("jmp ", 完成标));
+    标号(失败标);
+    行("mov eax, -1");
+    标号(完成标);
+    return T整数;
+}
+
+def:int 生成写字节(int e) {
+    def:string 名 = 场.表达式池[e].文本;
+    def:int 数 = 实参数(e);
+    if (数 != 3) {
+        报错("write_bytes takes exactly 3 arguments (path, data, count)");
+        return T未知;
+    }
+    def:int a0 = 生成表达式(第几个实参(e, 0));
+    if (a0 == T未知) { return T未知; }
+    if (a0 != T串) {
+        报错("write_bytes takes a path string first");
+        return T未知;
+    }
+    def:int 路径 = 存临时();
+    def:int a1 = 生成表达式(第几个实参(e, 1));
+    if (a1 == T未知) { return T未知; }
+    if (a1 != T串) {
+        报错("write_bytes takes a data string second");
+        return T未知;
+    }
+    def:int 数据 = 存临时();
+    def:int a2 = 生成表达式(第几个实参(e, 2));
+    if (a2 == T未知) { return T未知; }
+    if (a2 != T整数) {
+        报错("write_bytes takes a byte count third");
+        return T未知;
+    }
+    def:int 个数 = 存临时();
+    def:string 失败标 = 新标号("bfail");
+    def:string 完成标 = 新标号("bdone");
+    行(concat("mov rcx, ", 槽内存(路径, true)));
+    行(concat("lea rdx, [rip + ", concat(取串("wb"), "]")));
+    行("call fopen");
+    def:int 句柄 = 存临时();
+    行("test rax, rax");
+    行(concat("je ", 失败标));
+    行(concat("mov rcx, ", 槽内存(数据, true)));
+    行("mov edx, 1");
+    行(concat("mov r8, ", 槽内存(个数, true)));
+    行(concat("mov r9, ", 槽内存(句柄, true)));
+    行("call fwrite");
+    行(concat("mov rcx, ", 槽内存(句柄, true)));
+    行("call fclose");
+    行("xor eax, eax");
+    行(concat("jmp ", 完成标));
+    标号(失败标);
+    行("mov eax, -1");
+    标号(完成标);
+    return T整数;
+}
+
+// 函数调用：接槽 >= 0 表示成员函数（槽里是 self 的地址）
+def:int 生成用户调用(int 函数号, int 实参头, int 接槽, int e) {
+    def:bool 是方法 = 接槽 >= 0;
+    def:string 符号 = "";
+    if (是方法) {
+        符号 = 方法符号(函数号);
+    } else {
+        符号 = 函数符号(函数所属模块(函数号), 场.函数池[函数号].名字);
+    }
+
+    def:int 给数 = 0;
+    def:int a = 实参头;
+    loop:while (a >= 0) {
+        给数 += 1;
+        a = 场.表达式池[a].下一个;
+    }
+    def:int 要数 = 0;
+    def:int p = 场.函数池[函数号].形参;
+    loop:while (p >= 0) {
+        要数 += 1;
+        p = 场.形参池[p].下一个;
+    }
+    if (给数 != 要数) {
+        报错("function parameter count mismatch");
+        return T未知;
+    }
+
+    def:int 返 = 类型解析(场.函数池[函数号].返回类型);
+    def:int 返录 = 类录;
+    def:int 返片 = 0;
+    def:int 槽偏 = 0;
+    if (返 == T结构) {
+        def:布局* RL = 布局算(返录);
+        if (RL == null) {
+            报错("incomplete struct type in a return");
+            return T未知;
+        }
+        返片 = (RL.大小 + 7) / 8;
+        槽偏 = 1;
+    }
+    if (是方法) {
+        槽偏 += 1;
+    }
+    if (给数 + 槽偏 > 4) {
+        if (是方法 && 返 == T结构) {
+            报错("at most 2 parameters are supported (a member function uses one register for self and a struct return uses another)");
+        } else if (是方法) {
+            报错("at most 3 parameters are supported (a member function uses one register for self)");
+        } else if (返 == T结构) {
+            报错("at most 3 parameters are supported (a struct return takes one hidden pointer parameter)");
+        } else {
+            报错("at most 4 parameters are supported");
+        }
+        return T未知;
+    }
+
+    def:int 参基 = 临时基 + 临时用;
+    临时用 += 给数;
+    def:int 结基 = -1;
+    if (返 == T结构) {
+        结基 = 临时基 + 临时用;
+        临时用 += 返片;
+    }
+    def:int 拷游 = 临时基 + 临时用;
+    p = 场.函数池[函数号].形参;
+    loop:while (p >= 0) {
+        def:int 扫形 = 类型解析(场.形参池[p].类型);
+        if (扫形 == T结构 && !场.引用池[场.形参池[p].类型].引用) {
+            def:布局* SL = 布局算(类录);
+            if (SL != null) {
+                临时用 += (SL.大小 + 7) / 8;
+            }
+        }
+        p = 场.形参池[p].下一个;
+    }
+
+    a = 实参头;
+    p = 场.函数池[函数号].形参;
+    def:int i = 0;
+    loop:while (a >= 0 && p >= 0) {
+        def:int 引用号 = 场.形参池[p].类型;
+        def:bool 传址 = false;
+        if (场.引用池[引用号].引用) {
+            传址 = true;
+        }
+        def:int 想 = 类型解析(场.形参池[p].类型);
+        def:int 想录 = 类录;
+        if (想 == T结构 && 传址) {
+            def:布局* SR = 布局算(想录);
+            if (SR == null) {
+                报错("incomplete struct type in an argument");
+                return T未知;
+            }
+            def:int 址型 = 生成地址(a);
+            if (址型 == T未知) {
+                return T未知;
+            }
+            if (址型 != T结构) {
+                报错("argument type mismatch");
+                return T未知;
+            }
+            行(concat("mov ", concat(槽内存(参基 + i, true), ", rax")));
+        } else if (想 == T结构) {
+            def:布局* SL = 布局算(想录);
+            if (SL == null) {
+                报错("incomplete struct type in an argument");
+                return T未知;
+            }
+            def:int 片 = (SL.大小 + 7) / 8;
+            def:int at = 生成表达式(a);
+            if (at == T未知) {
+                return T未知;
+            }
+            if (at != T结构) {
+                报错("argument type mismatch");
+                return T未知;
+            }
+            def:int 源槽 = 存临时();
+            def:int 目槽 = 分配临时();
+            行(concat("lea rax, ", 跨槽址(拷游, 片)));
+            行(concat("mov ", concat(槽内存(目槽, true), ", rax")));
+            if (活型(想录)) {
+                if (是右值(a)) {
+                    移造对象(想录, 目槽, 源槽);
+                } else {
+                    拷造对象(想录, 目槽, 源槽);
+                }
+            } else {
+                行(concat("mov rdi, ", 槽内存(目槽, true)));
+                行(concat("mov rsi, ", 槽内存(源槽, true)));
+                行(concat("mov rcx, ", to_string(SL.大小)));
+                行("rep movsb");
+            }
+            行(concat("mov rax, ", 槽内存(目槽, true)));
+            行(concat("mov ", concat(槽内存(参基 + i, true), ", rax")));
+            拷游 += 片;
+        } else if (传址) {
+            if (strcmp(场.表达式池[a].种类, "name") == 0) {
+                if (是常量目标(场.表达式池[a].文本)) {
+                    报错("a const variable cannot be passed as a reference parameter (the callee could modify it)");
+                    return T未知;
+                }
+            }
+            def:int 址型 = 生成地址(a);
+            if (址型 == T未知) {
+                return T未知;
+            }
+            if (!类型相容(想, 址型)) {
+                报错("reference parameter type mismatch");
+                return T未知;
+            }
+            行(concat("mov ", concat(槽内存(参基 + i, true), ", rax")));
+        } else {
+            def:int at = 生成表达式(a);
+            if (at == T未知) {
+                return T未知;
+            }
+            if (!类型相容(想, at)) {
+                报错("argument type mismatch");
+                return T未知;
+            }
+            def:bool 宽 = 宽型(at);
+            行(concat("mov ", concat(槽内存(参基 + i, 宽), concat(", ", 宽 ? "rax" : "eax"))));
+        }
+        a = 场.表达式池[a].下一个;
+        p = 场.形参池[p].下一个;
+        i += 1;
+    }
+
+    def:int 寄 = 0;
+    if (返 == T结构) {
+        行(concat("lea rcx, ", 跨槽址(结基, 返片)));
+        寄 = 1;
+    }
+    if (是方法) {
+        行(concat("mov ", concat(寄存器64(寄), concat(", ", 槽内存(接槽, true)))));
+        寄 += 1;
+    }
+    p = 场.函数池[函数号].形参;
+    i = 0;
+    loop:while (p >= 0) {
+        def:int 形号 = 场.形参池[p].类型;
+        def:bool 是址 = false;
+        if (场.引用池[形号].引用) {
+            是址 = true;
+        }
+        def:int 形型 = 类型解析(形号);
+        def:bool 宽 = 宽型(形型) || 是址 || 形型 == T结构;
+        if (宽) {
+            行(concat("mov ", concat(寄存器64(寄), concat(", ", 槽内存(参基 + i, true)))));
+        } else {
+            行(concat("mov ", concat(寄存器32(寄), concat(", ", 槽内存(参基 + i, false)))));
+        }
+        寄 += 1;
+        p = 场.形参池[p].下一个;
+        i += 1;
+    }
+    行(concat("call ", 符号));
+    if (返 == T结构) {
+        行(concat("lea rax, ", 跨槽址(结基, 返片)));
+        设元(e, T结构, 返录);
+        if (活型(返录)) {
+            收临(返录, 结基, 返片);
+        }
+    }
+    return 返;
+}
+def:int 末点位置(string 名) {
+    def:int n = len(名);
+    def:int 最 = -1;
+    def:int i = 0;
+    loop:while (i < n) {
+        if (char_at(名, i) == 46) {
+            最 = i;
+        }
+        i += 1;
+    }
+    return 最;
+}
+
+def:int 生成调用(int e) {
+    def:string 名 = 场.表达式池[e].文本;
+
+    if (strcmp(名, "print") == 0) {
+        def:int 首 = 场.表达式池[e].实参;
+        if (首 < 0 || 场.表达式池[首].下一个 >= 0) {
+            报错("print takes exactly 1 argument");
+            return T空;
+        }
+        def:int 类型 = 生成表达式(首);
+        if (类型 == T串) {
+            行("mov rcx, rax");
+            行("call puts");
+            return T空;
+        }
+        if (类型 == T整数 || 类型 == T布尔) {
+            行("mov edx, eax");
+            行(concat("lea rcx, [rip + ", concat(取串("%d\n"), "]")));
+            行("xor eax, eax");
+            行("call printf");
+            return T空;
+        }
+        if (类型 == T未知) {
+            return T空;
+        }
+        报错("print only takes string and integer arguments");
+        return T空;
+    }
+
+    if (strcmp(名, "move") == 0) {
+        def:bool 影子 = false;
+        if (查符号(当前模块, "move", 1) >= 0) {
+            影子 = true;
+        }
+        if (!影子) {
+            def:int 首 = 场.表达式池[e].实参;
+            if (首 < 0 || 场.表达式池[首].下一个 >= 0) {
+                报错("move takes exactly 1 argument");
+                return T未知;
+            }
+            if (strcmp(场.表达式池[首].种类, "name") == 0) {
+                if (是常量目标(场.表达式池[首].文本)) {
+                    报错("cannot move a const value (moving would clear the source)");
+                    return T未知;
+                }
+            }
+            def:int 址型 = 生成地址(首);
+            if (址型 == T未知) {
+                return T未知;
+            }
+            if (址型 != T结构) {
+                报错(concat("move() takes a struct value, got ", 类型名(址型)));
+                return T未知;
+            }
+            设元(e, T结构, 址录);
+            场.表达式池[e].移动 = true;
+            return T结构;
+        }
+    }
+
+    if (是内建(名)) {
+        return 生成内建(e);
+    }
+
+    def:int 点 = 末点位置(名);
+    if (点 >= 0) {
+        def:string 前 = substr(名, 0, 点);
+        def:string 末 = substr(名, 点 + 1, len(名) - 点 - 1);
+        def:string 根 = substr(前, 0, 点位置(前, 0));
+        if (查局部(根) >= 0 || 找全局(根) >= 0) {
+            def:int 接型 = 生成名字址(前);
+            if (接型 == T未知) {
+                return T未知;
+            }
+            if (接型 == T指针 && 址元 == T结构) {
+                行("mov rax, qword ptr [rax]");
+                接型 = T结构;
+                址录 = 址元录;
+                址元 = 0;
+                址元录 = -1;
+            }
+            if (接型 != T结构) {
+                报错(concat("\"", concat(前, "\" is not a struct, so it has no member function")));
+                return T未知;
+            }
+            def:int 方 = 找方法(址录, 末);
+            if (方 < 0) {
+                def:string 消息 = concat("struct \"", 场.类型池[址录].名字);
+                消息 = concat(消息, "\" has no member function \"");
+                消息 = concat(消息, 末);
+                消息 = concat(消息, "\"");
+                报错(消息);
+                return T未知;
+            }
+            def:int 接槽 = 分配临时();
+            行(concat("mov ", concat(槽内存(接槽, true), ", rax")));
+            return 生成用户调用(方, 场.表达式池[e].实参, 接槽, e);
+        }
+    }
+
+    def:string 调用名 = 名;
+    def:string 所在模块 = 当前模块;
+    def:int 函数号 = -1;
+    if (含点(名) == 1) {
+        所在模块 = substr(名, 0, 点位置(名, 0));
+        调用名 = substr(名, 点位置(名, 0) + 1, len(名) - 点位置(名, 0) - 1);
+        函数号 = 查符号(所在模块, 调用名, 1);
+        if (strcmp(所在模块, 当前模块) != 0) {
+            if (!已include模块(所在模块)) {
+                报错(concat("module \"", concat(所在模块, "\" is not imported (from only brings in the listed names; use include to get a qualified name)")));
+                return T未知;
+            }
+            if (函数号 >= 0 && !场.函数池[函数号].是导出) {
+                报错(concat("function \"", concat(调用名, concat("\" is private in module \"", concat(所在模块, "\" and not exported")))));
+                return T未知;
+            }
+        }
+    } else {
+        函数号 = 找函数(名);
+        所在模块 = 函数所在模块(名);
+    }
+    if (函数号 < 0) {
+        报错(concat("call to undefined function \"", concat(名, "\"")));
+        return T未知;
+    }
+    return 生成用户调用(函数号, 场.表达式池[e].实参, -1, e);
+}
+
+def:int 生成表达式(int e) {
+    if (e < 0) {
+        return T空;
+    }
+    def:string k = 场.表达式池[e].种类;
+
+    if (strcmp(k, "int") == 0 || strcmp(k, "char") == 0) {
+        行(concat("mov eax, ", to_string(场.表达式池[e].整值)));
+        return T整数;
+    }
+    if (strcmp(k, "bool") == 0) {
+        if (场.表达式池[e].布尔值) {
+            行("mov eax, 1");
+        } else {
+            行("mov eax, 0");
+        }
+        return T布尔;
+    }
+    if (strcmp(k, "str") == 0) {
+        行(concat("lea rax, [rip + ", concat(取串(场.表达式池[e].文本), "]")));
+        return T串;
+    }
+    if (strcmp(k, "null") == 0) {
+        行("xor eax, eax");
+        return T指针;
+    }
+    if (strcmp(k, "name") == 0) {
+        def:string 名 = 场.表达式池[e].文本;
+        if (含点(名) == 1) {
+            def:int t = 生成地址(e);
+            if (t == T未知) {
+                return T未知;
+            }
+            if (t == T结构) {
+                return T结构;
+            }
+            if (宽型(t)) {
+                行("mov rax, qword ptr [rax]");
+            } else {
+                行("mov eax, dword ptr [rax]");
+            }
+            return t;
+        }
+        def:int 局 = 查局部(名);
+        if (局 < 0) {
+            def:int 全 = 找全局(名);
+            if (全 >= 0) {
+                def:int 全型 = 全局类型(全);
+                设元(e, 类元, 类元录);
+                def:string 全标 = 全局符号(全);
+                if (全型 == T结构) {
+                    行(concat("lea rax, [rip + ", concat(全标, "]")));
+                    return T结构;
+                }
+                if (宽型(全型)) {
+                    行(concat("mov rax, qword ptr [rip + ", concat(全标, "]")));
+                } else {
+                    行(concat("mov eax, dword ptr [rip + ", concat(全标, "]")));
+                }
+                return 全型;
+            }
+            def:int 值 = 0;
+            if (枚举值(名, &值)) {
+                行(concat("mov eax, ", to_string(值)));
+                设元(e, 0, -1);
+                return T整数;
+            }
+            报错(concat("undefined identifier \"", concat(名, "\"")));
+            return T未知;
+        }
+        def:int t = 局部表[局].类型;
+        设元(e, 局部表[局].元, 局部表[局].元录);
+        if (局部表[局].引用) {
+            行(concat("mov rax, ", 槽内存(局部表[局].槽, true)));
+            if (t == T结构) {
+                return T结构;
+            }
+            if (宽型(t)) {
+                行("mov rax, qword ptr [rax]");
+            } else {
+                行("mov eax, dword ptr [rax]");
+            }
+            return t;
+        }
+        if (t == T结构) {
+            行(concat("lea rax, ", 跨槽址(局部表[局].槽, 局部表[局].槽数)));
+            return T结构;
+        }
+        if (宽型(t)) {
+            行(concat("mov rax, ", 槽内存(局部表[局].槽, true)));
+        } else {
+            行(concat("mov eax, ", 槽内存(局部表[局].槽, false)));
+        }
+        return t;
+    }
+    if (strcmp(k, "assign") == 0) {
+        return 生成赋值(e);
+    }
+    if (strcmp(k, "unary") == 0) {
+        return 生成一元(e);
+    }
+    if (strcmp(k, "ternary") == 0) {
+        return 生成三元(e);
+    }
+    if (strcmp(k, "binary") == 0) {
+        return 生成二元(e);
+    }
+    if (strcmp(k, "call") == 0) {
+        return 生成调用(e);
+    }
+
+    if (strcmp(k, "index") == 0) {
+        def:int 元 = 生成下标址(e);
+        if (元 == T未知) {
+            return T未知;
+        }
+        if (元 == T结构) {
+            return T结构;
+        }
+        if (宽型(元)) {
+            行("mov rax, qword ptr [rax]");
+        } else {
+            行("mov eax, dword ptr [rax]");
+        }
+        return 元;
+    }
+    if (strcmp(k, "member") == 0) {
+        def:int t = 生成地址(e);
+        if (t == T未知) {
+            return T未知;
+        }
+        if (t == T结构) {
+            return T结构;
+        }
+        if (宽型(t)) {
+            行("mov rax, qword ptr [rax]");
+        } else {
+            行("mov eax, dword ptr [rax]");
+        }
+        return t;
+    }
+    if (strcmp(k, "new") == 0) {
+        def:int 基 = 按名解析(场.表达式池[e].文本);
+        if (基 == T未知) {
+            return T未知;
+        }
+        def:int 录号 = 类录;
+        def:int 星 = 场.表达式池[e].星层;
+        def:int 大小 = 0;
+        def:bool 带活 = false;
+        if (基 == T结构 && 星 == 0) {
+            带活 = 活型(录号);
+        }
+        def:int 数式 = 场.表达式池[e].实参;
+        def:bool 数组 = 数式 >= 0;
+        def:int 实参头 = 场.表达式池[e].构造实参;
+        if ((基 != T结构 || 星 > 0) && 实参头 >= 0) {
+            def:string 非 = concat("type \"", 场.表达式池[e].文本);
+            非 = concat(非, "\" is not a struct, so new takes no arguments");
+            报错(非);
+            return T未知;
+        }
+        def:int 构 = -1;
+        if (带活) {
+            if (数组) {
+                构 = 挑构造(录号, -1, -1);
+                if (构 < 0) {
+                    构 = 找构造(录号);
+                }
+            } else {
+                if (找构造(录号) >= 0) {
+                    构 = 选构造(录号, 实参头);
+                    if (构 < 0) {
+                        return T未知;
+                    }
+                }
+            }
+            if (!检查可造(录号, 构)) {
+                return T未知;
+            }
+        }
+        if (星 > 0) {
+            大小 = 8;
+        } else if (基 == T结构) {
+            def:布局* L = 布局算(录号);
+            if (L == null) {
+                报错("incomplete struct type in new");
+                return T未知;
+            }
+            大小 = L.大小;
+        } else {
+            大小 = 原始宽(基);
+            if (大小 <= 0) {
+                报错("this type cannot be allocated with new");
+                return T未知;
+            }
+        }
+        def:bool 饼干 = 带活 && 数组;
+        def:int 量槽 = -1;
+        def:int 字槽 = -1;
+        if (!数组) {
+            行(concat("mov ecx, ", to_string(大小)));
+        } else {
+            def:int ct = 生成表达式(数式);
+            if (ct == T未知) {
+                return T未知;
+            }
+            量槽 = 存临时();
+            行槽("mov rax, ", 量槽);
+            行(concat("imul rax, ", to_string(大小)));
+            if (饼干) {
+                行("add rax, 8");
+            }
+            字槽 = 存临时();
+            行槽("mov rcx, ", 字槽);
+        }
+        行("call malloc");
+        def:int 裸槽 = 存临时();
+        def:int 基槽 = 裸槽;
+        if (饼干) {
+            基槽 = 存临时();
+            行槽("mov rax, ", 裸槽);
+            行("add rax, 8");
+            行存(基槽, "rax");
+            行槽("mov rcx, ", 裸槽);
+            行槽("mov rax, ", 量槽);
+            行("mov qword ptr [rcx], rax");
+            行槽("mov rdi, ", 基槽);
+            行槽("mov rcx, ", 量槽);
+            行(concat("imul rcx, ", to_string(大小)));
+            行("xor eax, eax");
+            行("rep stosb");
+        } else {
+            行槽("mov rdi, ", 裸槽);
+            if (数组) {
+                行槽("mov rcx, ", 字槽);
+            } else {
+                行(concat("mov ecx, ", to_string(大小)));
+            }
+            行("xor eax, eax");
+            行("rep stosb");
+        }
+        if (带活 && !数组) {
+            if (!有成员初始化(构)) {
+                造成员(录号, 基槽);
+            }
+            if (构 >= 0) {
+                if (生成用户调用(构, 实参头, 基槽, -1) == T未知) {
+                    return T未知;
+                }
+            }
+        }
+        if (带活 && 数组) {
+            def:int 序槽 = 分配临时();
+            def:int 元槽 = 分配临时();
+            行广存(序槽, "0");
+            def:string 环 = 新标号("newarr");
+            def:string 毕 = 新标号("newarr_done");
+            标号(环);
+            行槽("mov rax, ", 序槽);
+            行槽("cmp rax, ", 量槽);
+            行(concat("jge ", 毕));
+            行槽("mov rcx, ", 基槽);
+            行(concat("imul rax, ", to_string(大小)));
+            行("add rcx, rax");
+            行广存(元槽, "rcx");
+            if (构 >= 0) {
+                if (!有成员初始化(构)) {
+                    造成员(录号, 元槽);
+                }
+                if (生成用户调用(构, -1, 元槽, -1) == T未知) {
+                    return T未知;
+                }
+            }
+            行槽("inc qword ptr ", 序槽);
+            行(concat("jmp ", 环));
+            标号(毕);
+        }
+        行槽("mov rax, ", 基槽);
+        def:int 元 = 基;
+        def:int 元录 = 录号;
+        if (基 != T结构) {
+            元录 = -1;
+        }
+        设元(e, 元, 元录);
+        return T指针;
+    }
+    if (strcmp(k, "delete") == 0) {
+        if (场.表达式池[e].左 >= 0) {
+            if (strcmp(场.表达式池[场.表达式池[e].左].种类, "name") == 0) {
+                if (是常量目标(场.表达式池[场.表达式池[e].左].文本)) {
+                    报错("cannot delete a const pointer");
+                    return T未知;
+                }
+            }
+        }
+        def:int t = 生成表达式(场.表达式池[e].左);
+        if (t == T未知) {
+            return T未知;
+        }
+        if (t != T指针) {
+            报错(concat("delete needs a pointer, here it is ", 类型名(t)));
+            return T未知;
+        }
+        def:int 指录 = 取元录(场.表达式池[e].左);
+        if (场.表达式池[e].数组删除) {
+            def:int 乙槽 = 存临时();
+            if (指录 >= 0 && 活型(指录)) {
+                def:布局* LA = 布局算(指录);
+                if (LA != null) {
+                    def:int 序槽 = 分配临时();
+                    def:int 元槽 = 分配临时();
+                    行槽("mov rcx, ", 乙槽);
+                    行("mov rax, qword ptr [rcx - 8]");
+                    行存(序槽, "rax");
+                    def:string 环 = 新标号("delarr");
+                    def:string 毕 = 新标号("delarr_done");
+                    标号(环);
+                    行槽("mov rax, ", 序槽);
+                    行("cmp rax, 0");
+                    行(concat("jle ", 毕));
+                    行槽("dec qword ptr ", 序槽);
+                    行槽("mov rax, ", 序槽);
+                    行槽("mov rcx, ", 乙槽);
+                    行(concat("imul rax, ", to_string(LA.大小)));
+                    行("add rcx, rax");
+                    行存(元槽, "rcx");
+                    毁对象(指录, 元槽);
+                    行(concat("jmp ", 环));
+                    标号(毕);
+                    行槽("mov rcx, ", 乙槽);
+                    行("sub rcx, 8");
+                    行("call free");
+                    return T空;
+                }
+            }
+            行槽("mov rcx, ", 乙槽);
+            行("call free");
+            return T空;
+        }
+        if (指录 >= 0 && 活型(指录)) {
+            def:int 保槽 = 存临时();
+            毁对象(指录, 保槽);
+            行(concat("mov rcx, ", 槽内存(保槽, true)));
+            行("call free");
+            return T空;
+        }
+        行("mov rcx, rax");
+        行("call free");
+        return T空;
+    }
+
+    报错(concat("expression kind \"", concat(k, "\" is not supported yet by the self-hosted code generator")));
+    return T未知;
+}
+
+// ---- 生命周期（构造 / 析构 / 隐式拷贝）----
+
+def:int 找构造(int 录号) {
+    if (录号 < 0) {
+        return -1;
+    }
+    def:int f = 场.类型池[录号].方法;
+    loop:while (f >= 0) {
+        if (场.函数池[f].是构造 && !场.函数池[f].是拷贝构造 && !场.函数池[f].是移动构造) {
+            return f;
+        }
+        f = 场.函数池[f].下一个;
+    }
+    return -1;
+}
+
+def:int 形参数(int f) {
+    def:int n = 0;
+    def:int p = 场.函数池[f].形参;
+    loop:while (p >= 0) {
+        n += 1;
+        p = 场.形参池[p].下一个;
+    }
+    return n;
+}
+
+def:int 链参数(int e) {
+    def:int n = 0;
+    loop:while (e >= 0) {
+        n += 1;
+        e = 场.表达式池[e].下一个;
+    }
+    return n;
+}
+
+def:bool 有成员初始化(int f) {
+    return 场.函数池[f].成员初 >= 0;
+}
+
+def:bool 二分运算(string op) {
+    if (strcmp(op, "==") == 0 || strcmp(op, "!=") == 0 || strcmp(op, "<") == 0) {
+        return true;
+    }
+    if (strcmp(op, ">") == 0 || strcmp(op, "<=") == 0 || strcmp(op, ">=") == 0) {
+        return true;
+    }
+    if (strcmp(op, "&&") == 0 || strcmp(op, "||") == 0) {
+        return true;
+    }
+    return false;
+}
+
+def:int 猜类型(int e) {
+    猜录 = -1;
+    if (e < 0) {
+        return T未知;
+    }
+    def:string k = 场.表达式池[e].种类;
+    if (strcmp(k, "int") == 0 || strcmp(k, "char") == 0) {
+        return T整数;
+    }
+    if (strcmp(k, "bool") == 0) {
+        return T布尔;
+    }
+    if (strcmp(k, "str") == 0) {
+        return T串;
+    }
+    if (strcmp(k, "null") == 0) {
+        return T指针;
+    }
+    if (strcmp(k, "delete") == 0) {
+        return T空;
+    }
+    if (strcmp(k, "new") == 0) {
+        return T指针;
+    }
+    if (strcmp(k, "ternary") == 0) {
+        def:int t = 猜类型(场.表达式池[e].条件);
+        return t;
+    }
+    if (strcmp(k, "unary") == 0) {
+        def:string op = 场.表达式池[e].文本;
+        if (strcmp(op, "&") == 0) {
+            return T指针;
+        }
+        if (strcmp(op, "*") == 0) {
+            def:int t = 猜类型(场.表达式池[e].左);
+            if (t == T指针 || t == T串) {
+                return T整数;
+            }
+            return T未知;
+        }
+        return 猜类型(场.表达式池[e].左);
+    }
+    if (strcmp(k, "binary") == 0) {
+        if (二分运算(场.表达式池[e].文本)) {
+            return T布尔;
+        }
+        def:int l = 猜类型(场.表达式池[e].左);
+        def:int r = 猜类型(场.表达式池[e].右);
+        if (l == T串 && r == T串) {
+            return T串;
+        }
+        return T整数;
+    }
+    if (strcmp(k, "assign") == 0) {
+        return 猜类型(场.表达式池[e].左);
+    }
+    if (strcmp(k, "call") == 0) {
+        def:string 名 = 场.表达式池[e].文本;
+        if (strcmp(名, "move") == 0) {
+            return 猜类型(场.表达式池[e].实参);
+        }
+        if (含点(名) == 0) {
+            def:int ty = 找类型(名);
+            if (ty >= 0) {
+                猜录 = ty;
+                return T结构;
+            }
+        }
+        def:int fn = 找函数(名);
+        if (fn < 0) {
+            return T未知;
+        }
+        def:int rt = 类型解析(场.函数池[fn].返回类型);
+        if (rt == T结构) {
+            猜录 = 类录;
+        }
+        return rt;
+    }
+    if (strcmp(k, "name") == 0) {
+        def:string 名 = 场.表达式池[e].文本;
+        if (含点(名) == 1) {
+            return T未知;
+        }
+        def:int 局 = 查局部(名);
+        if (局 >= 0) {
+            if (局部表[局].类型 == T指针) {
+                猜录 = 局部表[局].元录;
+            } else {
+                猜录 = 局部表[局].录;
+            }
+            return 局部表[局].类型;
+        }
+        def:int g = 找全局(名);
+        if (g >= 0) {
+            def:int t = 类型解析(场.全局池[g].类型);
+            if (t == T指针) {
+                猜录 = 类元录;
+            } else {
+                猜录 = 类录;
+            }
+            return t;
+        }
+        if (找枚举(名) >= 0) {
+            return T整数;
+        }
+        return T未知;
+    }
+    return T未知;
+}
+
+def:int 匹配分(int 形类, int 形录, int 实类, int 实录) {
+    if (形类 == T未知 || 实类 == T未知) {
+        return 0;
+    }
+    if (形类 != 实类) {
+        if (形类 == T整数 || 形类 == T布尔) {
+            if (实类 == T整数 || 实类 == T布尔) {
+                return 1;
+            }
+        }
+        return 0;
+    }
+    if (形类 == T结构) {
+        if (形录 < 0 || 实录 < 0) {
+            return 0;
+        }
+        if (strcmp(场.类型池[形录].名字, 场.类型池[实录].名字) != 0) {
+            return 0;
+        }
+    }
+    return 2;
+}
+
+def:int 挑构造(int 录号, int 实参头, int 排除) {
+    if (录号 < 0) {
+        return -1;
+    }
+    def:int 个数 = 链参数(实参头);
+    def:int 数 = 0;
+    def:int f = 场.类型池[录号].方法;
+    loop:while (f >= 0) {
+        if (f != 排除 && 场.函数池[f].是构造 && !场.函数池[f].是拷贝构造 &&
+            !场.函数池[f].是移动构造 && 形参数(f) == 个数) {
+            数 += 1;
+        }
+        f = 场.函数池[f].下一个;
+    }
+    if (数 == 0) {
+        return -1;
+    }
+    if (数 == 1) {
+        f = 场.类型池[录号].方法;
+        loop:while (f >= 0) {
+            if (f != 排除 && 场.函数池[f].是构造 && !场.函数池[f].是拷贝构造 &&
+                !场.函数池[f].是移动构造 && 形参数(f) == 个数) {
+                return f;
+            }
+            f = 场.函数池[f].下一个;
+        }
+        return -1;
+    }
+    def:int* 候选 = new int[数];
+    def:int* 分 = new int[数];
+    def:int n = 0;
+    f = 场.类型池[录号].方法;
+    loop:while (f >= 0) {
+        if (f != 排除 && 场.函数池[f].是构造 && !场.函数池[f].是拷贝构造 &&
+            !场.函数池[f].是移动构造 && 形参数(f) == 个数) {
+            候选[n] = f;
+            n += 1;
+        }
+        f = 场.函数池[f].下一个;
+    }
+    def:bool 有 = false;
+    def:int i = 0;
+    loop:while (i < 数) {
+        def:bool 全 = true;
+        def:int 和 = 0;
+        def:int a = 实参头;
+        def:int p = 场.函数池[候选[i]].形参;
+        loop:while (a >= 0 && p >= 0) {
+            def:int 形类 = 类型解析(场.形参池[p].类型);
+            def:int 形录 = 类录;
+            if (场.引用池[场.形参池[p].类型].指针层 > 0) {
+                形类 = T指针;
+                形录 = -1;
+            }
+            def:int 实类 = 猜类型(a);
+            def:int sc = 匹配分(形类, 形录, 实类, 猜录);
+            if (sc == 0) {
+                全 = false;
+            }
+            和 += sc;
+            a = 场.表达式池[a].下一个;
+            p = 场.形参池[p].下一个;
+        }
+        if (全) {
+            有 = true;
+            分[i] = 和;
+        } else {
+            分[i] = -1;
+        }
+        i += 1;
+    }
+    if (!有) {
+        return -2;
+    }
+    def:int 最 = -1;
+    def:int 佳 = -1;
+    def:int 并列 = 0;
+    i = 0;
+    loop:while (i < 数) {
+        if (分[i] > 最) {
+            最 = 分[i];
+            佳 = 候选[i];
+            并列 = 1;
+        } else if (分[i] == 最 && 分[i] >= 0) {
+            并列 += 1;
+        }
+        i += 1;
+    }
+    if (并列 > 1) {
+        return -3;
+    }
+    return 佳;
+}
+
+def:int 选构造(int 录号, int 实参头) {
+    def:int c = 挑构造(录号, 实参头, -1);
+    if (c == -2) {
+        def:string 消 = concat("type \"", 场.类型池[录号].名字);
+        消 = concat(消, "\" has no constructor matching these argument types");
+        报错(消);
+        return -1;
+    }
+    if (c == -3) {
+        def:string 歧 = concat("ambiguous constructor call: type \"", 场.类型池[录号].名字);
+        歧 = concat(歧, "\" has several constructors that fit these ");
+        歧 = concat(歧, concat(to_string(链参数(实参头)), " argument(s)"));
+        报错(歧);
+        return -1;
+    }
+    if (c < 0) {
+        def:string 无 = concat("type \"", 场.类型池[录号].名字);
+        无 = concat(无, "\" has no constructor that takes ");
+        无 = concat(无, concat(to_string(链参数(实参头)), " argument(s) of these types"));
+        报错(无);
+        return -1;
+    }
+    return c;
+}
+
+def:int 找析构(int 录号) {
+    if (录号 < 0) {
+        return -1;
+    }
+    def:int f = 场.类型池[录号].方法;
+    loop:while (f >= 0) {
+        if (场.函数池[f].是析构) {
+            return f;
+        }
+        f = 场.函数池[f].下一个;
+    }
+    return -1;
+}
+
+def:int 找方法(int 录号, string 名) {
+    if (录号 < 0) {
+        return -1;
+    }
+    def:int f = 场.类型池[录号].方法;
+    loop:while (f >= 0) {
+        if (strcmp(场.函数池[f].名字, 名) == 0) {
+            return f;
+        }
+        f = 场.函数池[f].下一个;
+    }
+    return -1;
+}
+
+def:int 函数属类型(int 函数号) {
+    def:int k = 0;
+    loop:while (k < 模块总数) {
+        def:int t = 模块数组[k].类型;
+        loop:while (t >= 0) {
+            def:int mf = 场.类型池[t].方法;
+            loop:while (mf >= 0) {
+                if (mf == 函数号) {
+                    return t;
+                }
+                mf = 场.函数池[mf].下一个;
+            }
+            t = 场.类型池[t].下一个;
+        }
+        k += 1;
+    }
+    def:int a = 0;
+    loop:while (a < 场.类型用) {
+        def:int mf3 = 场.类型池[a].方法;
+        loop:while (mf3 >= 0) {
+            if (mf3 == 函数号) {
+                return a;
+            }
+            mf3 = 场.函数池[mf3].下一个;
+        }
+        a += 1;
+    }
+    return -1;
+}
+
+def:string 类型所在模块(int 录号) {
+    if (有尖(场.类型池[录号].名字) >= 0) {
+        def:string 基名 = 尖前(场.类型池[录号].名字);
+        def:int j = 0;
+        loop:while (j < 符号数) {
+            if (符号表[j].种类 == 2 && strcmp(符号表[j].名字, 基名) == 0) {
+                return 符号表[j].模块;
+            }
+            j += 1;
+        }
+    }
+    def:int i = 0;
+    loop:while (i < 符号数) {
+        if (符号表[i].种类 == 2 && 符号表[i].池号 == 录号) {
+            return 符号表[i].模块;
+        }
+        i += 1;
+    }
+    return 当前模块;
+}
+
+def:string 方法符号(int 函数号) {
+    def:int 主 = 函数属类型(函数号);
+    if (主 < 0) {
+        return concat(concat(当前模块, "__"), 场.函数池[函数号].名字);
+    }
+    def:string 尾 = concat("__", 场.函数池[函数号].名字);
+    if (场.函数池[函数号].是构造) {
+        尾 = "__ctor";
+        def:int 序 = 0;
+        def:int m = 场.类型池[主].方法;
+        loop:while (m >= 0 && m != 函数号) {
+            if (场.函数池[m].是构造 && !场.函数池[m].是拷贝构造 && !场.函数池[m].是移动构造) {
+                序 += 1;
+            }
+            m = 场.函数池[m].下一个;
+        }
+        if (序 > 0) {
+            尾 = concat("__ctor", to_string(序 + 1));
+        }
+    }
+    if (场.函数池[函数号].是拷贝构造) {
+        尾 = "__copyctor";
+    }
+    if (场.函数池[函数号].是移动构造) {
+        尾 = "__movector";
+    }
+    if (场.函数池[函数号].是拷贝赋值) {
+        尾 = "__assignop";
+    }
+    if (场.函数池[函数号].是移动赋值) {
+        尾 = "__moveassignop";
+    }
+    if (场.函数池[函数号].是析构) {
+        尾 = "__dtor";
+    }
+    return concat(concat(类型所在模块(主), "__"), concat(净名(场.类型池[主].名字), 尾));
+}
+
+def:bool 活型(int 录号) {
+    if (录号 < 0 || 录号 >= 活态上限) {
+        return false;
+    }
+    if (活态表[录号] == 2) {
+        return true;
+    }
+    if (活态表[录号] == 1) {
+        return false;
+    }
+    活态表[录号] = 1;
+    def:int f = 场.类型池[录号].方法;
+    loop:while (f >= 0) {
+        if (场.函数池[f].是构造 || 场.函数池[f].是析构) {
+            活态表[录号] = 2;
+            return true;
+        }
+        if (场.函数池[f].是拷贝构造 || 场.函数池[f].是移动构造) {
+            活态表[录号] = 2;
+            return true;
+        }
+        if (场.函数池[f].是拷贝赋值 || 场.函数池[f].是移动赋值) {
+            活态表[录号] = 2;
+            return true;
+        }
+        f = 场.函数池[f].下一个;
+    }
+    def:布局* L = 布局算(录号);
+    if (L != null) {
+        def:int i = 0;
+        loop:while (i < L.字段数) {
+            if (活型(L.记录[i])) {
+                活态表[录号] = 2;
+                return true;
+            }
+            i += 1;
+        }
+    }
+    return false;
+}
+
+def:void 清槽(int 址槽, int 大小) {
+    行(concat("mov rdi, ", 槽内存(址槽, true)));
+    行("xor eax, eax");
+    行(concat("mov rcx, ", to_string(大小)));
+    行("rep stosb");
+}
+
+def:void 拷贝字段(int 目槽, int 源槽, int 偏, int 大小) {
+    行(concat("mov rdi, ", 槽内存(目槽, true)));
+    行(concat("mov rsi, ", 槽内存(源槽, true)));
+    if (偏 != 0) {
+        行(concat("add rdi, ", to_string(偏)));
+        行(concat("add rsi, ", to_string(偏)));
+    }
+    行(concat("mov rcx, ", to_string(大小)));
+    行("rep movsb");
+}
+
+def:void 造成员(int 录号, int 址槽) {
+    def:布局* L = 布局算(录号);
+    if (L == null) {
+        return;
+    }
+    def:int i = 0;
+    loop:while (i < L.字段数) {
+        def:int 子 = L.记录[i];
+        if (子 >= 0 && 活型(子)) {
+            def:int m = 分配临时();
+            行(concat("mov rax, ", 槽内存(址槽, true)));
+            if (L.偏移[i] != 0) {
+                行(concat("add rax, ", to_string(L.偏移[i])));
+            }
+            行(concat("mov ", concat(槽内存(m, true), ", rax")));
+            def:int 构 = 挑构造(子, -1, -1);
+            if (构 < 0) {
+                构 = 找构造(子);
+            }
+            if (构 >= 0) {
+                行(concat("mov rcx, ", 槽内存(m, true)));
+                行(concat("call ", 方法符号(构)));
+            } else {
+                造成员(子, m);
+            }
+        }
+        i += 1;
+    }
+}
+
+def:int 第字段(int 录号, int i) {
+    def:int f = 场.类型池[录号].字段;
+    def:int n = 0;
+    loop:while (f >= 0 && n < i) {
+        f = 场.字段池[f].下一个;
+        n += 1;
+    }
+    return f;
+}
+
+def:void 造成员单(int 录号, 布局* L, int i, int 址槽) {
+    def:int 子 = L.记录[i];
+    if (子 < 0 || !活型(子)) {
+        return;
+    }
+    def:int m = 分配临时();
+    行(concat("mov rax, ", 槽内存(址槽, true)));
+    if (L.偏移[i] != 0) {
+        行(concat("add rax, ", to_string(L.偏移[i])));
+    }
+    行存(m, "rax");
+    def:int 构 = 挑构造(子, -1, -1);
+    if (构 < 0) {
+        构 = 找构造(子);
+    }
+    if (构 >= 0) {
+        行(concat("mov rcx, ", 槽内存(m, true)));
+        行(concat("call ", 方法符号(构)));
+    } else {
+        造成员(子, m);
+    }
+}
+
+def:void 发射成员初(int 构) {
+    def:int 录号 = 函数属类型(构);
+    if (录号 < 0) {
+        return;
+    }
+    def:布局* L = 布局算(录号);
+    if (L == null) {
+        return;
+    }
+    def:int 自 = 查局部("self");
+    if (自 < 0) {
+        return;
+    }
+    def:int 自槽 = 局部表[自].槽;
+    def:string 型名 = 场.类型池[录号].名字;
+
+    def:int 委 = -1;
+    def:int 数初 = 0;
+    def:int s = 场.函数池[构].成员初;
+    loop:while (s >= 0) {
+        数初 += 1;
+        if (strcmp(场.语句池[s].名字, 型名) == 0) {
+            委 = s;
+        }
+        s = 场.语句池[s].下一个;
+    }
+    if (委 >= 0) {
+        if (数初 > 1) {
+            def:string 委错 = concat("a delegating constructor cannot also initialize members: only \"", 型名);
+            委错 = concat(委错, "(...)\" may appear in its initializer list");
+            报错(委错);
+            return;
+        }
+        def:int 目 = 挑构造(录号, 场.语句池[委].构造实参, 构);
+        if (目 < 0) {
+            def:string 委无 = concat("type \"", 型名);
+            委无 = concat(委无, "\" has no constructor that takes these arguments");
+            报错(委无);
+            return;
+        }
+        if (!有成员初始化(目)) {
+            造成员(录号, 自槽);
+        }
+        if (生成用户调用(目, 场.语句池[委].构造实参, 自槽, -1) == T未知) {
+            return;
+        }
+        return;
+    }
+
+    def:int i = 0;
+    loop:while (i < L.字段数) {
+        def:int 子 = L.记录[i];
+        def:int 偏 = L.偏移[i];
+        def:string 成员名 = "";
+        def:int 名节 = 第字段(录号, i);
+        if (名节 >= 0) {
+            成员名 = 场.字段池[名节].名字;
+        }
+        def:int 列 = -1;
+        s = 场.函数池[构].成员初;
+        loop:while (s >= 0) {
+            if (strcmp(场.语句池[s].名字, 成员名) == 0) {
+                列 = s;
+            }
+            s = 场.语句池[s].下一个;
+        }
+        if (列 < 0) {
+            if (子 >= 0 && 找构造(子) >= 0 && 挑构造(子, -1, -1) < 0) {
+                def:string 缺 = concat("member \"", 成员名);
+                缺 = concat(缺, concat("\" of \"", 型名));
+                缺 = concat(缺, concat("\" has type \"", 场.类型池[子].名字));
+                缺 = concat(缺, "\" whose constructor needs arguments; add it to the member initializer list: ");
+                缺 = concat(缺, concat(型名, "(...) : "));
+                缺 = concat(缺, concat(成员名, "(args) { }"));
+                报错(缺);
+                i += 1;
+                continue;
+            }
+            if (子 >= 0 && 活型(子)) {
+                造成员单(录号, L, i, 自槽);
+            }
+            i += 1;
+            continue;
+        }
+        if (子 < 0) {
+            if (链参数(场.语句池[列].构造实参) != 1) {
+                def:string 标 = concat("member \"", 成员名);
+                标 = concat(标, concat("\" of \"", 型名));
+                标 = concat(标, "\" is not a struct, so it takes exactly one initializer");
+                报错(标);
+                i += 1;
+                continue;
+            }
+            def:int m = 分配临时();
+            行(concat("mov rax, ", 槽内存(自槽, true)));
+            if (偏 != 0) {
+                行(concat("add rax, ", to_string(偏)));
+            }
+            行存(m, "rax");
+            def:int at = 生成表达式(场.语句池[列].构造实参);
+            if (at == T未知) {
+                i += 1;
+                continue;
+            }
+            def:int ft = L.类型[i];
+            def:bool 宽 = 宽型(ft);
+            行(concat("mov rcx, ", 槽内存(m, true)));
+            if (宽) {
+                行("mov qword ptr [rcx], rax");
+            } else {
+                行("mov dword ptr [rcx], eax");
+            }
+            i += 1;
+            continue;
+        }
+        def:int 目 = 挑构造(子, 场.语句池[列].构造实参, -1);
+        if (目 < 0) {
+            def:string 无 = concat("type \"", 场.类型池[子].名字);
+            无 = concat(无, "\" has no constructor that takes these arguments");
+            报错(无);
+            i += 1;
+            continue;
+        }
+        def:int m2 = 分配临时();
+        行槽("mov rax, ", 自槽);
+        if (偏 != 0) {
+            行(concat("add rax, ", to_string(偏)));
+        }
+        行存(m2, "rax");
+        if (生成用户调用(目, 场.语句池[列].构造实参, m2, -1) == T未知) {
+            i += 1;
+            continue;
+        }
+        i += 1;
+    }
+}
+
+def:void 毁对象(int 录号, int 址槽) {
+    if (录号 < 0) {
+        return;
+    }
+    def:int 销 = 找析构(录号);
+    if (销 >= 0) {
+        行(concat("mov rcx, ", 槽内存(址槽, true)));
+        行(concat("call ", 方法符号(销)));
+    }
+    def:布局* L = 布局算(录号);
+    if (L == null) {
+        return;
+    }
+    def:int i = L.字段数;
+    loop:while (i > 0) {
+        i -= 1;
+        def:int 子 = L.记录[i];
+        if (子 >= 0 && 活型(子)) {
+            def:int m = 分配临时();
+            行(concat("mov rax, ", 槽内存(址槽, true)));
+            if (L.偏移[i] != 0) {
+                行(concat("add rax, ", to_string(L.偏移[i])));
+            }
+            行(concat("mov ", concat(槽内存(m, true), ", rax")));
+            毁对象(子, m);
+        }
+    }
+}
+
+def:int 找特殊方法(int 录号, int 类) {
+    if (录号 < 0) {
+        return -1;
+    }
+    def:int f = 场.类型池[录号].方法;
+    loop:while (f >= 0) {
+        if (类 == 1 && 场.函数池[f].是拷贝构造) {
+            return f;
+        }
+        if (类 == 2 && 场.函数池[f].是移动构造) {
+            return f;
+        }
+        if (类 == 3 && 场.函数池[f].是拷贝赋值) {
+            return f;
+        }
+        if (类 == 4 && 场.函数池[f].是移动赋值) {
+            return f;
+        }
+        f = 场.函数池[f].下一个;
+    }
+    return -1;
+}
+
+def:bool 是右值(int e) {
+    if (e < 0) {
+        return false;
+    }
+    if (场.表达式池[e].移动) {
+        return true;
+    }
+    if (strcmp(场.表达式池[e].种类, "call") == 0) {
+        if (取元(e) == T结构) {
+            return true;
+        }
+    }
+    return false;
+}
+
+def:bool 是活动局部(int e) {
+    if (e < 0) {
+        return false;
+    }
+    if (strcmp(场.表达式池[e].种类, "name") != 0) {
+        return false;
+    }
+    def:string 名 = 场.表达式池[e].文本;
+    if (含点(名) == 1) {
+        return false;
+    }
+    def:int 局 = 查局部(名);
+    if (局 < 0) {
+        return false;
+    }
+    if (局部表[局].引用 && 局部表[局].形参引用) {
+        return false;
+    }
+    return true;
+}
+
+def:void 拷造对象(int 录号, int 目槽, int 源槽) {
+    def:int 构 = 找特殊方法(录号, 1);
+    if (构 < 0) {
+        拷造(录号, 目槽, 源槽);
+        return;
+    }
+    def:布局* L = 布局算(录号);
+    if (L == null) {
+        return;
+    }
+    清槽(目槽, L.大小);
+    行槽("mov rcx, ", 目槽);
+    行槽("mov rdx, ", 源槽);
+    行(concat("call ", 方法符号(构)));
+}
+
+def:void 移造对象(int 录号, int 目槽, int 源槽) {
+    def:int 构 = 找特殊方法(录号, 2);
+    if (构 < 0) {
+        拷造对象(录号, 目槽, 源槽);
+        return;
+    }
+    def:布局* L = 布局算(录号);
+    if (L == null) {
+        return;
+    }
+    清槽(目槽, L.大小);
+    行槽("mov rcx, ", 目槽);
+    行槽("mov rdx, ", 源槽);
+    行(concat("call ", 方法符号(构)));
+}
+
+def:void 拷赋对象(int 录号, int 目槽, int 源槽) {
+    def:int 赋 = 找特殊方法(录号, 3);
+    if (赋 >= 0) {
+        行槽("mov rcx, ", 目槽);
+        行槽("mov rdx, ", 源槽);
+        行(concat("call ", 方法符号(赋)));
+        return;
+    }
+    def:布局* L = 布局算(录号);
+    if (L == null) {
+        return;
+    }
+    def:int i = 0;
+    loop:while (i < L.字段数) {
+        def:int 子 = L.记录[i];
+        def:int 偏 = L.偏移[i];
+        def:int 大小 = 0;
+        def:bool 跳 = false;
+        if (子 >= 0) {
+            def:布局* SL = 布局算(子);
+            if (SL == null) {
+                跳 = true;
+            } else {
+                大小 = SL.大小;
+            }
+        } else {
+            大小 = 原始宽(L.类型[i]);
+        }
+        if (!跳) {
+            if (子 >= 0 && 活型(子)) {
+                def:int d = 分配临时();
+                def:int s2 = 分配临时();
+                行(concat("mov rax, ", 槽内存(目槽, true)));
+                if (偏 != 0) {
+                    行(concat("add rax, ", to_string(偏)));
+                }
+                行存(d, "rax");
+                行(concat("mov rax, ", 槽内存(源槽, true)));
+                if (偏 != 0) {
+                    行(concat("add rax, ", to_string(偏)));
+                }
+                行存(s2, "rax");
+                if (找特殊方法(子, 3) >= 0) {
+                    行槽("mov rcx, ", d);
+                    行槽("mov rdx, ", s2);
+                    行(concat("call ", 方法符号(找特殊方法(子, 3))));
+                } else {
+                    拷赋对象(子, d, s2);
+                }
+            } else {
+                拷贝字段(目槽, 源槽, 偏, 大小);
+            }
+        }
+        i += 1;
+    }
+}
+
+def:void 移赋对象(int 录号, int 目槽, int 源槽) {
+    def:int 赋 = 找特殊方法(录号, 4);
+    if (赋 < 0) {
+        拷赋对象(录号, 目槽, 源槽);
+        return;
+    }
+    行槽("mov rcx, ", 目槽);
+    行槽("mov rdx, ", 源槽);
+    行(concat("call ", 方法符号(赋)));
+}
+
+def:void 拷造(int 录号, int 目槽, int 源槽) {
+    def:布局* L = 布局算(录号);
+    if (L == null) {
+        return;
+    }
+    清槽(目槽, L.大小);
+    def:int i = 0;
+    loop:while (i < L.字段数) {
+        def:int 子 = L.记录[i];
+        def:int 偏 = L.偏移[i];
+        def:int 大小 = 0;
+        def:bool 跳 = false;
+        if (子 >= 0) {
+            def:布局* SL = 布局算(子);
+            if (SL == null) {
+                跳 = true;
+            } else {
+                大小 = SL.大小;
+            }
+        } else {
+            大小 = 原始宽(L.类型[i]);
+        }
+        if (!跳) {
+            if (子 >= 0 && 活型(子)) {
+                def:int d = 分配临时();
+                def:int s = 分配临时();
+                行(concat("mov rax, ", 槽内存(目槽, true)));
+                if (偏 != 0) {
+                    行(concat("add rax, ", to_string(偏)));
+                }
+                行(concat("mov ", concat(槽内存(d, true), ", rax")));
+                行(concat("mov rax, ", 槽内存(源槽, true)));
+                if (偏 != 0) {
+                    行(concat("add rax, ", to_string(偏)));
+                }
+                行(concat("mov ", concat(槽内存(s, true), ", rax")));
+                拷造(子, d, s);
+            } else {
+                拷贝字段(目槽, 源槽, 偏, 大小);
+            }
+        }
+        i += 1;
+    }
+}
+
+def:void 拷赋(int 录号, int 目槽, int 源槽) {
+    def:布局* L = 布局算(录号);
+    if (L == null) {
+        return;
+    }
+    def:int i = 0;
+    loop:while (i < L.字段数) {
+        def:int 子 = L.记录[i];
+        def:int 偏 = L.偏移[i];
+        def:int 大小 = 0;
+        def:bool 跳 = false;
+        if (子 >= 0) {
+            def:布局* SL = 布局算(子);
+            if (SL == null) {
+                跳 = true;
+            } else {
+                大小 = SL.大小;
+            }
+        } else {
+            大小 = 原始宽(L.类型[i]);
+        }
+        if (!跳) {
+            if (子 >= 0 && 活型(子)) {
+                def:int d = 分配临时();
+                def:int s = 分配临时();
+                行(concat("mov rax, ", 槽内存(目槽, true)));
+                if (偏 != 0) {
+                    行(concat("add rax, ", to_string(偏)));
+                }
+                行(concat("mov ", concat(槽内存(d, true), ", rax")));
+                行(concat("mov rax, ", 槽内存(源槽, true)));
+                if (偏 != 0) {
+                    行(concat("add rax, ", to_string(偏)));
+                }
+                行(concat("mov ", concat(槽内存(s, true), ", rax")));
+                拷赋(子, d, s);
+            } else {
+                拷贝字段(目槽, 源槽, 偏, 大小);
+            }
+        }
+        i += 1;
+    }
+}
+
+def:bool 检查可造(int 录号, int 构) {
+    def:布局* L = 布局算(录号);
+    if (L == null) {
+        return false;
+    }
+    def:int f = 场.类型池[录号].字段;
+    def:int i = 0;
+    loop:while (i < L.字段数) {
+        def:int 子 = L.记录[i];
+        if (子 >= 0 && 活型(子)) {
+            def:int 子构 = 找构造(子);
+            if (子构 >= 0 && 挑构造(子, -1, -1) < 0) {
+                def:bool 覆盖 = false;
+                if (构 >= 0) {
+                    def:int ms = 场.函数池[构].成员初;
+                    loop:while (ms >= 0) {
+                        if (strcmp(场.语句池[ms].名字, 场.字段池[f].名字) == 0) {
+                            覆盖 = true;
+                        }
+                        ms = 场.语句池[ms].下一个;
+                    }
+                }
+                if (!覆盖) {
+                    def:string 消息 = concat("member \"", 场.字段池[f].名字);
+                    消息 = concat(消息, "\" of \"");
+                    消息 = concat(消息, 场.类型池[录号].名字);
+                    消息 = concat(消息, "\" has type \"");
+                    消息 = concat(消息, 场.类型池[子].名字);
+                    消息 = concat(消息, "\" whose constructor needs arguments; add a member initializer list: ");
+                    消息 = concat(消息, concat(场.类型池[录号].名字, "(...) : "));
+                    消息 = concat(消息, concat(场.字段池[f].名字, "(args) { }"));
+                    报错(消息);
+                    return false;
+                }
+            }
+            if (!检查可造(子, -1)) {
+                return false;
+            }
+        }
+        f = 场.字段池[f].下一个;
+        i += 1;
+    }
+    return true;
+}
+
+def:void 收活(int 录号, int 槽, int 槽数, bool 间接) {
+    if (!活型(录号)) {
+        return;
+    }
+    if (活数 >= 活上限) {
+        return;
+    }
+    活表[活数].槽 = 槽;
+    活表[活数].槽数 = 槽数;
+    活表[活数].录 = 录号;
+    活表[活数].间接 = 间接;
+    活表[活数].深 = 域数;
+    活数 += 1;
+}
+
+def:void 毁活体(int 序) {
+    def:int s = 分配临时();
+    if (活表[序].间接) {
+        行(concat("mov rax, ", 槽内存(活表[序].槽, true)));
+        行(concat("mov ", concat(槽内存(s, true), ", rax")));
+    } else {
+        行(concat("lea rax, ", 跨槽址(活表[序].槽, 活表[序].槽数)));
+        行(concat("mov ", concat(槽内存(s, true), ", rax")));
+    }
+    毁对象(活表[序].录, s);
+}
+
+def:void 毁层(int 最小, int 最大, bool 清) {
+    def:int i = 活数;
+    loop:while (i > 0) {
+        i -= 1;
+        if (活表[i].深 >= 最小 && 活表[i].深 <= 最大) {
+            毁活体(i);
+        }
+    }
+    if (!清) {
+        return;
+    }
+    def:int j = 0;
+    def:int 新数 = 0;
+    loop:while (j < 活数) {
+        if (!(活表[j].深 >= 最小 && 活表[j].深 <= 最大)) {
+            if (新数 != j) {
+                活表[新数] = 活表[j];
+            }
+            新数 += 1;
+        }
+        j += 1;
+    }
+    活数 = 新数;
+}
+
+def:void 收临(int 录号, int 槽, int 槽数) {
+    if (临数 >= 临上限) {
+        return;
+    }
+    临表[临数].录 = 录号;
+    临表[临数].槽 = 槽;
+    临表[临数].槽数 = 槽数;
+    临数 += 1;
+}
+
+def:void 毁临(int 标) {
+    def:int i = 临数;
+    loop:while (i > 标) {
+        i -= 1;
+        def:int s = 分配临时();
+        行(concat("lea rax, ", 跨槽址(临表[i].槽, 临表[i].槽数)));
+        行(concat("mov ", concat(槽内存(s, true), ", rax")));
+        毁对象(临表[i].录, s);
+    }
+    if (临数 > 标) {
+        临数 = 标;
+    }
+}
+
+// ---- 语句 ----
+
+// 把 case 值折算成编译期整数
+def:bool 折叠(int e, int* 出) {
+    if (e < 0) {
+        return false;
+    }
+    def:string k = 场.表达式池[e].种类;
+    if (strcmp(k, "int") == 0 || strcmp(k, "char") == 0) {
+        *出 = 场.表达式池[e].整值;
+        return true;
+    }
+    if (strcmp(k, "bool") == 0) {
+        if (场.表达式池[e].布尔值) {
+            *出 = 1;
+        } else {
+            *出 = 0;
+        }
+        return true;
+    }
+    if (strcmp(k, "name") == 0) {
+        def:int v = 0;
+        if (枚举值(场.表达式池[e].文本, &v)) {
+            *出 = v;
+            return true;
+        }
+        def:int 全 = 找全局(场.表达式池[e].文本);
+        if (全 >= 0 && 场.全局池[全].是常量 && 有值表[全]) {
+            *出 = 整值表[全];
+            return true;
+        }
+        return false;
+    }
+    if (strcmp(k, "unary") == 0) {
+        def:int v = 0;
+        if (!折叠(场.表达式池[e].左, &v)) {
+            return false;
+        }
+        def:string op = 场.表达式池[e].文本;
+        if (strcmp(op, "-") == 0) {
+            *出 = -v;
+            return true;
+        }
+        if (strcmp(op, "+") == 0) {
+            *出 = v;
+            return true;
+        }
+        if (strcmp(op, "~") == 0) {
+            *出 = -v - 1;
+            return true;
+        }
+        if (strcmp(op, "!") == 0) {
+            if (v == 0) {
+                *出 = 1;
+            } else {
+                *出 = 0;
+            }
+            return true;
+        }
+        return false;
+    }
+    if (strcmp(k, "binary") == 0) {
+        def:int a = 0;
+        def:int b = 0;
+        if (!折叠(场.表达式池[e].左, &a)) {
+            return false;
+        }
+        if (!折叠(场.表达式池[e].右, &b)) {
+            return false;
+        }
+        def:string op = 场.表达式池[e].文本;
+        if (strcmp(op, "+") == 0) {
+            *出 = a + b;
+            return true;
+        }
+        if (strcmp(op, "-") == 0) {
+            *出 = a - b;
+            return true;
+        }
+        if (strcmp(op, "*") == 0) {
+            *出 = a * b;
+            return true;
+        }
+        if (strcmp(op, "&") == 0) {
+            *出 = a & b;
+            return true;
+        }
+        if (strcmp(op, "|") == 0) {
+            *出 = a | b;
+            return true;
+        }
+        if (strcmp(op, "^") == 0) {
+            *出 = a ^ b;
+            return true;
+        }
+        if (strcmp(op, "<<") == 0) {
+            *出 = a << b;
+            return true;
+        }
+        if (strcmp(op, ">>") == 0) {
+            *出 = a >> b;
+            return true;
+        }
+        return false;
+    }
+    return false;
+}
+
+def:bool 末尾是穿透(int s) {
+    if (s < 0) {
+        return false;
+    }
+    if (strcmp(场.语句池[s].种类, "fallthrough") == 0) {
+        return true;
+    }
+    if (strcmp(场.语句池[s].种类, "block") == 0) {
+        def:int 尾 = -1;
+        def:int c = 场.语句池[s].子句;
+        loop:while (c >= 0) {
+            尾 = c;
+            c = 场.语句池[c].下一个;
+        }
+        return 末尾是穿透(尾);
+    }
+    return false;
+}
+
+
+def:void 生成条件(int e, int 标) {
+    生成表达式(e);
+    if (临数 == 标) {
+        return;
+    }
+    def:int 值槽 = 分配临时();
+    行(concat("mov ", concat(槽内存(值槽, false), ", eax")));
+    毁临(标);
+    行(concat("mov eax, ", 槽内存(值槽, false)));
+}
+
+def:int 生成语句(int s) {
+    def:int 标 = 临数;
+    def:int r = 生成语句核(s);
+    if (s >= 0) {
+        def:string k = 场.语句池[s].种类;
+        if (strcmp(k, "var") == 0 || strcmp(k, "expr") == 0) {
+            毁临(标);
+        }
+    }
+    return r;
+}
+
+def:int 生成语句核(int s) {
+    if (s < 0) {
+        return 0;
+    }
+    def:string k = 场.语句池[s].种类;
+
+    if (strcmp(k, "block") == 0) {
+        进作用域();
+        def:int c = 场.语句池[s].子句;
+        loop:while (c >= 0) {
+            生成语句(c);
+            c = 场.语句池[c].下一个;
+        }
+        毁层(域数, 域数, true);
+        出作用域();
+        return 0;
+    }
+
+    if (strcmp(k, "var") == 0) {
+        def:string 名 = 场.语句池[s].名字;
+        def:int 类型 = 类型解析(场.语句池[s].类型);
+        if (类型 == T未知) {
+            return 0;
+        }
+        if (类型 == T结构) {
+            def:int 录号 = 类录;
+            def:布局* L = 布局算(录号);
+            if (L == null) {
+                报错(concat("incomplete struct type \"", concat(名, "\"")));
+                return 0;
+            }
+            def:int 片 = (L.大小 + 7) / 8;
+            def:int 槽 = 槽数;
+            槽数 += 片;
+            类录 = 录号;
+            类元 = 0;
+            类元录 = -1;
+            类星 = 0;
+            局部引用 = false;
+            局部常量 = 场.语句池[s].是常量;
+            局部穿透 = 场.引用池[场.语句池[s].类型].常量;
+            def:int 局 = 收局部(名, T结构, 槽, 片);
+            声明名(名, 局);
+            def:int 对槽 = 分配临时();
+            行(concat("lea rax, ", 跨槽址(槽, 片)));
+            行(concat("mov ", concat(槽内存(对槽, true), ", rax")));
+
+            if (场.语句池[s].有构造语法 && 场.语句池[s].花括号 && 找构造(录号) < 0) {
+                if (链参数(场.语句池[s].构造实参) > L.字段数) {
+                    def:string 多 = concat("too many initializers for \"", 场.类型池[录号].名字);
+                    多 = concat(多, concat("\" (", to_string(链参数(场.语句池[s].构造实参))));
+                    多 = concat(多, concat(" given, ", to_string(L.字段数)));
+                    多 = concat(多, " fields)");
+                    报错(多);
+                    return 0;
+                }
+                清槽(对槽, L.大小);
+                def:int 实 = 场.语句池[s].构造实参;
+                def:int fi = 0;
+                loop:while (实 >= 0 && fi < L.字段数) {
+                    def:int 子录 = L.记录[fi];
+                    if (子录 >= 0 && 活型(子录)) {
+                        def:string 花错 = concat("member \"", 场.字段池[第字段(录号, fi)].名字);
+                        花错 = concat(花错, concat("\" of \"", 场.类型池[录号].名字));
+                        花错 = concat(花错, "\" has a constructor; give the type a constructor instead of brace initialization");
+                        报错(花错);
+                        return 0;
+                    }
+                    def:int 目偏 = L.偏移[fi];
+                    def:int m = 分配临时();
+                    行(concat("mov rax, ", 槽内存(对槽, true)));
+                    if (目偏 != 0) {
+                        行(concat("add rax, ", to_string(目偏)));
+                    }
+                    行存(m, "rax");
+                    def:int at = 生成表达式(实);
+                    if (at == T未知) {
+                        return 0;
+                    }
+                    if (!类型相容(L.类型[fi], at)) {
+                        报错("initializer type mismatch");
+                        return 0;
+                    }
+                    def:bool 宽 = 宽型(L.类型[fi]);
+                    行(concat("mov rcx, ", 槽内存(m, true)));
+                    if (宽) {
+                        行("mov qword ptr [rcx], rax");
+                    } else {
+                        行("mov dword ptr [rcx], eax");
+                    }
+                    实 = 场.表达式池[实].下一个;
+                    fi += 1;
+                }
+                if (活型(录号)) {
+                    收活(录号, 槽, 片, false);
+                }
+                return 0;
+            }
+            if (场.语句池[s].有构造语法) {
+                if (链参数(场.语句池[s].构造实参) == 1) {
+                    def:int 首个 = 场.语句池[s].构造实参;
+                    def:int 猜 = 猜类型(首个);
+                    if (猜 == T结构 && 猜录 == 录号) {
+                        if (!检查可造(录号, -1)) {
+                            return 0;
+                        }
+                        def:int at1 = 生成表达式(首个);
+                        if (at1 != T结构) {
+                            return 0;
+                        }
+                        def:int 源槽1 = 存临时();
+                        if (活型(录号)) {
+                            清槽(对槽, L.大小);
+                            if (是右值(首个)) {
+                                移造对象(录号, 对槽, 源槽1);
+                            } else {
+                                拷造对象(录号, 对槽, 源槽1);
+                            }
+                        } else {
+                            拷贝字段(对槽, 源槽1, 0, L.大小);
+                        }
+                        收活(录号, 槽, 片, false);
+                        return 0;
+                    }
+                }
+                def:int 构 = 选构造(录号, 场.语句池[s].构造实参);
+                if (构 < 0) {
+                    def:string 消息 = concat("type \"", 场.类型池[录号].名字);
+                    消息 = concat(消息, "\" has no constructor; write def:");
+                    消息 = concat(消息, 场.类型池[录号].名字);
+                    消息 = concat(消息, " ");
+                    消息 = concat(消息, 名);
+                    消息 = concat(消息, " = value;");
+                    报错(消息);
+                    return 0;
+                }
+                if (!检查可造(录号, 构)) {
+                    return 0;
+                }
+                清槽(对槽, L.大小);
+                if (!有成员初始化(构)) {
+                    造成员(录号, 对槽);
+                }
+                if (生成用户调用(构, 场.语句池[s].构造实参, 对槽, -1) == T未知) {
+                    return 0;
+                }
+                收活(录号, 槽, 片, false);
+                return 0;
+            }
+            if (场.语句池[s].初值 < 0) {
+                def:int 零构 = 找构造(录号);
+                if (零构 >= 0) {
+                    def:string 提醒 = concat("type \"", 场.类型池[录号].名字);
+                    提醒 = concat(提醒, "\" has a constructor, so it must be initialized: def:");
+                    提醒 = concat(提醒, 场.类型池[录号].名字);
+                    提醒 = concat(提醒, " ");
+                    提醒 = concat(提醒, 名);
+                    提醒 = concat(提醒, "(...);");
+                    报错(提醒);
+                    return 0;
+                }
+                if (!检查可造(录号, 零构)) {
+                    return 0;
+                }
+                清槽(对槽, L.大小);
+                造成员(录号, 对槽);
+                收活(录号, 槽, 片, false);
+                return 0;
+            }
+            def:int t0 = 生成表达式(场.语句池[s].初值);
+            if (t0 == T未知) {
+                return 0;
+            }
+            if (t0 != T结构) {
+                报错("variable initializer type mismatch");
+                return 0;
+            }
+            if (活型(录号)) {
+                if (!检查可造(录号, 找构造(录号))) {
+                    return 0;
+                }
+                def:int 源槽 = 存临时();
+                if (是右值(场.语句池[s].初值)) {
+                    移造对象(录号, 对槽, 源槽);
+                } else {
+                    拷造对象(录号, 对槽, 源槽);
+                }
+                收活(录号, 槽, 片, false);
+                return 0;
+            }
+            行("mov rsi, rax");
+            行(concat("lea rdi, ", 跨槽址(槽, 片)));
+            行(concat("mov rcx, ", to_string(L.大小)));
+            行("rep movsb");
+            return 0;
+        }
+        def:int 槽 = 槽数;
+        槽数 += 1;
+        局部引用 = false;
+        局部常量 = 场.语句池[s].是常量;
+        局部穿透 = 场.引用池[场.语句池[s].类型].常量;
+        def:int 局 = 收局部(名, 类型, 槽, 1);
+        声明名(名, 局);
+        if (场.语句池[s].初值 < 0) {
+            报错(concat("variable \"", concat(名, "\" must be initialized")));
+            return 0;
+        }
+        def:int t = 生成表达式(场.语句池[s].初值);
+        if (t == T未知) {
+            return 0;
+        }
+        if (!类型相容(类型, t)) {
+            报错("variable initializer type mismatch");
+            return 0;
+        }
+        if (宽型(类型)) {
+            行(concat("mov ", concat(槽内存(槽, true), ", rax")));
+        } else {
+            行(concat("mov ", concat(槽内存(槽, false), ", eax")));
+        }
+        return 0;
+    }
+
+    if (strcmp(k, "expr") == 0) {
+        生成表达式(场.语句池[s].表达式);
+        return 0;
+    }
+
+    if (strcmp(k, "return") == 0) {
+        def:int 式 = 场.语句池[s].表达式;
+        if (式 >= 0) {
+            def:int t = 生成表达式(式);
+            if (返回类型 == T结构) {
+                if (t != T结构 && t != T未知) {
+                    报错("return type mismatch");
+                } else if (t == T结构) {
+                    def:布局* RL = 布局算(返回录);
+                    if (RL == null) {
+                        报错("incomplete struct type in a return");
+                    } else if (活型(返回录)) {
+                        def:int 源槽 = 存临时();
+                        if (是右值(式) || 是活动局部(式)) {
+                            移造对象(返回录, sret槽, 源槽);
+                        } else {
+                            拷造对象(返回录, sret槽, 源槽);
+                        }
+                    } else {
+                        行("mov rsi, rax");
+                        行(concat("mov rdi, ", 槽内存(sret槽, true)));
+                        行(concat("mov rcx, ", to_string(RL.大小)));
+                        行("rep movsb");
+                    }
+                }
+            } else if (返回类型 != T空 && t != T未知 && t != 返回类型) {
+                报错("return type mismatch");
+            }
+        }
+        if (返回类型 == T结构) {
+            毁层(0, 2147483647, false);
+            毁临(0);
+            行(concat("mov rax, ", 槽内存(sret槽, true)));
+            行(concat("jmp ", 尾声));
+            return 0;
+        }
+        if (返回类型 == T空) {
+            毁层(0, 2147483647, false);
+            毁临(0);
+            行(concat("jmp ", 尾声));
+            return 0;
+        }
+        def:bool 宽 = 宽型(返回类型);
+        def:int 值槽 = 分配临时();
+        if (宽) {
+            行(concat("mov ", concat(槽内存(值槽, true), ", rax")));
+        } else {
+            行(concat("mov ", concat(槽内存(值槽, false), ", eax")));
+        }
+        毁层(0, 2147483647, false);
+        毁临(0);
+        if (宽) {
+            行(concat("mov rax, ", 槽内存(值槽, true)));
+        } else {
+            行(concat("mov eax, ", 槽内存(值槽, false)));
+        }
+        行(concat("jmp ", 尾声));
+        return 0;
+    }
+
+    if (strcmp(k, "if") == 0) {
+        def:string 假标 = 新标号("else");
+        def:string 末标 = 新标号("endif");
+        def:int 临标 = 临数;
+        生成条件(场.语句池[s].表达式, 临标);
+        行("test eax, eax");
+        行(concat("je ", 假标));
+        生成语句(场.语句池[s].然后);
+        if (场.语句池[s].否则 >= 0) {
+            行(concat("jmp ", 末标));
+            标号(假标);
+            生成语句(场.语句池[s].否则);
+            标号(末标);
+        } else {
+            标号(假标);
+        }
+        return 0;
+    }
+
+    if (strcmp(k, "while") == 0) {
+        def:string 条件标 = 新标号("while");
+        def:string 末标 = 新标号("wend");
+        def:int 临标 = 临数;
+        标号(条件标);
+        生成条件(场.语句池[s].表达式, 临标);
+        行("test eax, eax");
+        行(concat("je ", 末标));
+        def:int n = 循环数;
+        断深[n] = 域数;
+        续深[n] = 域数;
+        跳出标[n] = 末标;
+        继续标[n] = 条件标;
+        循环数 += 1;
+        生成语句(场.语句池[s].体);
+        循环数 -= 1;
+        行(concat("jmp ", 条件标));
+        标号(末标);
+        return 0;
+    }
+
+    if (strcmp(k, "for") == 0) {
+        def:string 条件标 = 新标号("fcond");
+        def:string 步进标 = 新标号("fstep");
+        def:string 末标 = 新标号("fend");
+        def:string 断标 = 新标号("fbreak");
+        进作用域();
+        生成语句(场.语句池[s].初始化);
+        标号(条件标);
+        if (场.语句池[s].表达式 >= 0) {
+            def:int 临标 = 临数;
+            生成条件(场.语句池[s].表达式, 临标);
+            行("test eax, eax");
+            行(concat("je ", 末标));
+        }
+        def:int n = 循环数;
+        断深[n] = 域数 + 1;
+        续深[n] = 域数;
+        跳出标[n] = 断标;
+        继续标[n] = 步进标;
+        循环数 += 1;
+        生成语句(场.语句池[s].体);
+        循环数 -= 1;
+        标号(步进标);
+        if (场.语句池[s].步进 >= 0) {
+            生成表达式(场.语句池[s].步进);
+        }
+        行(concat("jmp ", 条件标));
+        标号(末标);
+        毁层(域数, 域数, true);
+        标号(断标);
+        出作用域();
+        return 0;
+    }
+
+    if (strcmp(k, "switch") == 0) {
+        生成表达式(场.语句池[s].表达式);
+        def:int 值槽 = 分配临时();
+        行(concat("mov ", concat(槽内存(值槽, false), ", eax")));
+        def:string 末标 = 新标号("swend");
+        def:int 个数 = 0;
+        def:int b = 场.语句池[s].分支体;
+        loop:while (b >= 0) {
+            个数 += 1;
+            b = 场.语句池[b].下一个;
+        }
+        def:string* 标们 = new string[个数 + 1];
+        def:int i = 0;
+        loop:while (i < 个数) {
+            标们[i] = 新标号("case");
+            i += 1;
+        }
+        def:string 缺省标 = 末标;
+        def:int v = 场.语句池[s].分支值;
+        i = 0;
+        loop:while (i < 个数) {
+            if (v >= 0) {
+                if (strcmp(场.表达式池[v].种类, "case_default") == 0) {
+                    缺省标 = 标们[i];
+                } else {
+                    def:int 定 = 0;
+                    if (折叠(v, &定)) {
+                        行(concat("cmp ", concat(槽内存(值槽, false), concat(", ", to_string(定)))));
+                        行(concat("je ", 标们[i]));
+                    } else {
+                        报错("case value must be a compile-time integer constant");
+                    }
+                }
+                v = 场.表达式池[v].下一个;
+            }
+            i += 1;
+        }
+        行(concat("jmp ", 缺省标));
+
+        def:string 旧穿透 = 穿透标;
+        def:bool 旧分支 = 在分支里;
+        b = 场.语句池[s].分支体;
+        i = 0;
+        loop:while (b >= 0) {
+            标号(标们[i]);
+            if (i + 1 < 个数) {
+                穿透标 = 标们[i + 1];
+            } else {
+                穿透标 = 末标;
+            }
+            在分支里 = true;
+            生成语句(b);
+            if (!末尾是穿透(b)) {
+                行(concat("jmp ", 末标));
+            }
+            b = 场.语句池[b].下一个;
+            i += 1;
+        }
+        穿透标 = 旧穿透;
+        在分支里 = 旧分支;
+        标号(末标);
+        return 0;
+    }
+
+    if (strcmp(k, "fallthrough") == 0) {
+        if (!在分支里) {
+            报错("fallthrough may only appear inside a switch branch");
+            return 0;
+        }
+        行(concat("jmp ", 穿透标));
+        return 0;
+    }
+
+    if (strcmp(k, "break") == 0) {
+        if (循环数 == 0) {
+            报错("break may only appear inside a loop");
+            return 0;
+        }
+        毁层(断深[循环数 - 1], 2147483647, false);
+        行(concat("jmp ", 跳出标[循环数 - 1]));
+        return 0;
+    }
+
+    if (strcmp(k, "continue") == 0) {
+        if (循环数 == 0) {
+            报错("continue may only appear inside a loop");
+            return 0;
+        }
+        毁层(续深[循环数 - 1], 2147483647, false);
+        行(concat("jmp ", 继续标[循环数 - 1]));
+        return 0;
+    }
+
+    报错(concat("statement kind \"", concat(k, "\" is not supported yet by the self-hosted code generator")));
+    return 0;
+}
+// ---- 函数 ----
+
+def:void 生成函数(int f) {
+    局部数 = 0;
+    名数 = 0;
+    域数 = 0;
+    临时用 = 0;
+    循环数 = 0;
+    活数 = 0;
+    临数 = 0;
+    穿透标 = "";
+    在分支里 = false;
+    正文.数据 = "";
+    正文.长 = 0;
+    正文.容量 = 0;
+
+    返回类型 = 类型解析(场.函数池[f].返回类型);
+    返回录 = 类录;
+    尾声 = 新标号("ret");
+
+    def:int 属型 = 函数属类型(f);
+    def:bool 是方法 = 属型 >= 0;
+    当前常量方法 = 是方法 && 场.函数池[f].是常量;
+
+    sret槽 = -1;
+    def:int 槽基 = 0;
+    if (返回类型 == T结构) {
+        sret槽 = 0;
+        槽基 = 1;
+    }
+    def:int 自槽 = -1;
+    if (是方法) {
+        自槽 = 槽基;
+        槽基 += 1;
+    }
+
+    def:int 参数数 = 0;
+    def:int p = 场.函数池[f].形参;
+    loop:while (p >= 0) {
+        参数数 += 1;
+        p = 场.形参池[p].下一个;
+    }
+    if (参数数 + 槽基 > 4) {
+        if (是方法 && 返回类型 == T结构) {
+            报错("at most 2 parameters are supported (a member function uses one register for self and a struct return uses another)");
+        } else if (是方法) {
+            报错("at most 3 parameters are supported (a member function uses one register for self)");
+        } else if (返回类型 == T结构) {
+            报错("at most 3 parameters are supported (a struct return takes one hidden pointer parameter)");
+        } else {
+            报错("at most 4 parameters are supported");
+        }
+        返回类型 = T空;
+        return;
+    }
+
+    if (是方法) {
+        类录 = 属型;
+        类元 = 0;
+        类元录 = -1;
+        局部引用 = true;
+        收局部("self", T结构, 自槽, 1);
+    }
+    def:int 参基 = 局部数;
+
+    def:int 序 = 0;
+    p = 场.函数池[f].形参;
+    loop:while (p >= 0) {
+        def:int 引用号 = 场.形参池[p].类型;
+        def:bool 引用 = false;
+        if (场.引用池[引用号].引用) {
+            引用 = true;
+        }
+        def:int t = 类型解析(场.形参池[p].类型);
+        def:int 录 = 类录;
+        def:int 元 = 类元;
+        def:int 元录 = 类元录;
+        if (t == T未知) {
+            t = T整数;
+            录 = -1;
+            元 = 0;
+            元录 = -1;
+        } else if (t == T结构 && !引用) {
+            引用 = true;
+        }
+        类录 = 录;
+        类元 = 元;
+        类元录 = 元录;
+        局部引用 = 引用;
+        局部形参引用 = 场.引用池[引用号].引用;
+        局部常量 = 场.引用池[引用号].常量;
+        局部穿透 = false;
+        收局部(场.形参池[p].名字, t, 序 + 槽基, 1);
+        序 += 1;
+        p = 场.形参池[p].下一个;
+    }
+    局部形参引用 = false;
+    局部常量 = false;
+
+    进作用域();
+    def:int i = 0;
+    loop:while (i < 局部数) {
+        声明名(局部表[i].名字, i);
+        i += 1;
+    }
+
+    i = 参基;
+    loop:while (i < 局部数) {
+        if (局部表[i].类型 == T结构 && 局部表[i].引用 && !局部表[i].形参引用) {
+            收活(局部表[i].录, 局部表[i].槽, 1, true);
+        }
+        i += 1;
+    }
+
+    槽数 = 参数数 + 槽基;
+    计槽(场.函数池[f].体);
+    def:int 总槽 = 槽数;
+    临时基 = 总槽;
+    槽数 = 参数数 + 槽基;
+
+    if (场.函数池[f].是构造) {
+        发射成员初(f);
+    }
+    生成语句(场.函数池[f].体);
+    毁层(1, 2147483647, false);
+    出作用域();
+
+    def:int 栈字节 = (总槽 * 8 + 临时用 * 8 + 32 + 15) / 16 * 16;
+    def:string 名 = 场.函数池[f].名字;
+    def:string 符号 = "";
+    if (是方法) {
+        符号 = 方法符号(f);
+    } else {
+        符号 = 函数符号(当前模块, 名);
+    }
+
+    头.加("\n.globl ");
+    头.加(符号);
+    头.加("\n");
+    头.加(符号);
+    头.加(":\n    push rbp\n    mov rbp, rsp\n    sub rsp, ");
+    头.加(to_string(栈字节));
+    头.加("\n");
+
+    def:int 寄 = 0;
+    if (sret槽 >= 0) {
+        头.加(concat("    mov ", concat(槽内存(sret槽, true), ", rcx\n")));
+        寄 = 1;
+    }
+    if (是方法) {
+        头.加(concat("    mov ", concat(槽内存(自槽, true), concat(", ", concat(寄存器64(寄), "\n")))));
+        寄 += 1;
+    }
+
+    p = 场.函数池[f].形参;
+    i = 参基;
+    loop:while (p >= 0) {
+        def:bool 宽 = 宽型(局部表[i].类型) || 局部表[i].引用;
+        if (宽) {
+            头.加(concat("    mov ", concat(槽内存(局部表[i].槽, true), concat(", ", concat(寄存器64(寄), "\n")))));
+        } else {
+            头.加(concat("    mov ", concat(槽内存(局部表[i].槽, false), concat(", ", concat(寄存器32(寄), "\n")))));
+        }
+        寄 += 1;
+        p = 场.形参池[p].下一个;
+        i += 1;
+    }
+
+    头.加(正文.数据);
+    头.加("    mov eax, 0\n");
+    头.加(尾声);
+    头.加(":\n    leave\n    ret\n");
+}
+
+// ---- 对外入口 ----
+
+pub def:void 初始化(模块* 模块们, int 个数, string 入口名) {
+    模块数组 = 模块们;
+    模块总数 = 个数;
+    入口模块 = 入口名;
+    错误数 = 0;
+
+    局部上限 = 1024;
+    局部表 = new 局部[局部上限];
+    局部数 = 0;
+
+    名表 = new string[2048];
+    项表 = new int[2048];
+    名数 = 0;
+    域头 = new int[64];
+    域数 = 0;
+
+    符号上限 = 1024;
+    符号表 = new 符号[符号上限];
+    符号数 = 0;
+
+    整值上限 = 场.全局用 + 8;
+    整值表 = new int[整值上限];
+    有值表 = new bool[整值上限];
+
+    串上限 = 1024;
+    串文本 = new string[串上限];
+    串标签 = new string[串上限];
+    串数 = 0;
+
+    循环上限 = 64;
+    跳出标 = new string[循环上限];
+    继续标 = new string[循环上限];
+    循环数 = 0;
+
+    def:int 类型总数 = 0;
+    def:int m = 0;
+    loop:while (m < 模块总数) {
+        def:int t = 模块数组[m].类型;
+        loop:while (t >= 0) {
+            类型总数 += 1;
+            t = 场.类型池[t].下一个;
+        }
+        m += 1;
+    }
+    布局上限 = 类型总数 + 8;
+    布局表 = new 布局[布局上限];
+    布局态 = new int[布局上限];
+    活态上限 = 布局上限;
+    活态表 = new int[活态上限];
+    活上限 = 1024;
+    活表 = new 活体[活上限];
+    活数 = 0;
+    临上限 = 1024;
+    临表 = new 临时体[临上限];
+    临数 = 0;
+    断深 = new int[循环上限];
+    续深 = new int[循环上限];
+
+    元表上限 = 场.表达式用 + 16;
+    元表 = new int[元表上限];
+    元录表 = new int[元表上限];
+
+    址录 = -1;
+    址元 = 0;
+    址元录 = -1;
+
+    标号数 = 0;
+    头.数据 = "";
+    头.长 = 0;
+    头.容量 = 0;
+    数据.数据 = "";
+    数据.长 = 0;
+    数据.容量 = 0;
+    正文.数据 = "";
+    正文.长 = 0;
+    正文.容量 = 0;
+
+    建表();
+}
+
+// 一个模块级变量：对齐 8 字节，初值只能折成编译期常量（字符串用常量地址，结构体全零）
+def:string 一个全局(int g) {
+    def:int t = 全局类型(g);
+    def:int 录 = 类录;
+    def:string 符号 = 全局符号(g);
+    def:string 体 = "";
+    def:int 初 = 场.全局池[g].初值;
+    if (t == T未知) {
+        return "";
+    }
+    if (t == T结构) {
+        if (活型(录)) {
+            报错(concat("a module-level variable of type \"", concat(场.类型池[录].名字, "\" is not supported yet (the type has a constructor or destructor)")));
+            return "";
+        }
+        def:布局* L = 布局算(录);
+        if (L == null) {
+            报错(concat("layout of struct \"", concat(场.类型池[录].名字, "\" cannot be determined")));
+            return "";
+        }
+        if (初 >= 0) {
+            报错("a module-level struct variable starts zeroed; it cannot be initialized yet");
+        }
+        体 = concat(".zero ", to_string(L.大小));
+    } else if (t == T串) {
+        if (初 >= 0) {
+            def:string 种 = 场.表达式池[初].种类;
+            if (strcmp(种, "str") == 0) {
+                体 = concat(".quad ", 取串(场.表达式池[初].文本));
+            } else if (strcmp(种, "null") == 0) {
+                体 = ".quad 0";
+            } else {
+                报错("a module-level string must be initialized with a string literal or null");
+                体 = ".quad 0";
+            }
+        } else {
+            if (场.全局池[g].是常量) {
+                报错("a module-level const must be initialized");
+            }
+            体 = ".quad 0";
+        }
+    } else if (t == T指针) {
+        if (初 >= 0) {
+            if (strcmp(场.表达式池[初].种类, "null") != 0) {
+                报错("a module-level pointer can only be initialized with null");
+            }
+        } else if (场.全局池[g].是常量) {
+            报错("a module-level const must be initialized");
+        }
+        体 = ".quad 0";
+    } else if (t == T整数 || t == T布尔) {
+        def:int 值 = 0;
+        if (初 >= 0) {
+            if (!折叠(初, &值)) {
+                报错("a module-level initializer must be a compile-time constant (a literal, an enum, or another constant)");
+                值 = 0;
+            }
+        } else if (场.全局池[g].是常量) {
+            报错("a module-level const must be initialized");
+        }
+        if (场.全局池[g].是常量 && g < 整值上限) {
+            整值表[g] = 值;
+            有值表[g] = true;
+        }
+        if (t == T布尔) {
+            if (值 != 0) {
+                体 = ".long 1";
+            } else {
+                体 = ".long 0";
+            }
+        } else {
+            体 = concat(".long ", to_string(值));
+        }
+    } else {
+        报错(concat("type \"", concat(全局类型文本(g), "\" is not implemented yet for module-level variables")));
+        return "";
+    }
+    return concat(".align 8\n", concat(符号, concat(":\n    ", concat(体, "\n"))));
+}
+
+def:string 生成全局() {
+    def:string 文本 = "";
+    def:int k = 0;
+    loop:while (k < 模块总数) {
+        当前模块 = 模块数组[k].名字;
+        def:int g = 模块数组[k].全局;
+        loop:while (g >= 0) {
+            文本 = concat(文本, 一个全局(g));
+            g = 场.全局池[g].下一个;
+        }
+        k += 1;
+    }
+    return 文本;
+}
+
+pub def:string 生成() {
+    头.加(".intel_syntax noprefix\n.text\n");
+
+    def:string 全段 = 生成全局();
+
+    def:int k = 0;
+    loop:while (k < 模块总数) {
+        当前模块 = 模块数组[k].名字;
+        def:int f = 模块数组[k].函数;
+        loop:while (f >= 0) {
+            生成函数(f);
+            f = 场.函数池[f].下一个;
+        }
+        def:int t = 模块数组[k].类型;
+        loop:while (t >= 0) {
+            if (strcmp(场.类型池[t].型参, "") == 0) {
+                def:int mf = 场.类型池[t].方法;
+                loop:while (mf >= 0) {
+                    生成函数(mf);
+                    mf = 场.函数池[mf].下一个;
+                }
+            }
+            t = 场.类型池[t].下一个;
+        }
+        k += 1;
+    }
+
+    def:int 亲 = 0;
+    loop:while (亲 < 场.类型用) {
+        if (有尖(场.类型池[亲].名字) >= 0 && 场.类型池[亲].方法 >= 0) {
+            当前模块 = 类型所在模块(亲);
+            def:int mf2 = 场.类型池[亲].方法;
+            loop:while (mf2 >= 0) {
+                生成函数(mf2);
+                mf2 = 场.函数池[mf2].下一个;
+            }
+        }
+        亲 += 1;
+    }
+
+    def:int 入口 = 0;
+    loop:while (入口 < 模块总数) {
+        if (strcmp(模块数组[入口].名字, 入口模块) == 0 && 模块数组[入口].函数 < 0) {
+            报错("the entry module has no functions");
+        }
+        入口 += 1;
+    }
+
+    def:string out = 头.数据;
+    if (数据.长 > 0) {
+        out = concat(out, "\n.section .rdata\n");
+        out = concat(out, 数据.数据);
+    }
+    if (len(全段) > 0) {
+        out = concat(out, "\n.data\n");
+        out = concat(out, 全段);
+    }
+    return out;
+}
+
+pub def:int 取错误数() {
+    return 错误数;
+}

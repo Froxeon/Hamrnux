@@ -1,0 +1,7 @@
+// 循环导入的另一半
+include a;
+
+pub def:int 乙()
+{
+    return 2;
+}

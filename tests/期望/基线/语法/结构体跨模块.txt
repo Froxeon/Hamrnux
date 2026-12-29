@@ -1,0 +1,8 @@
+# exit=0
+(program entry 结构体跨模块)
+(module 结构体跨模块)
+  (import demo.坐标 @2:1)
+  (func main (ret int) @4:1 (block @5:1 (var 坐标 点 @6:5) (expr @7:5 (assign = (name 点.x @7:5) (int 11 @7:11) @7:9)) (expr @8:5 (assign = (name 点.y @8:5) (int 22 @8:11) @8:9)) (expr @9:5 (call print ((binary + (name 点.x @9:11) (name 点.y @9:17) @9:15)) @9:5)) (expr @10:5 (call print ((name 横 @10:11)) @10:5)) (expr @11:5 (call print ((name 纵 @11:11)) @11:5)) (return @12:5 (int 0 @12:12))))
+(module 坐标)
+  (type struct 坐标 @2:9 (pub) (field int x @4:9) (field int y @5:9))
+  (type enum 轴 @8:9 (pub) (enum 横) (enum 纵))

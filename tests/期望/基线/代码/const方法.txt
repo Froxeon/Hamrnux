@@ -1,0 +1,119 @@
+.intel_syntax noprefix
+.text
+
+.globl const方法__看
+const方法__看:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    lea rax, [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 16], rax
+    mov rcx, qword ptr [rbp - 16]
+    call const方法__盒__取
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl const方法__读
+const方法__读:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    lea rax, [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 16], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 16]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 96
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 24], rax
+    mov rdi, qword ptr [rbp - 24]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 32], rax
+    mov eax, 5
+    mov dword ptr [rbp - 40], eax
+    mov rcx, qword ptr [rbp - 32]
+    mov edx, dword ptr [rbp - 40]
+    call const方法__盒__改
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
+    call const方法__看
+    mov eax, 6
+    mov dword ptr [rbp - 16], eax
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 56], rax
+    mov rcx, qword ptr [rbp - 56]
+    call const方法__读
+    mov eax, 0
+    mov dword ptr [rbp - 64], eax
+    mov eax, dword ptr [rbp - 64]
+    jmp .Lret2
+    mov eax, 0
+.Lret2:
+    leave
+    ret
+
+.globl const方法__盒__取
+const方法__盒__取:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 16]
+    jmp .Lret3
+    mov eax, 0
+.Lret3:
+    leave
+    ret
+
+.globl const方法__盒__改
+const方法__盒__改:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 24], rax
+    mov eax, dword ptr [rbp - 16]
+    mov rcx, qword ptr [rbp - 24]
+    mov dword ptr [rcx], eax
+    mov eax, 0
+.Lret4:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"

@@ -1,0 +1,36 @@
+def:struct 内件
+{
+    def:int 号;
+
+    def:内件()
+    {
+        self.号 = 7;
+        print(70);
+    }
+
+    def:~内件()
+    {
+        print(700);
+    }
+}
+
+def:struct 外壳
+{
+    def:内件 件;
+    def:int 标记;
+}
+
+def:int 吃(外壳 份)
+{
+    return 份.件.号 + 份.标记;
+}
+
+def:int main()
+{
+    def:外壳 甲;
+    print(甲.标记);
+    print(吃(甲));
+    def:外壳 乙 = 甲;
+    print(乙.件.号);
+    return 0;
+}

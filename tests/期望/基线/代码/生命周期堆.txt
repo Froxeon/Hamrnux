@@ -1,0 +1,282 @@
+.intel_syntax noprefix
+.text
+
+.globl 生命周期堆__造
+生命周期堆__造:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 96
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 32], rax
+    mov rdi, qword ptr [rbp - 32]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 40], eax
+    mov rcx, qword ptr [rbp - 32]
+    mov edx, dword ptr [rbp - 40]
+    call 生命周期堆__票__ctor
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 48], rax
+    mov rdi, qword ptr [rbp - 8]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    mov rdi, qword ptr [rbp - 8]
+    mov rsi, qword ptr [rbp - 48]
+    mov rcx, 4
+    rep movsb
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 56], rax
+    mov rcx, qword ptr [rbp - 56]
+    call 生命周期堆__票__dtor
+    mov rax, qword ptr [rbp - 8]
+    jmp .Lret0
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 64]
+    call 生命周期堆__票__dtor
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl 生命周期堆__读
+生命周期堆__读:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 16], eax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 24], rax
+    mov rcx, qword ptr [rbp - 24]
+    call 生命周期堆__票__dtor
+    mov eax, dword ptr [rbp - 16]
+    jmp .Lret1
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 32], rax
+    mov rcx, qword ptr [rbp - 32]
+    call 生命周期堆__票__dtor
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 208
+    mov ecx, 8
+    call malloc
+    mov qword ptr [rbp - 24], rax
+    mov rdi, qword ptr [rbp - 24]
+    mov ecx, 8
+    xor eax, eax
+    rep stosb
+    mov rcx, qword ptr [rbp - 24]
+    call 生命周期堆__堆块__ctor
+    mov rax, qword ptr [rbp - 24]
+    mov qword ptr [rbp - 8], rax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 32], rax
+    mov eax, 5
+    mov rcx, qword ptr [rbp - 32]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 40], rax
+    mov rcx, qword ptr [rbp - 40]
+    call 生命周期堆__堆块__dtor
+    mov rcx, qword ptr [rbp - 40]
+    call free
+    mov eax, 0
+    mov dword ptr [rbp - 16], eax
+.Lwhile3:
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 48], eax
+    mov eax, 2
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 48]
+    mov ecx, dword ptr [rbp - 56]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lwend4
+    mov eax, 7
+    mov dword ptr [rbp - 80], eax
+    lea rcx, [rbp - 88]
+    mov edx, dword ptr [rbp - 80]
+    call 生命周期堆__造
+    lea rax, [rbp - 88]
+    mov qword ptr [rbp - 96], rax
+    lea rax, [rbp - 72]
+    mov qword ptr [rbp - 104], rax
+    mov rdi, qword ptr [rbp - 104]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    mov rdi, qword ptr [rbp - 104]
+    mov rsi, qword ptr [rbp - 96]
+    mov rcx, 4
+    rep movsb
+    mov rax, qword ptr [rbp - 104]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 64]
+    call 生命周期堆__读
+    mov dword ptr [rbp - 112], eax
+    mov eax, 7
+    mov dword ptr [rbp - 120], eax
+    mov eax, dword ptr [rbp - 112]
+    mov ecx, dword ptr [rbp - 120]
+    cmp eax, ecx
+    sete al
+    movzx eax, al
+    mov dword ptr [rbp - 128], eax
+    lea rax, [rbp - 88]
+    mov qword ptr [rbp - 136], rax
+    mov rcx, qword ptr [rbp - 136]
+    call 生命周期堆__票__dtor
+    mov eax, dword ptr [rbp - 128]
+    test eax, eax
+    je .Lelse5
+    mov eax, 777
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+.Lelse5:
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 144], rax
+    mov rcx, qword ptr [rbp - 144]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 152], eax
+    mov eax, 1
+    mov dword ptr [rbp - 160], eax
+    mov eax, dword ptr [rbp - 152]
+    mov ecx, dword ptr [rbp - 160]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 144]
+    mov dword ptr [rcx], eax
+    jmp .Lwhile3
+.Lwend4:
+    mov eax, 999
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 168], eax
+    mov eax, dword ptr [rbp - 168]
+    jmp .Lret2
+    mov eax, 0
+.Lret2:
+    leave
+    ret
+
+.globl 生命周期堆__堆块__ctor
+生命周期堆__堆块__ctor:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 16], rax
+    mov eax, 0
+    mov rcx, qword ptr [rbp - 16]
+    mov dword ptr [rcx], eax
+    mov eax, 1
+    neg eax
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+.Lret7:
+    leave
+    ret
+
+.globl 生命周期堆__堆块__dtor
+生命周期堆__堆块__dtor:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 16], eax
+    mov eax, 100
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 16]
+    mov ecx, dword ptr [rbp - 24]
+    add eax, ecx
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+.Lret8:
+    leave
+    ret
+
+.globl 生命周期堆__票__ctor
+生命周期堆__票__ctor:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 24], rax
+    mov eax, dword ptr [rbp - 16]
+    mov rcx, qword ptr [rbp - 24]
+    mov dword ptr [rcx], eax
+    mov eax, 7
+    neg eax
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+.Lret9:
+    leave
+    ret
+
+.globl 生命周期堆__票__dtor
+生命周期堆__票__dtor:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 16], eax
+    mov eax, 200
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 16]
+    mov ecx, dword ptr [rbp - 24]
+    add eax, ecx
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+.Lret10:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"

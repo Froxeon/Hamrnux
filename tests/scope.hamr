@@ -1,0 +1,35 @@
+// 作用域：块里声明的变量只在本块内可见，内层同名声明遮蔽外层
+def:int main()
+{
+    def:int x = 1;
+    {
+        def:int x = 100;
+        print(x);        // 内层
+    }
+    print(x);            // 外层还是 1
+
+    // 两段循环各自定义 i，互不影响
+    def:int 和 = 0;
+    loop:for (def:int i = 0; i < 5; i += 1) {
+        和 += i;
+    }
+    loop:for (def:int i = 0; i < 3; i += 1) {
+        和 += i;
+    }
+    print(和);
+
+    // 循环体块里的变量每轮重新声明
+    def:int 计数 = 0;
+    loop:while (计数 < 3) {
+        def:int 临时 = 计数 * 10;
+        计数 += 1;
+        print(临时);
+    }
+
+    // 内层块可以读外层的变量
+    def:int 基数 = 7;
+    loop:for (def:int k = 0; k < 2; k += 1) {
+        print(基数 + k);
+    }
+    return 0;
+}

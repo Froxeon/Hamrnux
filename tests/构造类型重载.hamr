@@ -1,0 +1,87 @@
+def:struct 点 {
+    def:int x;
+
+    def:点(int a) {
+        self.x = a;
+    }
+
+    def:int 取() const {
+        return self.x;
+    }
+}
+
+def:struct 单 {
+    def:int 值;
+    def:string 名;
+
+    def:单(int 数) {
+        self.值 = 数;
+        self.名 = "int";
+        print(1);
+    }
+
+    def:单(string 字) {
+        self.值 = 0;
+        self.名 = 字;
+        print(2);
+    }
+
+    def:单(点 位) {
+        self.值 = 位.取();
+        self.名 = "点";
+        print(3);
+    }
+
+    def:单(const 单& 其他) {
+        self.值 = 其他.值;
+        self.名 = "拷贝";
+        print(4);
+    }
+
+    def:void 报() const {
+        print(self.值);
+        print(self.名);
+    }
+}
+
+def:struct 双 {
+    def:单 内;
+
+    def:双(int 数) : 内(数) {
+        print(5);
+    }
+
+    def:双(string 字) : 内(字) {
+        print(6);
+    }
+}
+
+def:int main(int 个数, string* 参数) {
+    print(20);
+    def:单 甲(7);
+    甲.报();
+    def:单 乙("文本");
+    乙.报();
+    def:点 p(9);
+    def:单 丙(p);
+    丙.报();
+
+    print(21);
+    def:单 丁 = {5};
+    丁.报();
+
+    print(22);
+    def:单* 堆 = new 单("堆");
+    堆.报();
+
+    print(23);
+    def:双 一(8);
+    一.内.报();
+    def:双 二("盒");
+    二.内.报();
+
+    print(24);
+    def:单 戊(甲);
+    戊.报();
+    return 0;
+}

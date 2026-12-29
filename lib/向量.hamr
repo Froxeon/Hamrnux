@@ -1,0 +1,91 @@
+module 向量;
+
+// 标准库：int 动态数组。容量不够时翻倍，元素连续存放。
+// 用法：include 向量;  然后 向量.新建() / 向量.加(v, 值) / 向量.取(v, i)
+
+pub def:struct 向量 {
+    def:int* 数据;
+    def:int 长度;
+    def:int 容量;
+}
+
+pub def:向量* 新建() {
+    def:向量* v = new 向量;
+    v->数据 = null;
+    v->长度 = 0;
+    v->容量 = 0;
+    return v;
+}
+
+pub def:void 释放(向量* v) {
+    if (v->数据 != null) {
+        delete v->数据;
+    }
+    v->数据 = null;
+    v->长度 = 0;
+    v->容量 = 0;
+    delete v;
+}
+
+def:void 扩容(向量* v, int 要) {
+    def:int 新容量 = v->容量 * 2;
+    if (新容量 < 4) {
+        新容量 = 4;
+    }
+    loop:while (新容量 < 要) {
+        新容量 = 新容量 * 2;
+    }
+    def:int* 新块 = new int[新容量];
+    def:int i = 0;
+    loop:while (i < v->长度) {
+        新块[i] = v->数据[i];
+        i += 1;
+    }
+    if (v->数据 != null) {
+        delete v->数据;
+    }
+    v->数据 = 新块;
+    v->容量 = 新容量;
+}
+
+pub def:void 加(向量* v, int 值) {
+    if (v->长度 >= v->容量) {
+        扩容(v, v->长度 + 1);
+    }
+    v->数据[v->长度] = 值;
+    v->长度 += 1;
+}
+
+pub def:int 取(向量* v, int 序) {
+    if (序 < 0 || 序 >= v->长度) {
+        return 0;
+    }
+    return v->数据[序];
+}
+
+pub def:void 设(向量* v, int 序, int 值) {
+    if (序 < 0 || 序 >= v->长度) {
+        return;
+    }
+    v->数据[序] = 值;
+}
+
+pub def:int 长度(向量* v) {
+    return v->长度;
+}
+
+pub def:int 容量(向量* v) {
+    return v->容量;
+}
+
+pub def:void 清空(向量* v) {
+    v->长度 = 0;
+}
+
+pub def:int 删末(向量* v) {
+    if (v->长度 == 0) {
+        return 0;
+    }
+    v->长度 -= 1;
+    return v->数据[v->长度];
+}

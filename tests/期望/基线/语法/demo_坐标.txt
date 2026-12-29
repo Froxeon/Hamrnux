@@ -1,0 +1,5 @@
+# exit=0
+(program entry 坐标)
+(module 坐标)
+  (type struct 坐标 @2:9 (pub) (field int x @4:9) (field int y @5:9))
+  (type enum 轴 @8:9 (pub) (enum 横) (enum 纵))

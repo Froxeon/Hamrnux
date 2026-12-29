@@ -1,0 +1,7 @@
+module bad_全局私有;
+include 全局库;
+
+def:int main() {
+    print(全局库.私有值);
+    return 0;
+}

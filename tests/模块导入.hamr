@@ -1,0 +1,13 @@
+// 模块导入：include 全限定调用 + from 选择性引入
+
+include demo.工具;
+from demo.工具 include 问候;
+
+def:int main()
+{
+    print(工具.问候());
+    print(工具.平方(7));
+    print(工具.用秘密(0));
+    print(问候());          // from 导入后可以不带模块前缀
+    return 0;
+}

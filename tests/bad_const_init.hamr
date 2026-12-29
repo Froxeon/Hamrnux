@@ -1,0 +1,6 @@
+// 反例：const 变量必须初始化
+def:int main()
+{
+    def:const int 常量;
+    return 0;
+}

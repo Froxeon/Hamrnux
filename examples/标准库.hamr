@@ -1,0 +1,26 @@
+include 向量;
+include 映射;
+
+def:int main()
+{
+    def:向量* v = 向量.新建();
+    def:int i = 0;
+    loop:while (i < 5) {
+        向量.加(v, i * 10);
+        i += 1;
+    }
+    print(向量.长度(v));
+    print(向量.容量(v));
+    print(向量.取(v, 3));
+    向量.释放(v);
+
+    def:映射* m = 映射.新建();
+    映射.放(m, "一", 1);
+    映射.放(m, "二", 2);
+    映射.放(m, "二", 22);
+    print(映射.个数(m));
+    print(映射.取(m, "二"));
+    print(映射.有没有(m, "三"));
+    映射.释放(m);
+    return 0;
+}

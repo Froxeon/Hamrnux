@@ -1,0 +1,73 @@
+.intel_syntax noprefix
+.text
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 112
+    mov dword ptr [rbp - 8], ecx
+    mov qword ptr [rbp - 16], rdx
+    mov eax, dword ptr [rbp - 8]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 16]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 24], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 24]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 32], rax
+    xor eax, eax
+    mov qword ptr [rbp - 40], rax
+    mov rax, qword ptr [rbp - 32]
+    mov rcx, qword ptr [rbp - 40]
+    cmp rax, rcx
+    setne al
+    movzx eax, al
+    test eax, eax
+    je .Lelse1
+    lea rax, [rip + .LC1]
+    mov rcx, rax
+    call puts
+.Lelse1:
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 48], eax
+    mov eax, 1
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 48]
+    mov ecx, dword ptr [rbp - 56]
+    cmp eax, ecx
+    setg al
+    movzx eax, al
+    test eax, eax
+    je .Lelse3
+    lea rax, [rbp - 16]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 64], rax
+    mov eax, 1
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 64]
+    mov rax, qword ptr [rax]
+    mov rcx, rax
+    call puts
+.Lelse3:
+    mov eax, 0
+    mov dword ptr [rbp - 72], eax
+    mov eax, dword ptr [rbp - 72]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"
+.LC1:
+    .asciz "\347\250\213\345\272\217\350\267\257\345\276\204\351\235\236\347\251\272"

@@ -1,0 +1,55 @@
+def:struct 点 {
+    def:int x;
+    def:int y;
+}
+
+def:点 造点(int px, int py) {
+    def:点 t;
+    t.x = px;
+    t.y = py;
+    return t;
+}
+
+def:int 求和(点 p) {
+    return p.x + p.y;
+}
+
+def:点 中点(点 a, 点 b) {
+    def:点 m;
+    m.x = (a.x + b.x) / 2;
+    m.y = (a.y + b.y) / 2;
+    return m;
+}
+
+// 结构体返回 + 3 个实参，正好用满 4 个整型寄存器
+def:点 三参(int a, int b, 点 p) {
+    def:点 r;
+    r.x = a + p.x;
+    r.y = b + p.y;
+    return r;
+}
+
+def:int main() {
+    def:点 a = 造点(3, 5);
+    print(a.x);
+    print(a.y);
+    print(求和(a));
+
+    def:点 b = 造点(10, 20);
+    def:点 c = 中点(a, b);
+    print(c.x);
+    print(c.y);
+    print(求和(中点(a, b)));
+
+    def:点 d;
+    d = 中点(b, c);
+    print(d.x);
+    print(d.y);
+
+    print(求和(a));
+
+    def:点 e = 三参(1, 2, a);
+    print(e.x);
+    print(e.y);
+    return 0;
+}

@@ -1,0 +1,11 @@
+// 反例：结构体按值包含自己
+def:struct 环
+{
+    def:环 自己;
+}
+
+def:int main()
+{
+    def:环 圈;
+    return 0;
+}

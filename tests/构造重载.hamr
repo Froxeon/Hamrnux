@@ -1,0 +1,45 @@
+def:struct 点
+{
+    def:int x;
+    def:int y;
+
+    def:点()
+    {
+        self.x = 1;
+        self.y = 1;
+        print(100);
+    }
+
+    def:点(int 值)
+    {
+        self.x = 值;
+        self.y = 值;
+        print(200);
+    }
+
+    def:点(int 宽, int 高) : 点(宽)
+    {
+        self.y = 高;
+        print(300);
+    }
+}
+
+def:struct 盒
+{
+    def:点 内;
+}
+
+def:int main()
+{
+    def:点 乙(5);
+    print(乙.x);
+    def:点 丙(7, 8);
+    print(丙.x);
+    print(丙.y);
+    def:盒 箱;
+    print(箱.内.x);
+    def:点* 丁 = new 点(9);
+    print(丁.x);
+    delete 丁;
+    return 0;
+}

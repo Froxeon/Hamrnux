@@ -1,0 +1,2005 @@
+module 后端库;
+
+def:struct 段 {
+    def:int* 数据;
+    def:int 长;
+    def:int 容;
+}
+
+def:struct 重定位 {
+    def:int 段;
+    def:int 偏移;
+    def:int 大小;
+    def:int 相对;
+    def:string 符号;
+}
+
+def:struct 操作数 {
+    def:int 类;
+    def:int 号;
+    def:int 宽;
+    def:int 值;
+    def:string 符号;
+    def:int 是Rip;
+    def:int 基;
+    def:int 索引;
+    def:int 内存宽;
+    def:int 有位移;
+    def:int 位移;
+}
+
+def:int 段文本 = 0;
+def:int 段导入 = 1;
+def:int 段只读 = 2;
+def:int 段数据 = 3;
+def:int 段文件 = 4;
+
+def:段* 段们;
+def:int 当前段 = 0;
+def:string 错误 = "";
+
+def:string* 符号名;
+def:int* 符号段;
+def:int* 符号偏;
+def:int* 符号链;
+def:int* 符号桶;
+def:int 符号数 = 0;
+def:int 符号容 = 0;
+def:int 桶数 = 8192;
+
+def:重定位* 重定位们;
+def:int 重定位数 = 0;
+def:string 记重符 = "";
+def:string 记助记 = "";
+def:int 记操作数 = 0;
+def:int 重定位容 = 0;
+
+def:string* 导入名;
+def:int 导入数 = 0;
+def:int 导入容 = 0;
+
+def:string* 寄名;
+def:int* 寄号;
+def:int* 寄宽;
+def:int 寄数 = 0;
+def:int 记寄号 = -1;
+def:int 记寄宽 = 0;
+def:int 记整数 = 0;
+def:int 记符号段 = 0;
+def:int 记符号偏 = 0;
+def:int 记导入号 = -1;
+def:int* 段基;
+
+def:int* 指令;
+def:int 指令长 = 0;
+def:int* 指位;
+def:int* 指大;
+def:int* 指相;
+def:string* 指符;
+def:int 指重 = 0;
+def:int 指RexR = 0;
+def:int 指RexB = 0;
+def:int 指RexX = 0;
+def:int 指W = 0;
+def:int 指强 = 0;
+def:操作数* 操作数们;
+
+def:void 错误设置(string 消息) {
+    错误 = 消息;
+}
+
+def:int 对齐(int 值, int 粒) {
+    return ((值 + 粒 - 1) / 粒) * 粒;
+}
+
+def:void 段准备(int 段号, int 容量) {
+    段们[段号].数据 = new int[容量];
+    段们[段号].长 = 0;
+    段们[段号].容 = 容量;
+}
+
+def:void 段追加(int 段号, int 值) {
+    if (段们[段号].长 >= 段们[段号].容) {
+        def:int 新容 = 段们[段号].容 * 2;
+        if (新容 < 64) { 新容 = 64; }
+        def:int* 新块 = new int[新容];
+        def:int i = 0;
+        loop:while (i < 段们[段号].长) {
+            新块[i] = 段们[段号].数据[i];
+            i += 1;
+        }
+        段们[段号].数据 = 新块;
+        段们[段号].容 = 新容;
+    }
+    段们[段号].数据[段们[段号].长] = 值 & 255;
+    段们[段号].长 = 段们[段号].长 + 1;
+}
+
+def:void 段扩展(int 段号, int 总数) {
+    loop:while (段们[段号].长 < 总数) {
+        段追加(段号, 0);
+    }
+}
+
+def:void 置8(int 段号, int 偏移, int 值) {
+    段们[段号].数据[偏移] = 值 & 255;
+}
+
+def:void 置16(int 段号, int 偏移, int 值) {
+    置8(段号, 偏移, 值);
+    置8(段号, 偏移 + 1, 值 >> 8);
+}
+
+def:void 置32(int 段号, int 偏移, int 值) {
+    置8(段号, 偏移, 值);
+    置8(段号, 偏移 + 1, 值 >> 8);
+    置8(段号, 偏移 + 2, 值 >> 16);
+    置8(段号, 偏移 + 3, 值 >> 24);
+}
+
+def:void 置64(int 段号, int 偏移, int 低, int 高) {
+    置32(段号, 偏移, 低);
+    置32(段号, 偏移 + 4, 高);
+}
+
+def:void 记录重定位(int 段号, int 偏移, int 大小, int 相对) {
+    def:string 符号 = 记重符;
+    if (重定位数 >= 重定位容) {
+        错误设置("too many relocations");
+        return;
+    }
+    重定位们[重定位数].段 = 段号;
+    重定位们[重定位数].偏移 = 偏移;
+    重定位们[重定位数].大小 = 大小;
+    重定位们[重定位数].相对 = 相对;
+    重定位们[重定位数].符号 = 符号;
+    重定位数 += 1;
+}
+
+def:int 哈希(string s) {
+    def:int h = 7;
+    def:int i = 0;
+    loop:while (i < len(s)) {
+        h = (h * 131 + char_at(s, i)) % 桶数;
+        i += 1;
+    }
+    return h;
+}
+
+def:void 扩充符号() {
+    def:int 新容 = 符号容 * 2;
+    def:string* 新名 = new string[新容];
+    def:int* 新段 = new int[新容];
+    def:int* 新偏 = new int[新容];
+    def:int* 新链 = new int[新容];
+    def:int i = 0;
+    loop:while (i < 符号数) {
+        新名[i] = 符号名[i];
+        新段[i] = 符号段[i];
+        新偏[i] = 符号偏[i];
+        新链[i] = 符号链[i];
+        i += 1;
+    }
+    符号名 = 新名;
+    符号段 = 新段;
+    符号偏 = 新偏;
+    符号链 = 新链;
+    符号容 = 新容;
+}
+
+def:int 添加符号(string 名) {
+    def:int b = 哈希(名);
+    def:int e = 符号桶[b];
+    loop:while (e >= 0) {
+        if (strcmp(符号名[e], 名) == 0) {
+            错误设置(concat("duplicate label \"", concat(名, "\"")));
+            return 1;
+        }
+        e = 符号链[e];
+    }
+    if (符号数 >= 符号容) {
+        扩充符号();
+    }
+    def:int i = 符号数;
+    符号名[i] = 名;
+    符号段[i] = 当前段;
+    符号偏[i] = 段们[当前段].长;
+    符号链[i] = 符号桶[b];
+    符号桶[b] = i;
+    符号数 += 1;
+    return 0;
+}
+
+def:bool 找符号(string 名) {
+    def:int b = 哈希(名);
+    def:int e = 符号桶[b];
+    loop:while (e >= 0) {
+        if (strcmp(符号名[e], 名) == 0) {
+            记符号段 = 符号段[e];
+            记符号偏 = 符号偏[e];
+            return true;
+        }
+        e = 符号链[e];
+    }
+    return false;
+}
+
+def:bool 是允许导入(string 名) {
+    if (strcmp(名, "printf") == 0) { return true; }
+    if (strcmp(名, "sprintf") == 0) { return true; }
+    if (strcmp(名, "puts") == 0) { return true; }
+    if (strcmp(名, "malloc") == 0) { return true; }
+    if (strcmp(名, "free") == 0) { return true; }
+    if (strcmp(名, "realloc") == 0) { return true; }
+    if (strcmp(名, "strlen") == 0) { return true; }
+    if (strcmp(名, "strcmp") == 0) { return true; }
+    if (strcmp(名, "strcpy") == 0) { return true; }
+    if (strcmp(名, "strcat") == 0) { return true; }
+    if (strcmp(名, "strncpy") == 0) { return true; }
+    if (strcmp(名, "strchr") == 0) { return true; }
+    if (strcmp(名, "strstr") == 0) { return true; }
+    if (strcmp(名, "memcpy") == 0) { return true; }
+    if (strcmp(名, "memmove") == 0) { return true; }
+    if (strcmp(名, "memcmp") == 0) { return true; }
+    if (strcmp(名, "fopen") == 0) { return true; }
+    if (strcmp(名, "fclose") == 0) { return true; }
+    if (strcmp(名, "fread") == 0) { return true; }
+    if (strcmp(名, "fwrite") == 0) { return true; }
+    if (strcmp(名, "fseek") == 0) { return true; }
+    if (strcmp(名, "ftell") == 0) { return true; }
+    if (strcmp(名, "fputs") == 0) { return true; }
+    if (strcmp(名, "fputc") == 0) { return true; }
+    if (strcmp(名, "fgetc") == 0) { return true; }
+    if (strcmp(名, "fgets") == 0) { return true; }
+    if (strcmp(名, "fflush") == 0) { return true; }
+    if (strcmp(名, "printf") == 0) { return true; }
+    if (strcmp(名, "sscanf") == 0) { return true; }
+    if (strcmp(名, "atoi") == 0) { return true; }
+    if (strcmp(名, "system") == 0) { return true; }
+    if (strcmp(名, "exit") == 0) { return true; }
+    if (strcmp(名, "_exit") == 0) { return true; }
+    if (strcmp(名, "__getmainargs") == 0) { return true; }
+    return false;
+}
+
+def:int 找导入(string 名) {
+    def:int i = 0;
+    loop:while (i < 导入数) {
+        if (strcmp(导入名[i], 名) == 0) {
+            return i;
+        }
+        i += 1;
+    }
+    return -1;
+}
+
+def:int 添加导入(string 名) {
+    def:int k = 找导入(名);
+    if (k >= 0) {
+        return k;
+    }
+    if (导入数 >= 导入容) {
+        return -1;
+    }
+    导入名[导入数] = 名;
+    导入数 += 1;
+    return 导入数 - 1;
+}
+
+def:string 剪(string s) {
+    def:int n = len(s);
+    def:int b = 0;
+    loop:while (b < n) {
+        def:int c = char_at(s, b);
+        if (c == 32 || c == 9 || c == 13 || c == 10) {
+            b += 1;
+        } else {
+            break;
+        }
+    }
+    def:int e = n;
+    loop:while (e > b) {
+        def:int c = char_at(s, e - 1);
+        if (c == 32 || c == 9 || c == 13 || c == 10) {
+            e -= 1;
+        } else {
+            break;
+        }
+    }
+    if (b == 0 && e == n) {
+        return s;
+    }
+    return substr(s, b, e - b);
+}
+
+def:bool 前是(string s, string 前) {
+    def:int n = len(前);
+    if (len(s) < n) {
+        return false;
+    }
+    def:int i = 0;
+    loop:while (i < n) {
+        if (char_at(s, i) != char_at(前, i)) {
+            return false;
+        }
+        i += 1;
+    }
+    return true;
+}
+
+def:void 建寄存器表() {
+    寄数 = 0;
+    记寄号 = -1;
+    def:string* 甲 = new string[8];
+    甲[0] = "rax";
+    甲[1] = "rcx";
+    甲[2] = "rdx";
+    甲[3] = "rbx";
+    甲[4] = "rsp";
+    甲[5] = "rbp";
+    甲[6] = "rsi";
+    甲[7] = "rdi";
+    def:string* 乙 = new string[8];
+    乙[0] = "eax";
+    乙[1] = "ecx";
+    乙[2] = "edx";
+    乙[3] = "ebx";
+    乙[4] = "esp";
+    乙[5] = "ebp";
+    乙[6] = "esi";
+    乙[7] = "edi";
+    def:string* 丙 = new string[8];
+    丙[0] = "al";
+    丙[1] = "cl";
+    丙[2] = "dl";
+    丙[3] = "bl";
+    丙[4] = "spl";
+    丙[5] = "bpl";
+    丙[6] = "sil";
+    丙[7] = "dil";
+    def:string* 丁 = new string[8];
+    丁[0] = "ax";
+    丁[1] = "cx";
+    丁[2] = "dx";
+    丁[3] = "bx";
+    丁[4] = "sp";
+    丁[5] = "bp";
+    丁[6] = "si";
+    丁[7] = "di";
+    def:int i = 0;
+    loop:while (i < 8) {
+        寄名[寄数] = 甲[i];
+        寄号[寄数] = i;
+        寄宽[寄数] = 8;
+        寄数 += 1;
+        i += 1;
+    }
+    i = 8;
+    loop:while (i < 16) {
+        寄名[寄数] = concat("r", to_string(i));
+        寄号[寄数] = i;
+        寄宽[寄数] = 8;
+        寄数 += 1;
+        i += 1;
+    }
+    i = 0;
+    loop:while (i < 8) {
+        寄名[寄数] = 乙[i];
+        寄号[寄数] = i;
+        寄宽[寄数] = 4;
+        寄数 += 1;
+        i += 1;
+    }
+    i = 8;
+    loop:while (i < 16) {
+        寄名[寄数] = concat("r", concat(to_string(i), "d"));
+        寄号[寄数] = i;
+        寄宽[寄数] = 4;
+        寄数 += 1;
+        i += 1;
+    }
+    i = 0;
+    loop:while (i < 8) {
+        寄名[寄数] = 丙[i];
+        寄号[寄数] = i;
+        寄宽[寄数] = 1;
+        寄数 += 1;
+        i += 1;
+    }
+    i = 8;
+    loop:while (i < 16) {
+        寄名[寄数] = concat("r", concat(to_string(i), "b"));
+        寄号[寄数] = i;
+        寄宽[寄数] = 1;
+        寄数 += 1;
+        i += 1;
+    }
+    i = 0;
+    loop:while (i < 8) {
+        寄名[寄数] = 丁[i];
+        寄号[寄数] = i;
+        寄宽[寄数] = 2;
+        寄数 += 1;
+        i += 1;
+    }
+}
+
+def:bool 取寄存器(string s) {
+    def:int i = 0;
+    loop:while (i < 寄数) {
+        if (strcmp(寄名[i], s) == 0) {
+            记寄号 = 寄号[i];
+            记寄宽 = 寄宽[i];
+            return true;
+        }
+        i += 1;
+    }
+    return false;
+}
+
+def:bool 是整数(string s) {
+    记整数 = 0;
+    def:int n = len(s);
+    if (n == 0) {
+        return false;
+    }
+    def:int i = 0;
+    def:int 负 = 0;
+    if (char_at(s, 0) == 45) {
+        负 = 1;
+        i = 1;
+    } else if (char_at(s, 0) == 43) {
+        i = 1;
+    }
+    if (i >= n) {
+        return false;
+    }
+    def:int v = 0;
+    if (n - i > 2 && char_at(s, i) == 48 && (char_at(s, i + 1) == 120 || char_at(s, i + 1) == 88)) {
+        i += 2;
+        if (i >= n) {
+            return false;
+        }
+        loop:while (i < n) {
+            def:int c = char_at(s, i);
+            def:int d = 0 - 1;
+            if (c >= 48 && c <= 57) {
+                d = c - 48;
+            } else if (c >= 97 && c <= 102) {
+                d = c - 97 + 10;
+            } else if (c >= 65 && c <= 70) {
+                d = c - 65 + 10;
+            }
+            if (d < 0) {
+                return false;
+            }
+            v = v * 16 + d;
+            i += 1;
+        }
+    } else {
+        loop:while (i < n) {
+            def:int c = char_at(s, i);
+            if (c < 48 || c > 57) {
+                return false;
+            }
+            v = v * 10 + (c - 48);
+            i += 1;
+        }
+    }
+    if (负 == 1) {
+        v = 0 - v;
+    }
+    记整数 = v;
+    return true;
+}
+
+def:void 重置操作数(int 位) {
+    操作数们[位].类 = 0;
+    操作数们[位].号 = 0;
+    操作数们[位].宽 = 0;
+    操作数们[位].值 = 0;
+    操作数们[位].符号 = "";
+    操作数们[位].是Rip = 0;
+    操作数们[位].基 = 0 - 1;
+    操作数们[位].索引 = 0 - 1;
+    操作数们[位].内存宽 = 0;
+    操作数们[位].有位移 = 0;
+    操作数们[位].位移 = 0;
+}
+
+def:void 加项(string t, int 符, int 位) {
+    def:string 项 = 剪(t);
+    if (len(项) == 0) {
+        return;
+    }
+    if (取寄存器(项)) {
+        if (记寄号 <= 15 && 记寄宽 == 8) {
+            if (操作数们[位].基 < 0) {
+                操作数们[位].基 = 记寄号;
+            } else if (操作数们[位].索引 < 0) {
+                操作数们[位].索引 = 记寄号;
+            } else {
+                错误设置("too many registers in memory operand");
+            }
+            return;
+        }
+        错误设置(concat("register \"", concat(项, "\" cannot be used in a memory operand")));
+        return;
+    }
+    if (strcmp(项, "rip") == 0) {
+        操作数们[位].是Rip = 1;
+        return;
+    }
+    if (是整数(项)) {
+        操作数们[位].位移 += 符 * 记整数;
+        操作数们[位].有位移 = 1;
+        return;
+    }
+    if (符 < 0) {
+        错误设置(concat("symbol \"", concat(项, "\" cannot be subtracted in a memory operand")));
+        return;
+    }
+    操作数们[位].符号 = 项;
+    操作数们[位].有位移 = 1;
+}
+
+def:void 解析内存(string s, int 位) {
+    def:string 内 = substr(s, 1, len(s) - 2);
+    def:int 号 = 1;
+    def:int 起 = 0;
+    def:int i = 0;
+    def:int n = len(内);
+    loop:while (i <= n) {
+        def:int c = 0;
+        if (i < n) {
+            c = char_at(内, i);
+        }
+        if (i == n || c == 43 || c == 45) {
+            if (i > 起) {
+                加项(substr(内, 起, i - 起), 号, 位);
+                if (len(错误) > 0) {
+                    return;
+                }
+            }
+            号 = 1;
+            if (i < n && c == 45) {
+                号 = 0 - 1;
+            }
+            起 = i + 1;
+        }
+        i += 1;
+    }
+    if (操作数们[位].是Rip == 1 && len(操作数们[位].符号) == 0) {
+        错误设置("rip-relative memory operand needs a symbol");
+        return;
+    }
+    if (操作数们[位].是Rip == 0 && 操作数们[位].基 < 0) {
+        错误设置("memory operand needs a base register");
+    }
+}
+
+def:void 解析操作数(string 原, int 位) {
+    重置操作数(位);
+    def:string s = 剪(原);
+    if (len(s) == 0) {
+        错误设置("empty operand");
+        return;
+    }
+    def:int 宽 = 0;
+    def:int 改 = 1;
+    loop:while (改 == 1) {
+        改 = 0;
+        if (len(s) >= 10 && 前是(s, "qword ptr ")) {
+            宽 = 8;
+            s = 剪(substr(s, 10, len(s) - 10));
+            改 = 1;
+        } else if (len(s) >= 10 && 前是(s, "dword ptr ")) {
+            宽 = 4;
+            s = 剪(substr(s, 10, len(s) - 10));
+            改 = 1;
+        } else if (len(s) >= 9 && 前是(s, "word ptr ")) {
+            宽 = 2;
+            s = 剪(substr(s, 9, len(s) - 9));
+            改 = 1;
+        } else if (len(s) >= 9 && 前是(s, "byte ptr ")) {
+            宽 = 1;
+            s = 剪(substr(s, 9, len(s) - 9));
+            改 = 1;
+        }
+    }
+    if (len(s) == 0) {
+        错误设置("empty operand");
+        return;
+    }
+    if (char_at(s, 0) == 91) {
+        操作数们[位].类 = 2;
+        操作数们[位].内存宽 = 宽;
+        解析内存(s, 位);
+        return;
+    }
+    if (取寄存器(s)) {
+        操作数们[位].类 = 1;
+        操作数们[位].号 = 记寄号;
+        操作数们[位].宽 = 记寄宽;
+        return;
+    }
+    if (是整数(s)) {
+        操作数们[位].类 = 0;
+        操作数们[位].值 = 记整数;
+        return;
+    }
+    操作数们[位].类 = 0;
+    操作数们[位].符号 = s;
+}
+
+def:void 指令清() {
+    指令长 = 0;
+    指重 = 0;
+    指RexR = 0;
+    指RexB = 0;
+    指RexX = 0;
+    指W = 0;
+    指强 = 0;
+}
+
+def:void 追(int 值) {
+    指令[指令长] = 值 & 255;
+    指令长 += 1;
+}
+
+def:void 追32(int 值) {
+    追(值);
+    追(值 >> 8);
+    追(值 >> 16);
+    追(值 >> 24);
+}
+
+def:void 追64(int 值) {
+    追32(值 & 4294967295);
+    追32((值 >> 32) & 4294967295);
+}
+
+def:void 追小(int 值, int 大小) {
+    if (大小 == 1) {
+        追(值);
+    } else if (大小 == 2) {
+        追(值);
+        追(值 >> 8);
+    } else if (大小 == 4) {
+        追32(值);
+    } else {
+        追64(值);
+    }
+}
+
+def:void 加指令重定位(int 大小, int 相对, string 符号) {
+    if (指重 >= 4) {
+        错误设置("too many relocations in one instruction");
+        return;
+    }
+    指位[指重] = 指令长;
+    指大[指重] = 大小;
+    指相[指重] = 相对;
+    指符[指重] = 符号;
+    指重 += 1;
+    def:int i = 0;
+    loop:while (i < 大小) {
+        追(0);
+        i += 1;
+    }
+}
+
+def:void 完成指令() {
+    def:int 段号 = 当前段;
+    def:int rex = 64;
+    if (指W == 1) {
+        rex += 8;
+    }
+    if (指RexR == 1) {
+        rex += 4;
+    }
+    if (指RexX == 1) {
+        rex += 2;
+    }
+    if (指RexB == 1) {
+        rex += 1;
+    }
+    if (rex != 64 || 指强 == 1) {
+        段追加(段号, rex);
+    }
+    def:int 基 = 段们[段号].长;
+    def:int i = 0;
+    loop:while (i < 指令长) {
+        段追加(段号, 指令[i]);
+        i += 1;
+    }
+    i = 0;
+    loop:while (i < 指重) {
+        记重符 = 指符[i];
+        记录重定位(段号, 基 + 指位[i], 指大[i], 指相[i]);
+        i += 1;
+    }
+}
+
+def:int O类(int i) { return 操作数们[i].类; }
+def:int O号(int i) { return 操作数们[i].号; }
+def:int O宽(int i) { return 操作数们[i].宽; }
+def:int O值(int i) { return 操作数们[i].值; }
+def:string O符(int i) { return 操作数们[i].符号; }
+def:int O是Rip(int i) { return 操作数们[i].是Rip; }
+def:int O基(int i) { return 操作数们[i].基; }
+def:int O索引(int i) { return 操作数们[i].索引; }
+def:int O内存宽(int i) { return 操作数们[i].内存宽; }
+def:int O有位移(int i) { return 操作数们[i].有位移; }
+def:int O位移(int i) { return 操作数们[i].位移; }
+
+def:void 构RM(int 字段, int 位) {
+    if (O类(位) == 1) {
+        追(192 + ((字段 % 8) * 8) + (O号(位) % 8));
+        if ((O号(位) / 8) % 2 == 1) {
+            指RexB = 1;
+        }
+        if ((字段 / 8) % 2 == 1) {
+            指RexR = 1;
+        }
+        return;
+    }
+    if (O类(位) != 2) {
+        错误设置("expected a register or memory operand");
+        return;
+    }
+    if (O是Rip(位) == 1) {
+        追(5 + ((字段 % 8) * 8));
+        加指令重定位(4, 1, O符(位));
+        if ((字段 / 8) % 2 == 1) {
+            指RexR = 1;
+        }
+        if (O有位移(位) == 1 && O位移(位) != 0) {
+            错误设置("rip-relative operand with an extra displacement is not supported");
+        }
+        return;
+    }
+    def:int 基 = O基(位);
+    def:int 位移 = 0;
+    if (O有位移(位) == 1) {
+        位移 = O位移(位);
+    }
+    def:int mod = 0;
+    if (O有位移(位) == 0 || 位移 == 0) {
+        if ((基 % 8) == 5) {
+            mod = 1;
+        } else {
+            mod = 0;
+        }
+    } else if (位移 >= 0 - 128 && 位移 <= 127) {
+        mod = 1;
+    } else {
+        mod = 2;
+    }
+    if (O索引(位) >= 0) {
+        追((mod * 64) + ((字段 % 8) * 8) + 4);
+        追(((O索引(位) % 8) * 8) + (基 % 8));
+        if ((O索引(位) / 8) % 2 == 1) {
+            指RexX = 1;
+        }
+    } else if ((基 % 8) == 4) {
+        追((mod * 64) + ((字段 % 8) * 8) + 4);
+        追(36);
+    } else {
+        追((mod * 64) + ((字段 % 8) * 8) + (基 % 8));
+    }
+    if (mod == 1) {
+        追(位移);
+    } else if (mod == 2) {
+        追32(位移);
+    }
+    if ((基 / 8) % 2 == 1) {
+        指RexB = 1;
+    }
+    if ((字段 / 8) % 2 == 1) {
+        指RexR = 1;
+    }
+}
+
+def:void 编MOV(int 数) {
+    if (数 != 2) {
+        错误设置("mov needs two operands");
+        return;
+    }
+    if (O类(0) == 1 && O类(1) == 0 && len(O符(1)) == 0) {
+        if (O宽(0) == 8) {
+            指W = 1;
+            追(199);
+            构RM(0, 0);
+            if (len(错误) > 0) { return; }
+            追小(O值(1), 4);
+        } else if (O宽(0) == 4) {
+            追(184 + (O号(0) % 8));
+            if ((O号(0) / 8) % 2 == 1) { 指RexB = 1; }
+            追小(O值(1), 4);
+        } else if (O宽(0) == 2) {
+            追(102);
+            追(184 + (O号(0) % 8));
+            if ((O号(0) / 8) % 2 == 1) { 指RexB = 1; }
+            追小(O值(1), 2);
+        } else {
+            追(176 + (O号(0) % 8));
+            if ((O号(0) / 8) % 2 == 1) { 指RexB = 1; }
+            if (O号(0) >= 4) { 指强 = 1; }
+            追小(O值(1), 1);
+        }
+        return;
+    }
+    if ((O类(0) == 1 || O类(0) == 2) && O类(1) == 1) {
+        if (O宽(1) == 8) { 指W = 1; }
+        追(137);
+        构RM(O号(1), 0);
+        if (len(错误) > 0) { return; }
+        if (O宽(1) == 1 && O号(1) >= 4) { 指强 = 1; }
+        if (O类(0) == 1 && O宽(0) == 1 && O号(0) >= 4) { 指强 = 1; }
+        return;
+    }
+    if (O类(0) == 1 && (O类(1) == 2 || O类(1) == 1)) {
+        if (O宽(0) == 8) { 指W = 1; }
+        追(139);
+        构RM(O号(0), 1);
+        if (len(错误) > 0) { return; }
+        if (O宽(0) == 1 && O号(0) >= 4) { 指强 = 1; }
+        if (O类(1) == 1 && O宽(1) == 1 && O号(1) >= 4) { 指强 = 1; }
+        return;
+    }
+    if (O类(0) == 2 && O类(1) == 0 && len(O符(1)) == 0) {
+        def:int 大小 = 8;
+        if (O内存宽(0) > 0) { 大小 = O内存宽(0); }
+        if (大小 == 8) { 指W = 1; }
+        if (大小 == 1) { 追(198); } else { 追(199); }
+        构RM(0, 0);
+        if (len(错误) > 0) { return; }
+        if (大小 == 1) { 追小(O值(1), 1); } else { 追小(O值(1), 4); }
+        return;
+    }
+    错误设置("unsupported operand combination for mov");
+}
+
+def:void 编MOVZX(int 数) {
+    if (数 != 2 || O类(0) != 1) {
+        错误设置("movzx needs a register destination and a byte source");
+        return;
+    }
+    追(15);
+    追(182);
+    构RM(O号(0), 1);
+    if (len(错误) > 0) { return; }
+    if (O类(1) == 1 && O号(1) >= 4) { 指强 = 1; }
+}
+
+def:void 编MOVSXD(int 数) {
+    if (数 != 2 || O类(0) != 1) {
+        错误设置("movsxd needs a 64-bit register destination");
+        return;
+    }
+    指W = 1;
+    追(99);
+    构RM(O号(0), 1);
+}
+
+def:void 编LEA(int 数) {
+    if (数 != 2 || O类(0) != 1 || O类(1) != 2) {
+        错误设置("lea needs a register destination and a memory source");
+        return;
+    }
+    if (O宽(0) == 8) { 指W = 1; }
+    追(141);
+    构RM(O号(0), 1);
+}
+
+def:void 编ALU(int rr, int rm, int ext) {
+    def:string mn = 记助记;
+    def:int 数 = 记操作数;
+    if (数 != 2) {
+        错误设置(concat(mn, " needs two operands"));
+        return;
+    }
+    if (O类(0) == 1 && (O类(1) == 1 || O类(1) == 2)) {
+        if (O宽(0) == 8) { 指W = 1; }
+        追(rm);
+        构RM(O号(0), 1);
+        if (len(错误) > 0) { return; }
+        return;
+    }
+    if (O类(0) == 2 && O类(1) == 1) {
+        if (O宽(1) == 8) { 指W = 1; }
+        追(rr);
+        构RM(O号(1), 0);
+        if (len(错误) > 0) { return; }
+        return;
+    }
+    if (O类(0) == 1 && O类(1) == 0 && len(O符(1)) == 0) {
+        if (O宽(0) == 8) { 指W = 1; }
+        追(129);
+        构RM(ext, 0);
+        if (len(错误) > 0) { return; }
+        追小(O值(1), 4);
+        return;
+    }
+    if (O类(0) == 2 && O类(1) == 0 && len(O符(1)) == 0) {
+        def:int 大小 = 8;
+        if (O内存宽(0) > 0) { 大小 = O内存宽(0); }
+        if (大小 == 8) { 指W = 1; }
+        追(129);
+        构RM(ext, 0);
+        if (len(错误) > 0) { return; }
+        追小(O值(1), 4);
+        return;
+    }
+    错误设置(concat("unsupported operand combination for ", mn));
+}
+
+def:void 编TEST(int 数) {
+    if (数 != 2) {
+        错误设置("test needs two operands");
+        return;
+    }
+    if (O类(1) == 1) {
+        if (O宽(1) == 8) { 指W = 1; }
+        追(133);
+        构RM(O号(1), 0);
+        if (len(错误) > 0) { return; }
+        return;
+    }
+    if (O类(1) == 0 && O类(0) == 1) {
+        if (O宽(0) == 8) { 指W = 1; }
+        追(247);
+        构RM(0, 0);
+        if (len(错误) > 0) { return; }
+        追小(O值(1), 4);
+        return;
+    }
+    错误设置("unsupported operand combination for test");
+}
+
+def:void 编IMUL(int 数) {
+    if (数 != 2) {
+        错误设置("imul needs two operands");
+        return;
+    }
+    if (O类(0) != 1) {
+        错误设置("imul destination must be a register");
+        return;
+    }
+    if (O宽(0) == 8) { 指W = 1; }
+    if (O类(1) == 0) {
+        追(105);
+        构RM(O号(0), 0);
+        if (len(错误) > 0) { return; }
+        追小(O值(1), 4);
+        return;
+    }
+    追(15);
+    追(175);
+    构RM(O号(0), 1);
+}
+
+def:void 编组三(int ext, string mn, int 数) {
+    if (数 != 1) {
+        错误设置(concat(mn, " needs one operand"));
+        return;
+    }
+    def:int 大小 = 8;
+    if (O类(0) == 1) {
+        大小 = O宽(0);
+    } else if (O内存宽(0) > 0) {
+        大小 = O内存宽(0);
+    }
+    if (大小 == 8) { 指W = 1; }
+    追(247);
+    构RM(ext, 0);
+}
+
+def:void 编组五(int ext, string mn, int 数) {
+    if (数 != 1) {
+        错误设置(concat(mn, " needs one operand"));
+        return;
+    }
+    def:int 大小 = 8;
+    if (O类(0) == 1) {
+        大小 = O宽(0);
+    } else if (O内存宽(0) > 0) {
+        大小 = O内存宽(0);
+    }
+    if (大小 == 8) { 指W = 1; }
+    追(255);
+    构RM(ext, 0);
+}
+
+def:void 编SHIFT(int ext, string mn, int 数) {
+    if (数 != 2) {
+        错误设置(concat(mn, " needs two operands"));
+        return;
+    }
+    def:int 大小 = 8;
+    if (O类(0) == 1) {
+        大小 = O宽(0);
+    } else if (O内存宽(0) > 0) {
+        大小 = O内存宽(0);
+    }
+    if (大小 == 8) { 指W = 1; }
+    if (O类(1) == 0) {
+        追(193);
+        构RM(ext, 0);
+        if (len(错误) > 0) { return; }
+        追小(O值(1), 1);
+        return;
+    }
+    if (O类(1) == 1 && O号(1) == 1) {
+        追(211);
+        构RM(ext, 0);
+        return;
+    }
+    错误设置("shift count must be an immediate or cl");
+}
+
+def:void 编CALLJMP(int 是调用, string mn, int 数) {
+    if (数 != 1) {
+        错误设置(concat(mn, " needs one target"));
+        return;
+    }
+    if (O类(0) == 1) {
+        def:int ext = 4;
+        if (是调用 == 1) { ext = 2; }
+        追(255);
+        构RM(ext, 0);
+        return;
+    }
+    if (len(O符(0)) == 0) {
+        错误设置("call/jmp target must be a symbol or a register");
+        return;
+    }
+    if (是调用 == 1) { 追(232); } else { 追(233); }
+    加指令重定位(4, 1, O符(0));
+}
+
+def:void 编JCC(int 码, int 数) {
+    if (数 != 1 || len(O符(0)) == 0) {
+        错误设置("conditional jump needs a label");
+        return;
+    }
+    追(15);
+    追(码);
+    加指令重定位(4, 1, O符(0));
+}
+
+def:void 编SETCC(int 码, int 数) {
+    if (数 != 1) {
+        错误设置("setcc needs one operand");
+        return;
+    }
+    追(15);
+    追(码);
+    构RM(0, 0);
+    if (len(错误) > 0) { return; }
+    if (O类(0) == 1 && O号(0) >= 4) { 指强 = 1; }
+}
+
+def:void 编PUSH(string mn, int 数) {
+    if (数 != 1) {
+        错误设置("push needs one operand");
+        return;
+    }
+    if (O类(0) == 1) {
+        追(80 + (O号(0) % 8));
+        if ((O号(0) / 8) % 2 == 1) { 指RexB = 1; }
+        return;
+    }
+    if (O类(0) == 2) {
+        追(255);
+        构RM(6, 0);
+        return;
+    }
+    错误设置("push of an immediate is not supported");
+}
+
+def:void 编POP(string mn, int 数) {
+    if (数 != 1 || O类(0) != 1) {
+        错误设置("pop needs one register");
+        return;
+    }
+    追(88 + (O号(0) % 8));
+    if ((O号(0) / 8) % 2 == 1) { 指RexB = 1; }
+}
+
+def:int 取Jcc(string mn) {
+    if (strcmp(mn, "je") == 0 || strcmp(mn, "jz") == 0) { return 132; }
+    if (strcmp(mn, "jne") == 0 || strcmp(mn, "jnz") == 0) { return 133; }
+    if (strcmp(mn, "jl") == 0) { return 140; }
+    if (strcmp(mn, "jle") == 0) { return 142; }
+    if (strcmp(mn, "jg") == 0) { return 143; }
+    if (strcmp(mn, "jge") == 0) { return 141; }
+    if (strcmp(mn, "js") == 0) { return 136; }
+    if (strcmp(mn, "jns") == 0) { return 137; }
+    if (strcmp(mn, "jb") == 0) { return 130; }
+    if (strcmp(mn, "jbe") == 0) { return 134; }
+    if (strcmp(mn, "ja") == 0) { return 135; }
+    if (strcmp(mn, "jae") == 0) { return 131; }
+    return 0 - 1;
+}
+
+def:int 取Setcc(string mn) {
+    if (strcmp(mn, "sete") == 0 || strcmp(mn, "setz") == 0) { return 148; }
+    if (strcmp(mn, "setne") == 0 || strcmp(mn, "setnz") == 0) { return 149; }
+    if (strcmp(mn, "setl") == 0) { return 156; }
+    if (strcmp(mn, "setle") == 0) { return 158; }
+    if (strcmp(mn, "setg") == 0) { return 159; }
+    if (strcmp(mn, "setge") == 0) { return 157; }
+    if (strcmp(mn, "setb") == 0) { return 146; }
+    if (strcmp(mn, "setbe") == 0) { return 150; }
+    if (strcmp(mn, "seta") == 0) { return 151; }
+    if (strcmp(mn, "setae") == 0) { return 147; }
+    return 0 - 1;
+}
+
+def:int 编指令(string mn, int 数) {
+    记助记 = mn;
+    记操作数 = 数;
+    if (strcmp(mn, "mov") == 0) { 编MOV(数); return 0; }
+    if (strcmp(mn, "movzx") == 0) { 编MOVZX(数); return 0; }
+    if (strcmp(mn, "movsxd") == 0) { 编MOVSXD(数); return 0; }
+    if (strcmp(mn, "lea") == 0) { 编LEA(数); return 0; }
+    if (strcmp(mn, "add") == 0) { 编ALU(1, 3, 0); return 0; }
+    if (strcmp(mn, "or") == 0) { 编ALU(9, 11, 1); return 0; }
+    if (strcmp(mn, "and") == 0) { 编ALU(33, 35, 4); return 0; }
+    if (strcmp(mn, "sub") == 0) { 编ALU(41, 43, 5); return 0; }
+    if (strcmp(mn, "xor") == 0) { 编ALU(49, 51, 6); return 0; }
+    if (strcmp(mn, "cmp") == 0) { 编ALU(57, 59, 7); return 0; }
+    if (strcmp(mn, "test") == 0) { 编TEST(数); return 0; }
+    if (strcmp(mn, "imul") == 0) { 编IMUL(数); return 0; }
+    if (strcmp(mn, "idiv") == 0) { 编组三(7, mn, 数); return 0; }
+    if (strcmp(mn, "neg") == 0) { 编组三(3, mn, 数); return 0; }
+    if (strcmp(mn, "not") == 0) { 编组三(2, mn, 数); return 0; }
+    if (strcmp(mn, "shl") == 0) { 编SHIFT(4, mn, 数); return 0; }
+    if (strcmp(mn, "shr") == 0) { 编SHIFT(5, mn, 数); return 0; }
+    if (strcmp(mn, "sar") == 0) { 编SHIFT(7, mn, 数); return 0; }
+    if (strcmp(mn, "inc") == 0) { 编组五(0, mn, 数); return 0; }
+    if (strcmp(mn, "dec") == 0) { 编组五(1, mn, 数); return 0; }
+    if (strcmp(mn, "push") == 0) { 编PUSH(mn, 数); return 0; }
+    if (strcmp(mn, "pop") == 0) { 编POP(mn, 数); return 0; }
+    if (strcmp(mn, "call") == 0) { 编CALLJMP(1, mn, 数); return 0; }
+    if (strcmp(mn, "jmp") == 0) { 编CALLJMP(0, mn, 数); return 0; }
+    if (strcmp(mn, "ret") == 0) { 追(195); return 0; }
+    if (strcmp(mn, "leave") == 0) { 追(201); return 0; }
+    if (strcmp(mn, "nop") == 0) { 追(144); return 0; }
+    if (strcmp(mn, "cdq") == 0) { 追(153); return 0; }
+    def:int 跳 = 取Jcc(mn);
+    if (跳 >= 0) {
+        编JCC(跳, 数);
+        return 0;
+    }
+    def:int 置 = 取Setcc(mn);
+    if (置 >= 0) {
+        编SETCC(置, 数);
+        return 0;
+    }
+    错误设置(concat("unsupported instruction \"", concat(mn, "\"")));
+    return 1;
+}
+
+def:int 注位置(string 行) {
+    def:int 引 = 0;
+    def:int i = 0;
+    def:int n = len(行);
+    loop:while (i < n) {
+        def:int c = char_at(行, i);
+        if (引 == 1) {
+            if (c == 92) {
+                i += 1;
+            } else if (c == 34) {
+                引 = 0;
+            }
+        } else if (c == 34) {
+            引 = 1;
+        } else if (c == 35) {
+            return i;
+        }
+        i += 1;
+    }
+    return 0 - 1;
+}
+
+def:int 解码串追加(string 文本) {
+    def:string s = 剪(文本);
+    if (len(s) < 2 || char_at(s, 0) != 34 || char_at(s, len(s) - 1) != 34) {
+        错误设置("expected a quoted string");
+        return 1;
+    }
+    def:int i = 1;
+    def:int n = len(s) - 1;
+    loop:while (i < n) {
+        def:int c = char_at(s, i);
+        if (c != 92) {
+            段追加(当前段, c);
+            i += 1;
+            continue;
+        }
+        i += 1;
+        if (i >= n) {
+            错误设置("dangling backslash in string");
+            return 1;
+        }
+        def:int e = char_at(s, i);
+        if (e == 110) {
+            段追加(当前段, 10);
+            i += 1;
+        } else if (e == 116) {
+            段追加(当前段, 9);
+            i += 1;
+        } else if (e == 114) {
+            段追加(当前段, 13);
+            i += 1;
+        } else if (e == 92) {
+            段追加(当前段, 92);
+            i += 1;
+        } else if (e == 34) {
+            段追加(当前段, 34);
+            i += 1;
+        } else if (e == 120) {
+            def:int v = 0;
+            def:int 个 = 0;
+            loop:while (个 < 2 && i + 1 < n) {
+                def:int h = char_at(s, i + 1);
+                def:int d = 0 - 1;
+                if (h >= 48 && h <= 57) {
+                    d = h - 48;
+                } else if (h >= 97 && h <= 102) {
+                    d = h - 97 + 10;
+                } else if (h >= 65 && h <= 70) {
+                    d = h - 65 + 10;
+                }
+                if (d < 0) {
+                    break;
+                }
+                v = v * 16 + d;
+                i += 1;
+                个 += 1;
+            }
+            段追加(当前段, v);
+            i += 1;
+        } else if (e >= 48 && e <= 55) {
+            def:int v = e - 48;
+            def:int 个 = 1;
+            loop:while (个 < 3 && i + 1 < n) {
+                def:int o = char_at(s, i + 1);
+                if (o < 48 || o > 55) {
+                    break;
+                }
+                v = v * 8 + (o - 48);
+                i += 1;
+                个 += 1;
+            }
+            段追加(当前段, v);
+            i += 1;
+        } else {
+            错误设置(concat("unknown escape \\", substr(s, i, 1)));
+            return 1;
+        }
+    }
+    段追加(当前段, 0);
+    return 0;
+}
+
+def:int 处理指示符(string 行, int 行号) {
+    def:int 空 = 0;
+    loop:while (空 < len(行)) {
+        def:int c = char_at(行, 空);
+        if (c == 32 || c == 9) {
+            break;
+        }
+        空 += 1;
+    }
+    def:string 名 = 行;
+    def:string 参 = "";
+    if (空 < len(行)) {
+        名 = substr(行, 0, 空);
+        参 = 剪(substr(行, 空 + 1, len(行) - 空 - 1));
+    }
+    if (strcmp(名, ".intel_syntax") == 0 || strcmp(名, ".globl") == 0 || strcmp(名, ".global") == 0 ||
+        strcmp(名, ".type") == 0 || strcmp(名, ".size") == 0 || strcmp(名, ".p2align") == 0 ||
+        strcmp(名, ".file") == 0 || strcmp(名, ".ident") == 0) {
+        return 0;
+    }
+    if (strcmp(名, ".text") == 0) {
+        当前段 = 段文本;
+        return 0;
+    }
+    if (strcmp(名, ".data") == 0) {
+        当前段 = 段数据;
+        return 0;
+    }
+    if (strcmp(名, ".section") == 0) {
+        if (strcmp(参, ".rdata") == 0 || strcmp(参, ".rodata") == 0) {
+            当前段 = 段只读;
+            return 0;
+        }
+        if (strcmp(参, ".data") == 0) {
+            当前段 = 段数据;
+            return 0;
+        }
+        if (strcmp(参, ".text") == 0) {
+            当前段 = 段文本;
+            return 0;
+        }
+        错误设置(concat(concat("line ", to_string(行号)), concat(": unsupported section \"", concat(参, "\""))));
+        return 1;
+    }
+    if (strcmp(名, ".align") == 0 || strcmp(名, ".balign") == 0) {
+        if (是整数(参) == false || 记整数 <= 0) {
+            错误设置(concat(concat("line ", to_string(行号)), ": .align needs a positive number"));
+            return 1;
+        }
+        def:int 粒 = 记整数;
+        def:int 填 = 0;
+        if (当前段 == 段文本) { 填 = 144; }
+        loop:while (段们[当前段].长 % 粒 != 0) {
+            段追加(当前段, 填);
+        }
+        return 0;
+    }
+    if (strcmp(名, ".asciz") == 0 || strcmp(名, ".string") == 0) {
+        if (解码串追加(参) != 0) {
+            错误 = concat(concat("line ", to_string(行号)), concat(": ", 错误));
+            return 1;
+        }
+        return 0;
+    }
+    if (strcmp(名, ".byte") == 0) {
+        if (是整数(参) == false || 记整数 < 0 - 128 || 记整数 > 255) {
+            错误设置(concat(concat("line ", to_string(行号)), ": expected an integer literal"));
+            return 1;
+        }
+        段追加(当前段, 记整数);
+        return 0;
+    }
+    if (strcmp(名, ".long") == 0 || strcmp(名, ".int") == 0) {
+        if (是整数(参) == false) {
+            错误设置(concat(concat("line ", to_string(行号)), ": expected an integer literal"));
+            return 1;
+        }
+        def:int v = 记整数;
+        段追加(当前段, v);
+        段追加(当前段, v >> 8);
+        段追加(当前段, v >> 16);
+        段追加(当前段, v >> 24);
+        return 0;
+    }
+    if (strcmp(名, ".quad") == 0) {
+        if (是整数(参)) {
+            def:int v = 记整数;
+            def:int i = 0;
+            loop:while (i < 8) {
+                段追加(当前段, v);
+                v = v >> 8;
+                i += 1;
+            }
+            return 0;
+        }
+        def:int 起 = 段们[当前段].长;
+        def:int i = 0;
+        loop:while (i < 8) {
+            段追加(当前段, 0);
+            i += 1;
+        }
+        记重符 = 参;
+        记录重定位(当前段, 起, 8, 0);
+        return 0;
+    }
+    if (strcmp(名, ".zero") == 0) {
+        if (是整数(参) == false || 记整数 < 0) {
+            错误设置(concat(concat("line ", to_string(行号)), ": .zero needs a non-negative number"));
+            return 1;
+        }
+        def:int i = 0;
+        loop:while (i < 记整数) {
+            段追加(当前段, 0);
+            i += 1;
+        }
+        return 0;
+    }
+    错误设置(concat(concat("line ", to_string(行号)), concat(": unsupported directive \"", concat(名, "\""))));
+    return 1;
+}
+
+def:int 切操作数(string 文本) {
+    def:int 深 = 0;
+    def:int 起 = 0;
+    def:int i = 0;
+    def:int n = len(文本);
+    def:int 数 = 0;
+    loop:while (i <= n) {
+        def:int c = 0;
+        if (i < n) {
+            c = char_at(文本, i);
+        }
+        if (i == n || (c == 44 && 深 == 0)) {
+            if (数 >= 3) {
+                错误设置("too many operands");
+                return 0 - 1;
+            }
+            解析操作数(substr(文本, 起, i - 起), 数);
+            if (len(错误) > 0) {
+                return 0 - 1;
+            }
+            数 += 1;
+            起 = i + 1;
+        } else if (c == 91) {
+            深 += 1;
+        } else if (c == 93) {
+            深 -= 1;
+        }
+        i += 1;
+    }
+    return 数;
+}
+
+def:int 处理行(string 行, int 行号) {
+    def:string 齐 = 行;
+    def:int 井 = 注位置(齐);
+    if (井 >= 0) {
+        齐 = substr(齐, 0, 井);
+    }
+    齐 = 剪(齐);
+    if (len(齐) == 0) {
+        return 0;
+    }
+    if (char_at(齐, len(齐) - 1) == 58) {
+        def:string 名 = 剪(substr(齐, 0, len(齐) - 1));
+        if (len(名) == 0) {
+            return 0;
+        }
+        if (添加符号(名) != 0) {
+            错误 = concat(concat("line ", to_string(行号)), concat(": ", 错误));
+            return 1;
+        }
+        return 0;
+    }
+    if (char_at(齐, 0) == 46) {
+        return 处理指示符(齐, 行号);
+    }
+
+    def:int 空 = 0;
+    loop:while (空 < len(齐)) {
+        def:int c = char_at(齐, 空);
+        if (c == 32 || c == 9) {
+            break;
+        }
+        空 += 1;
+    }
+    def:string 名 = 齐;
+    def:string 操 = "";
+    if (空 < len(齐)) {
+        名 = substr(齐, 0, 空);
+        操 = 剪(substr(齐, 空 + 1, len(齐) - 空 - 1));
+    }
+
+    if (strcmp(名, "rep") == 0) {
+        if (strcmp(操, "stosb") == 0) {
+            段追加(当前段, 243);
+            段追加(当前段, 170);
+            return 0;
+        }
+        if (strcmp(操, "movsb") == 0) {
+            段追加(当前段, 243);
+            段追加(当前段, 164);
+            return 0;
+        }
+        if (strcmp(操, "stosq") == 0) {
+            段追加(当前段, 243);
+            段追加(当前段, 72);
+            段追加(当前段, 171);
+            return 0;
+        }
+        if (strcmp(操, "movsq") == 0) {
+            段追加(当前段, 243);
+            段追加(当前段, 72);
+            段追加(当前段, 165);
+            return 0;
+        }
+        错误设置(concat(concat("line ", to_string(行号)), ": unsupported form of rep"));
+        return 1;
+    }
+
+    指令清();
+    def:int 数 = 0;
+    if (len(操) > 0) {
+        数 = 切操作数(操);
+        if (数 < 0) {
+            错误 = concat(concat("line ", to_string(行号)), concat(": ", 错误));
+            return 1;
+        }
+    }
+    编指令(名, 数);
+    if (len(错误) > 0) {
+        错误 = concat(concat("line ", to_string(行号)), concat(": ", 错误));
+        return 1;
+    }
+    完成指令();
+    if (len(错误) > 0) {
+        错误 = concat(concat("line ", to_string(行号)), concat(": ", 错误));
+        return 1;
+    }
+    return 0;
+}
+
+def:int 汇编全部(string 文本) {
+    def:int n = len(文本);
+    def:int 起 = 0;
+    def:int 号 = 0;
+    loop:while (起 <= n) {
+        def:int 末 = 起;
+        loop:while (末 < n) {
+            if (char_at(文本, 末) == 10) {
+                break;
+            }
+            末 += 1;
+        }
+        号 += 1;
+        if (处理行(substr(文本, 起, 末 - 起), 号) != 0) {
+            return 1;
+        }
+        if (末 >= n) {
+            break;
+        }
+        起 = 末 + 1;
+    }
+    return 0;
+}
+
+def:bool 求RVA(string 名) {
+    if (找符号(名)) {
+        记整数 = 段基[记符号段] + 记符号偏;
+        return true;
+    }
+    def:int k = 找导入(名);
+    if (k >= 0) {
+        记整数 = 段基[段文本] + 段们[段文本].长 + 6 * k;
+        return true;
+    }
+    return false;
+}
+
+def:int 收集导入() {
+    def:int i = 0;
+    loop:while (i < 重定位数) {
+        def:string 符 = 重定位们[i].符号;
+        if (找符号(符) == false) {
+            if (是允许导入(符) == false) {
+                错误设置(concat("undefined symbol \"", concat(符, "\"")));
+                return 1;
+            }
+            添加导入(符);
+        }
+        i += 1;
+    }
+    return 0;
+}
+
+def:void 排序导入() {
+    def:int i = 0;
+    loop:while (i < 导入数) {
+        def:int j = i + 1;
+        loop:while (j < 导入数) {
+            if (strcmp(导入名[i], 导入名[j]) > 0) {
+                def:string 换 = 导入名[i];
+                导入名[i] = 导入名[j];
+                导入名[j] = 换;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+}
+
+def:void 建导入表(int 导入基) {
+    def:int n = 导入数;
+    def:int ilt = 40;
+    def:int iat = ilt + 8 * (n + 1);
+    def:int 头 = iat + 8 * (n + 1);
+    def:int* 偏 = new int[n];
+    def:int 游 = 头;
+    def:int i = 0;
+    loop:while (i < n) {
+        偏[i] = 游;
+        游 += 2 + len(导入名[i]) + 1;
+        if (游 % 2 == 1) {
+            游 += 1;
+        }
+        i += 1;
+    }
+    def:int 名偏 = 游;
+    游 += 11;
+    if (游 % 2 == 1) {
+        游 += 1;
+    }
+    def:int 总 = 游;
+    段们[段导入].长 = 0;
+    段扩展(段导入, 总);
+    置32(段导入, 0, 导入基 + ilt);
+    置32(段导入, 4, 0);
+    置32(段导入, 8, 0);
+    置32(段导入, 12, 导入基 + 名偏);
+    置32(段导入, 16, 导入基 + iat);
+    i = 0;
+    loop:while (i < n) {
+        def:int 目 = 导入基 + 偏[i];
+        置64(段导入, ilt + 8 * i, 目, 0);
+        置64(段导入, iat + 8 * i, 目, 0);
+        def:int j = 0;
+        loop:while (j < len(导入名[i])) {
+            置8(段导入, 偏[i] + 2 + j, char_at(导入名[i], j));
+            j += 1;
+        }
+        i += 1;
+    }
+    def:string 库名 = "msvcrt.dll";
+    i = 0;
+    loop:while (i < 10) {
+        置8(段导入, 名偏 + i, char_at(库名, i));
+        i += 1;
+    }
+}
+
+def:int 补重定位() {
+    def:int i = 0;
+    loop:while (i < 重定位数) {
+        def:int 段号 = 重定位们[i].段;
+        def:int 偏 = 重定位们[i].偏移;
+        def:int 大小 = 重定位们[i].大小;
+        def:int 相对 = 重定位们[i].相对;
+        def:string 符 = 重定位们[i].符号;
+        if (求RVA(符) == false) {
+            错误设置(concat("undefined symbol \"", concat(符, "\"")));
+            return 1;
+        }
+        def:int 目标 = 记整数;
+        if (大小 == 4) {
+            def:int 值 = 目标;
+            if (相对 == 1) {
+                值 = 目标 - (段基[段号] + 偏 + 4);
+            }
+            if (相对 == 1) {
+                if (值 > 2147483647 || 值 < 0 - 2147483647 - 1) {
+                    错误设置(concat("relative reference to \"", concat(符, "\" is out of range")));
+                    return 1;
+                }
+            }
+            置32(段号, 偏, 值);
+        } else {
+            置64(段号, 偏, (目标 + 1073741824) & 4294967295, 1);
+        }
+        i += 1;
+    }
+    return 0;
+}
+
+def:void 追加跳板() {
+    def:int n = 导入数;
+    def:int i = 0;
+    loop:while (i < n) {
+        def:int 槽 = 段基[段导入] + 40 + 8 * (n + 1) + 8 * i;
+        def:int 跳 = 段基[段文本] + 段们[段文本].长;
+        段追加(段文本, 255);
+        段追加(段文本, 37);
+        def:int 值 = 槽 - (跳 + 6);
+        段追加(段文本, 值);
+        段追加(段文本, 值 >> 8);
+        段追加(段文本, 值 >> 16);
+        段追加(段文本, 值 >> 24);
+        i += 1;
+    }
+}
+
+def:int 写文件(string 路径) {
+    def:int 总 = 段们[段文件].长;
+    def:string 空 = substr("AAAAAAAA", 0, 8);
+    loop:while (len(空) < 总) {
+        空 = concat(空, 空);
+    }
+    if (len(空) > 总) {
+        空 = substr(空, 0, 总);
+    }
+    def:int i = 0;
+    loop:while (i < 总) {
+        set_char(空, i, 段们[段文件].数据[i]);
+        i += 1;
+    }
+    if (write_bytes(路径, 空, 总) < 0) {
+        错误设置(concat("cannot write executable: ", 路径));
+        return 1;
+    }
+    return 0;
+}
+
+def:int 生成PE(string 路径) {
+    def:int 文本长 = 段们[段文本].长;
+    def:int 节数 = 导入数;
+    def:int 文本RVA = 4096;
+    def:int 导入RVA = 对齐(文本RVA + 文本长 + 6 * 节数, 4096);
+    段基[段文本] = 文本RVA;
+    段基[段导入] = 导入RVA;
+    if (导入数 > 0) {
+        建导入表(导入RVA);
+    }
+    def:int 导入长 = 段们[段导入].长;
+    def:int 只读RVA = 对齐(导入RVA + 导入长, 4096);
+    段基[段只读] = 只读RVA;
+    def:int 数据RVA = 对齐(只读RVA + 段们[段只读].长, 4096);
+    段基[段数据] = 数据RVA;
+    段基[段文件] = 0;
+
+    if (补重定位() != 0) {
+        return 1;
+    }
+    追加跳板();
+
+    if (找符号("mainCRTStartup") == false) {
+        错误设置("internal error: startup stub label missing");
+        return 1;
+    }
+    def:int 入口 = 段基[记符号段] + 记符号偏;
+
+    def:int* 节段 = new int[4];
+    def:int 节计数 = 0;
+    节段[0] = 段文本;
+    节计数 = 1;
+    if (段们[段导入].长 > 0) {
+        节段[节计数] = 段导入;
+        节计数 += 1;
+    }
+    if (段们[段只读].长 > 0) {
+        节段[节计数] = 段只读;
+        节计数 += 1;
+    }
+    if (段们[段数据].长 > 0) {
+        节段[节计数] = 段数据;
+        节计数 += 1;
+    }
+
+    def:int 文件头 = 1024;
+    def:int 文件游 = 文件头;
+    def:int* 原始偏 = new int[节计数];
+    def:int* 原始长 = new int[节计数];
+    def:int 代码长 = 0;
+    def:int 数据长 = 0;
+    def:int i = 0;
+    loop:while (i < 节计数) {
+        def:int 段号 = 节段[i];
+        def:int raw = 对齐(段们[段号].长, 512);
+        if (raw == 0) {
+            raw = 512;
+        }
+        原始偏[i] = 文件游;
+        原始长[i] = raw;
+        文件游 += raw;
+        if (段号 == 段文本) {
+            代码长 = raw;
+        } else {
+            数据长 += raw;
+        }
+        i += 1;
+    }
+    def:int 总长 = 文件游;
+
+    def:int 末RVA = 段基[节段[节计数 - 1]];
+    def:int 末长 = 段们[节段[节计数 - 1]].长;
+    if (末长 < 1) {
+        末长 = 1;
+    }
+    def:int 映像长 = 对齐(末RVA + 末长, 4096);
+
+    def:int 可选长 = 240;
+    def:int 节表 = 128 + 24 + 可选长;
+    def:int 头长 = 节表 + 40 * 节计数;
+    if (头长 > 1024) {
+        错误设置("internal error: PE headers do not fit");
+        return 1;
+    }
+
+    段们[段文件].长 = 0;
+    段扩展(段文件, 总长);
+
+    置8(段文件, 0, 77);
+    置8(段文件, 1, 90);
+    置32(段文件, 60, 128);
+
+    置8(段文件, 128, 80);
+    置8(段文件, 129, 69);
+    置8(段文件, 130, 0);
+    置8(段文件, 131, 0);
+    置16(段文件, 132, 34404);
+    置16(段文件, 134, 节计数);
+    置32(段文件, 136, 0);
+    置32(段文件, 140, 0);
+    置32(段文件, 144, 0);
+    置16(段文件, 148, 可选长);
+    置16(段文件, 150, 35);
+
+    def:int 选 = 152;
+    置16(段文件, 选, 523);
+    置8(段文件, 选 + 2, 1);
+    置8(段文件, 选 + 3, 0);
+    置32(段文件, 选 + 4, 代码长);
+    置32(段文件, 选 + 8, 数据长);
+    置32(段文件, 选 + 12, 0);
+    置32(段文件, 选 + 16, 入口);
+    置32(段文件, 选 + 20, 文本RVA);
+    置64(段文件, 选 + 24, 1073741824, 1);
+    置32(段文件, 选 + 32, 4096);
+    置32(段文件, 选 + 36, 512);
+    置16(段文件, 选 + 40, 6);
+    置16(段文件, 选 + 42, 0);
+    置16(段文件, 选 + 44, 0);
+    置16(段文件, 选 + 46, 0);
+    置16(段文件, 选 + 48, 6);
+    置16(段文件, 选 + 50, 0);
+    置32(段文件, 选 + 52, 0);
+    置32(段文件, 选 + 56, 映像长);
+    置32(段文件, 选 + 60, 1024);
+    置32(段文件, 选 + 64, 0);
+    置16(段文件, 选 + 68, 3);
+    置16(段文件, 选 + 70, 256);
+    置64(段文件, 选 + 72, 1048576, 0);
+    置64(段文件, 选 + 80, 4096, 0);
+    置64(段文件, 选 + 88, 1048576, 0);
+    置64(段文件, 选 + 96, 4096, 0);
+    置32(段文件, 选 + 104, 0);
+    置32(段文件, 选 + 108, 16);
+    if (导入数 > 0) {
+        置32(段文件, 选 + 112 + 8, 导入RVA);
+        置32(段文件, 选 + 112 + 12, 导入长);
+    }
+
+    def:string* 节名 = new string[4];
+    节名[0] = ".text";
+    节名[1] = ".idata";
+    节名[2] = ".rdata";
+    节名[3] = ".data";
+    i = 0;
+    loop:while (i < 节计数) {
+        def:int 段号 = 节段[i];
+        def:int 目 = 节表 + 40 * i;
+        def:int j = 0;
+        loop:while (j < len(节名[段号])) {
+            置8(段文件, 目 + j, char_at(节名[段号], j));
+            j += 1;
+        }
+        置32(段文件, 目 + 8, 段们[段号].长);
+        置32(段文件, 目 + 12, 段基[段号]);
+        置32(段文件, 目 + 16, 原始长[i]);
+        置32(段文件, 目 + 20, 原始偏[i]);
+        置32(段文件, 目 + 36, 节属性(段号));
+        i += 1;
+    }
+
+    i = 0;
+    loop:while (i < 节计数) {
+        def:int 段号 = 节段[i];
+        def:int 起 = 原始偏[i];
+        def:int j = 0;
+        loop:while (j < 段们[段号].长) {
+            置8(段文件, 起 + j, 段们[段号].数据[j]);
+            j += 1;
+        }
+        i += 1;
+    }
+
+    return 写文件(路径);
+}
+
+def:int 节属性(int 段号) {
+    if (段号 == 段文本) {
+        return 1610612768;
+    }
+    if (段号 == 段只读) {
+        return 1073741888;
+    }
+    return 3221225536;
+}
+
+pub def:int 生成(string 汇编文本, string 路径) {
+    错误 = "";
+    初始化后端();
+    if (汇编全部(concat(汇编文本, 启动桩())) != 0) {
+        return 1;
+    }
+    if (收集导入() != 0) {
+        return 1;
+    }
+    排序导入();
+    return 生成PE(路径);
+}
+
+def:string 启动桩() {
+    def:string s = "\n.text\n";
+    s = concat(s, "mainCRTStartup:\n");
+    s = concat(s, "    push rbp\n");
+    s = concat(s, "    mov rbp, rsp\n");
+    s = concat(s, "    sub rsp, 64\n");
+    s = concat(s, "    lea rcx, [rbp - 8]\n");
+    s = concat(s, "    lea rdx, [rbp - 16]\n");
+    s = concat(s, "    lea r8, [rbp - 24]\n");
+    s = concat(s, "    xor r9d, r9d\n");
+    s = concat(s, "    lea rax, [rbp - 32]\n");
+    s = concat(s, "    mov dword ptr [rax], 0\n");
+    s = concat(s, "    mov qword ptr [rsp + 32], rax\n");
+    s = concat(s, "    call __getmainargs\n");
+    s = concat(s, "    mov ecx, dword ptr [rbp - 8]\n");
+    s = concat(s, "    mov rdx, qword ptr [rbp - 16]\n");
+    s = concat(s, "    call main\n");
+    s = concat(s, "    mov ecx, eax\n");
+    s = concat(s, "    call exit\n");
+    return s;
+}
+
+def:void 初始化后端() {
+    段们 = new 段[5];
+    段准备(段文本, 1048576);
+    段准备(段导入, 4096);
+    段准备(段只读, 65536);
+    段准备(段数据, 4096);
+    段准备(段文件, 4096);
+
+    当前段 = 段文本;
+    错误 = "";
+
+    符号容 = 32768;
+    符号名 = new string[符号容];
+    符号段 = new int[符号容];
+    符号偏 = new int[符号容];
+    符号链 = new int[符号容];
+    符号桶 = new int[桶数];
+    符号数 = 0;
+    def:int i = 0;
+    loop:while (i < 桶数) {
+        符号桶[i] = 0 - 1;
+        i += 1;
+    }
+
+    重定位容 = 65536;
+    重定位们 = new 重定位[重定位容];
+    重定位数 = 0;
+
+    导入容 = 64;
+    导入名 = new string[导入容];
+    导入数 = 0;
+
+    寄名 = new string[64];
+    寄号 = new int[64];
+    寄宽 = new int[64];
+    寄数 = 0;
+    建寄存器表();
+
+    指令 = new int[64];
+    指令长 = 0;
+    指位 = new int[4];
+    指大 = new int[4];
+    指相 = new int[4];
+    指符 = new string[4];
+    指重 = 0;
+
+    操作数们 = new 操作数[4];
+    重置操作数(0);
+    重置操作数(1);
+    重置操作数(2);
+
+    段基 = new int[5];
+    段基[段文本] = 0;
+    段基[段导入] = 0;
+    段基[段只读] = 0;
+    段基[段数据] = 0;
+    段基[段文件] = 0;
+}
+
+pub def:string 取错误() {
+    return 错误;
+}
+
+
+

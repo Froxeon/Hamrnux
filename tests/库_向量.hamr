@@ -1,0 +1,31 @@
+include 向量;
+
+def:int main()
+{
+    def:向量* v = 向量.新建();
+    def:int i = 0;
+    loop:while (i < 10)
+    {
+        向量.加(v, i * i);
+        i += 1;
+    }
+    print(向量.长度(v));
+    print(向量.容量(v));
+    print(向量.取(v, 3));
+    loop:for (i = 0; i < 向量.长度(v); i += 1)
+    {
+        print(向量.取(v, i));
+    }
+    向量.设(v, 0, 99);
+    print(向量.取(v, 0));
+    print(向量.取(v, 99));
+    向量.设(v, 99, 5);
+    print(向量.删末(v));
+    print(向量.长度(v));
+    向量.清空(v);
+    print(向量.长度(v));
+    print(向量.容量(v));
+    向量.释放(v);
+    print(123);
+    return 0;
+}

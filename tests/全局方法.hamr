@@ -1,0 +1,38 @@
+// 模块级结构体全局调用自己的方法 + 相邻 bool 字段的布局
+
+def:struct 计数器
+{
+    def:int 值;
+    def:bool 开关;
+    def:bool 备用;
+    def:int 尾;
+
+    def:int 加(int 量)
+    {
+        self.值 += 量;
+        return self.值;
+    }
+
+    def:bool 翻转()
+    {
+        self.开关 = !self.开关;
+        return self.开关;
+    }
+}
+
+def:计数器 全;
+
+def:int main()
+{
+    全.值 = 0;
+    全.开关 = false;
+    全.备用 = true;
+    全.尾 = 9;
+    print(全.加(3));
+    print(全.加(4));
+    print(全.翻转());
+    print(全.开关);
+    print(全.备用);
+    print(全.尾);
+    return 0;
+}

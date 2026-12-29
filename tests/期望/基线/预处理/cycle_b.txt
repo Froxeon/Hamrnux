@@ -1,0 +1,16 @@
+2:1|KwInclude|7|565467
+2:9|Ident|1|97
+2:10|Semi|1|59
+4:1|KwPub|3|111357
+4:5|KwDef|3|99333
+4:8|Colon|1|58
+4:9|Ident|3|104431
+4:13|Ident|3|224996
+4:14|LParen|1|40
+4:15|RParen|1|41
+5:1|LBrace|1|123
+6:5|KwReturn|6|560592
+6:12|IntLit|1|50
+6:13|Semi|1|59
+7:1|RBrace|1|125
+8:1|End|0|0

@@ -1,0 +1,32 @@
+include 链表;
+
+def:int main()
+{
+    def:链表* l = 链表.新建();
+    print(链表.长度(l));
+    print(链表.取(l, 0));
+    链表.加(l, 1);
+    链表.加(l, 2);
+    链表.加(l, 3);
+    链表.前插(l, 0);
+    print(链表.长度(l));
+    print(链表.取(l, 0));
+    print(链表.取(l, 3));
+    print(链表.取(l, 9));
+    print(链表.含(l, 2));
+    print(链表.含(l, 7));
+    print(链表.求和(l));
+    def:int i = 0;
+    loop:while (i < 链表.长度(l))
+    {
+        print(链表.取(l, i));
+        i += 1;
+    }
+    链表.清空(l);
+    print(链表.长度(l));
+    链表.加(l, 42);
+    print(链表.取(l, 0));
+    链表.释放(l);
+    print(321);
+    return 0;
+}

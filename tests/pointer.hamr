@@ -1,0 +1,56 @@
+// 指针与引用
+
+def:void 加一(int& 引用)
+{
+    引用 += 1;
+}
+
+def:void 清零(int* 指针)
+{
+    *指针 = 0;
+}
+
+def:int* 取地址(int& 引用)
+{
+    return &引用;
+}
+
+// string 是指针宽度的类型，走 64 位存取
+def:string* 取字符串地址(string& 引用)
+{
+    return &引用;
+}
+
+def:int main()
+{
+    def:int 值 = 42;
+    def:int* 指针 = &值;
+
+    print(*指针);      // 42
+    *指针 = 7;
+    print(值);         // 7
+    print(值 == *指针); // 1（同一个东西）
+
+    加一(值);
+    print(值);         // 8
+    加一(*指针);
+    print(值);         // 9
+
+    清零(&值);
+    print(值);         // 0
+
+    def:int 另一个 = 100;
+    def:int* 另一个指针 = &另一个;
+    print(指针 == 另一个指针);  // 0
+    print(指针 != 另一个指针);  // 1
+    print(&值 == 指针);        // 1
+    print(&*指针 == 指针);     // 1
+
+    def:int* 又一份 = 取地址(值);
+    print(又一份 == &值);       // 1
+
+    def:string 名字 = "Hamrnux";
+    def:string* 字符串指针 = 取字符串地址(名字);
+    print(*字符串指针);         // Hamrnux
+    return 0;
+}

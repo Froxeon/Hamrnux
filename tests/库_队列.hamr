@@ -1,0 +1,29 @@
+include 队列;
+
+def:int main()
+{
+    def:队列* q = 队列.新建();
+    print(队列.空(q));
+    print(队列.出(q));
+    print(队列.容量(q));
+    def:int i = 0;
+    loop:while (i < 20)
+    {
+        队列.入(q, i + 1);
+        i += 1;
+    }
+    print(队列.大小(q));
+    print(队列.容量(q));
+    print(队列.首(q));
+    print(队列.出(q));
+    print(队列.首(q));
+    loop:while (!队列.空(q))
+    {
+        print(队列.出(q));
+    }
+    print(队列.大小(q));
+    print(队列.出(q));
+    队列.释放(q);
+    print(654);
+    return 0;
+}

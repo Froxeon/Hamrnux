@@ -1,0 +1,8 @@
+# exit=0
+(program entry 生命周期堆)
+(module 生命周期堆)
+  (type struct 堆块 @4:5 (field int 号 @6:9) (method (func 堆块 (ret void) @8:9 (ctor) (block @9:5 (expr @10:9 (assign = (name self.号 @10:9) (int 0 @10:18) @10:16)) (expr @11:9 (call print ((unary - (int 1 @11:16) @11:15)) @11:9))))) (method (func 堆块 (ret void) @14:9 (dtor) (block @15:5 (expr @16:9 (call print ((binary + (name self.号 @16:15) (int 100 @16:24) @16:22)) @16:9))))))
+  (type struct 票 @20:5 (field int 号 @22:9) (method (func 票 (ret void) @24:9 (ctor) (param int n @24:11) (block @25:5 (expr @26:9 (assign = (name self.号 @26:9) (name n @26:18) @26:16)) (expr @27:9 (call print ((unary - (int 7 @27:16) @27:15)) @27:9))))) (method (func 票 (ret void) @30:9 (dtor) (block @31:5 (expr @32:9 (call print ((binary + (name self.号 @32:15) (int 200 @32:24) @32:22)) @32:9))))))
+  (func 造 (ret 票) @36:1 (param int n @36:9) (block @37:1 (var 票 b @38:5 (ctor ((name n @38:13)))) (return @39:5 (name b @39:12))))
+  (func 读 (ret int) @42:1 (param 票 b @42:11) (block @43:1 (return @44:5 (name b.号 @44:12))))
+  (func main (ret int) @47:1 (block @48:1 (var 堆块* p @49:5 (init (new 堆块 - @49:17))) (expr @50:5 (assign = (name p.号 @50:5) (int 5 @50:11) @50:9)) (expr @51:5 (call print ((name p.号 @51:11)) @51:5)) (expr @52:5 (delete (name p @52:12) @52:5)) (var int i @54:5 (init (int 0 @54:17))) (while @55:5 (binary < (name i @55:17) (int 2 @55:21) @55:19) (block @56:5 (if @57:9 (binary == (call 读 ((call 造 ((int 7 @57:17)) @57:15)) @57:13) (int 7 @57:24) @57:21) (block @58:9 (expr @59:13 (call print ((int 777 @59:19)) @59:13))) -) (expr @61:9 (assign + (name i @61:9) (int 1 @61:14) @61:11)))) (expr @64:5 (call print ((int 999 @64:11)) @64:5)) (return @65:5 (int 0 @65:12))))

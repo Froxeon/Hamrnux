@@ -1,0 +1,81 @@
+def:struct 包
+{
+    def:int* 数据;
+    def:int 大小;
+
+    def:包(int 个数)
+    {
+        self.数据 = new int[个数];
+        self.大小 = 个数;
+        loop:for (def:int i = 0; i < 个数; i = i + 1)
+        {
+            self.数据[i] = i + 1;
+        }
+        print(10);
+    }
+
+    def:包(const 包& 其他)
+    {
+        self.数据 = new int[其他.大小];
+        self.大小 = 其他.大小;
+        loop:for (def:int i = 0; i < 其他.大小; i = i + 1)
+        {
+            self.数据[i] = 其他.数据[i];
+        }
+        print(20);
+    }
+
+    def:包(包&& 其他)
+    {
+        self.数据 = 其他.数据;
+        self.大小 = 其他.大小;
+        其他.数据 = null;
+        其他.大小 = 0;
+        print(30);
+    }
+
+    def:~包()
+    {
+        if (self.数据 != null)
+        {
+            delete[] self.数据;
+        }
+        print(40);
+    }
+
+    def:int 取(int 位) const
+    {
+        return self.数据[位];
+    }
+}
+
+def:包 造()
+{
+    def:包 临时(3);
+    return move(临时);
+}
+
+def:void 收(包 一)
+{
+    print(一.取(0));
+}
+
+def:int main()
+{
+    def:包 甲(3);
+    print(甲.取(2));
+
+    def:包 乙 = move(甲);
+    print(乙.取(2));
+    print(甲.大小);
+
+    def:包 丙 = 乙;
+    print(丙.取(1));
+
+    def:包 戊 = 造();
+    print(戊.取(2));
+
+    收(丙);
+    收(move(丙));
+    return 0;
+}

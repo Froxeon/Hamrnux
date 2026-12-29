@@ -1,0 +1,4 @@
+module 自环;
+include 自环;
+def:int main() { return 0; }
+

@@ -1,0 +1,109 @@
+.intel_syntax noprefix
+.text
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    lea rax, [rip + 全局库__上限]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC1]
+    xor eax, eax
+    call printf
+    lea rax, [rip + 全局库__调用次数]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC1]
+    xor eax, eax
+    call printf
+    call 全局库__加一
+    call 全局库__加一
+    lea rax, [rip + 全局库__调用次数]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC1]
+    xor eax, eax
+    call printf
+    mov eax, dword ptr [rip + 全局库__上限]
+    mov edx, eax
+    lea rcx, [rip + .LC1]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rip + 全局库__名字]
+    mov rcx, rax
+    call puts
+    call 全局库__读私有
+    mov edx, eax
+    lea rcx, [rip + .LC1]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 8], eax
+    mov eax, dword ptr [rbp - 8]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl 全局库__加一
+全局库__加一:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    lea rax, [rip + 全局库__调用次数]
+    mov qword ptr [rbp - 8], rax
+    mov rcx, qword ptr [rbp - 8]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 16], eax
+    mov eax, 1
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 16]
+    mov ecx, dword ptr [rbp - 24]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 8]
+    mov dword ptr [rcx], eax
+    mov eax, dword ptr [rip + 全局库__调用次数]
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
+    jmp .Lret1
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.globl 全局库__读私有
+全局库__读私有:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov eax, dword ptr [rip + 全局库__私有值]
+    mov dword ptr [rbp - 8], eax
+    mov eax, dword ptr [rbp - 8]
+    jmp .Lret2
+    mov eax, 0
+.Lret2:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "\345\205\250\345\261\200\345\272\223"
+.LC1:
+    .asciz "%d\012"
+
+.data
+.align 8
+全局库__上限:
+    .long 64
+.align 8
+全局库__调用次数:
+    .long 0
+.align 8
+全局库__名字:
+    .quad .LC0
+.align 8
+全局库__私有值:
+    .long 7

@@ -1,0 +1,209 @@
+.intel_syntax noprefix
+.text
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 352
+    mov eax, 1
+    mov dword ptr [rbp - 8], eax
+    mov eax, 100
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 16]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, dword ptr [rbp - 8]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 24], eax
+    mov eax, 0
+    mov dword ptr [rbp - 32], eax
+.Lfcond1:
+    mov eax, dword ptr [rbp - 32]
+    mov dword ptr [rbp - 80], eax
+    mov eax, 5
+    mov dword ptr [rbp - 88], eax
+    mov eax, dword ptr [rbp - 80]
+    mov ecx, dword ptr [rbp - 88]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lfend3
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 96], rax
+    mov rcx, qword ptr [rbp - 96]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 104], eax
+    mov eax, dword ptr [rbp - 32]
+    mov dword ptr [rbp - 112], eax
+    mov eax, dword ptr [rbp - 104]
+    mov ecx, dword ptr [rbp - 112]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 96]
+    mov dword ptr [rcx], eax
+.Lfstep2:
+    lea rax, [rbp - 32]
+    mov qword ptr [rbp - 120], rax
+    mov rcx, qword ptr [rbp - 120]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 128], eax
+    mov eax, 1
+    mov dword ptr [rbp - 136], eax
+    mov eax, dword ptr [rbp - 128]
+    mov ecx, dword ptr [rbp - 136]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 120]
+    mov dword ptr [rcx], eax
+    jmp .Lfcond1
+.Lfend3:
+.Lfbreak4:
+    mov eax, 0
+    mov dword ptr [rbp - 40], eax
+.Lfcond5:
+    mov eax, dword ptr [rbp - 40]
+    mov dword ptr [rbp - 144], eax
+    mov eax, 3
+    mov dword ptr [rbp - 152], eax
+    mov eax, dword ptr [rbp - 144]
+    mov ecx, dword ptr [rbp - 152]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lfend7
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 160], rax
+    mov rcx, qword ptr [rbp - 160]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 168], eax
+    mov eax, dword ptr [rbp - 40]
+    mov dword ptr [rbp - 176], eax
+    mov eax, dword ptr [rbp - 168]
+    mov ecx, dword ptr [rbp - 176]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 160]
+    mov dword ptr [rcx], eax
+.Lfstep6:
+    lea rax, [rbp - 40]
+    mov qword ptr [rbp - 184], rax
+    mov rcx, qword ptr [rbp - 184]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 192], eax
+    mov eax, 1
+    mov dword ptr [rbp - 200], eax
+    mov eax, dword ptr [rbp - 192]
+    mov ecx, dword ptr [rbp - 200]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 184]
+    mov dword ptr [rcx], eax
+    jmp .Lfcond5
+.Lfend7:
+.Lfbreak8:
+    mov eax, dword ptr [rbp - 24]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 48], eax
+.Lwhile9:
+    mov eax, dword ptr [rbp - 48]
+    mov dword ptr [rbp - 208], eax
+    mov eax, 3
+    mov dword ptr [rbp - 216], eax
+    mov eax, dword ptr [rbp - 208]
+    mov ecx, dword ptr [rbp - 216]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lwend10
+    mov eax, dword ptr [rbp - 48]
+    mov dword ptr [rbp - 224], eax
+    mov eax, 10
+    mov dword ptr [rbp - 232], eax
+    mov eax, dword ptr [rbp - 224]
+    mov ecx, dword ptr [rbp - 232]
+    imul eax, ecx
+    mov dword ptr [rbp - 56], eax
+    lea rax, [rbp - 48]
+    mov qword ptr [rbp - 240], rax
+    mov rcx, qword ptr [rbp - 240]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 248], eax
+    mov eax, 1
+    mov dword ptr [rbp - 256], eax
+    mov eax, dword ptr [rbp - 248]
+    mov ecx, dword ptr [rbp - 256]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 240]
+    mov dword ptr [rcx], eax
+    mov eax, dword ptr [rbp - 56]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    jmp .Lwhile9
+.Lwend10:
+    mov eax, 7
+    mov dword ptr [rbp - 64], eax
+    mov eax, 0
+    mov dword ptr [rbp - 72], eax
+.Lfcond11:
+    mov eax, dword ptr [rbp - 72]
+    mov dword ptr [rbp - 264], eax
+    mov eax, 2
+    mov dword ptr [rbp - 272], eax
+    mov eax, dword ptr [rbp - 264]
+    mov ecx, dword ptr [rbp - 272]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lfend13
+    mov eax, dword ptr [rbp - 64]
+    mov dword ptr [rbp - 280], eax
+    mov eax, dword ptr [rbp - 72]
+    mov dword ptr [rbp - 288], eax
+    mov eax, dword ptr [rbp - 280]
+    mov ecx, dword ptr [rbp - 288]
+    add eax, ecx
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+.Lfstep12:
+    lea rax, [rbp - 72]
+    mov qword ptr [rbp - 296], rax
+    mov rcx, qword ptr [rbp - 296]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 304], eax
+    mov eax, 1
+    mov dword ptr [rbp - 312], eax
+    mov eax, dword ptr [rbp - 304]
+    mov ecx, dword ptr [rbp - 312]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 296]
+    mov dword ptr [rcx], eax
+    jmp .Lfcond11
+.Lfend13:
+.Lfbreak14:
+    mov eax, 0
+    mov dword ptr [rbp - 320], eax
+    mov eax, dword ptr [rbp - 320]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"

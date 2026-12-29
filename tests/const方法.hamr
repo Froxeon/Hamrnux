@@ -1,0 +1,36 @@
+// const 成员函数（self 只读）+ const T* / const T& 的只读穿透
+def:struct 盒
+{
+    def:int 值;
+
+    def:int 取() const
+    {
+        return self.值;
+    }
+
+    def:void 改(int 新)
+    {
+        self.值 = 新;
+    }
+}
+
+def:void 看(const 盒* p)
+{
+    print(p.取());
+}
+
+def:void 读(const int* q)
+{
+    print(q[0]);
+}
+
+def:int main()
+{
+    def:盒 甲;
+    甲.改(5);
+    看(&甲);
+
+    def:int 数 = 6;
+    读(&数);
+    return 0;
+}

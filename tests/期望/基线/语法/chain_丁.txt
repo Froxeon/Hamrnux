@@ -1,0 +1,4 @@
+# exit=0
+(program entry 丁)
+(module 丁)
+  (func 底 (ret int) @2:5 (pub) (block @2:17 (return @2:19 (int 4 @2:26))))

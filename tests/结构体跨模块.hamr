@@ -1,0 +1,13 @@
+// 跨模块使用 pub 结构体和枚举
+include demo.坐标;
+
+def:int main()
+{
+    def:坐标 点;
+    点.x = 11;
+    点.y = 22;
+    print(点.x + 点.y);   // 33
+    print(横);            // 0
+    print(纵);            // 1
+    return 0;
+}

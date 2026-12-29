@@ -1,0 +1,659 @@
+module 预处理;
+
+// M4 自举件之二：把 hnxc 的宏预处理器（src/preprocessor/Preprocessor.cpp）用 Hamrnux 重写。
+// 语义与 C++ 版一致：C 式 token 替换、宏体到逻辑行末、从定义点起有效、不递归（隐藏集合）、只在当前文件内有效。
+// 无参宏：def:macro 名字 宏体；带参宏：def:macro 名字(a, b) 宏体，调用点按实参替换参数名。
+// 输出：每个展开后的 token 一行 行:列|种类|字节数|校验和，宏体展开出来的再补一段 |展开:定义行:定义列
+
+include 词法库;
+
+def:struct 藏链 {
+    def:int 宏号;
+    def:藏链* 上;
+}
+
+def:struct 记号项 {
+    def:记号 值;
+    def:藏链* 藏;
+    def:bool 已展开;
+    def:int 定行;
+    def:int 定列;
+    def:记号项* 下一个;
+}
+
+def:struct 宏项 {
+    def:int 名起址;
+    def:int 名长;
+    def:bool 带参;
+    def:int 参数数;
+    def:记号项* 体头;
+}
+
+def:struct 实参链 {
+    def:记号项* 头;
+    def:记号项* 尾;
+    def:实参链* 下;
+}
+
+def:struct 现场 {
+    def:string 源码;
+    def:记号项* 队头;
+    def:记号项* 输出头;
+    def:记号项* 输出尾;
+    def:记号项* 项池;
+    def:int 项用;
+    def:int 项上限;
+    def:藏链* 藏池;
+    def:int 藏用;
+    def:int 藏上限;
+    def:宏项* 宏表;
+    def:int 宏数;
+    def:int 宏上限;
+    def:int* 参起;
+    def:int* 参长;
+    def:int 错误数;
+}
+
+def:现场 场;
+
+def:void 抄记号(记号* 目标, 记号* 源) {
+    目标->种类 = 源->种类;
+    目标->源码 = 源->源码;
+    目标->起址 = 源->起址;
+    目标->长度 = 源->长度;
+    目标->行 = 源->行;
+    目标->列 = 源->列;
+    目标->逻辑行 = 源->逻辑行;
+    目标->和 = 源->和;
+}
+
+def:记号项* 取项() {
+    if (场.项用 >= 场.项上限) {
+        return null;
+    }
+    def:记号项* p = &场.项池[场.项用];
+    场.项用 += 1;
+    p->下一个 = null;
+    p->藏 = null;
+    p->已展开 = false;
+    p->定行 = 0;
+    p->定列 = 0;
+    return p;
+}
+
+def:藏链* 取藏() {
+    if (场.藏用 >= 场.藏上限) {
+        return null;
+    }
+    def:藏链* p = &场.藏池[场.藏用];
+    场.藏用 += 1;
+    p->宏号 = -1;
+    p->上 = null;
+    return p;
+}
+
+def:void 报错(记号* t, string 消息) {
+    场.错误数 += 1;
+    print(concat(to_string(t->行),
+                 concat(":",
+                        concat(to_string(t->列), concat(": error: ", 消息)))));
+}
+
+def:void 收(记号项* n) {
+    n->下一个 = null;
+    if (场.输出头 == null) {
+        场.输出头 = n;
+        场.输出尾 = n;
+    } else {
+        场.输出尾->下一个 = n;
+        场.输出尾 = n;
+    }
+}
+
+def:bool 同文本(int 起甲, int 起乙, int 长) {
+    def:int i = 0;
+    loop:while (i < 长) {
+        if (char_at(场.源码, 起甲 + i) != char_at(场.源码, 起乙 + i)) {
+            return false;
+        }
+        i += 1;
+    }
+    return true;
+}
+
+def:int 找宏(int 起, int 长) {
+    def:int i = 0;
+    loop:while (i < 场.宏数) {
+        if (场.宏表[i].名长 == 长 && 同文本(场.宏表[i].名起址, 起, 长)) {
+            return i;
+        }
+        i += 1;
+    }
+    return -1;
+}
+
+def:int 参数位(int 号, 记号项* 游) {
+    if (strcmp(游->值.种类, "Ident") != 0) {
+        return -1;
+    }
+    def:int 基 = 号 * 8;
+    def:int i = 0;
+    loop:while (i < 场.宏表[号].参数数) {
+        if (场.参长[基 + i] == 游->值.长度 && 同文本(场.参起[基 + i], 游->值.起址, 游->值.长度)) {
+            return i;
+        }
+        i += 1;
+    }
+    return -1;
+}
+
+def:记号项* 第实参(实参链* 头, int 位) {
+    def:实参链* 链 = 头;
+    def:int i = 0;
+    loop:while (链 != null && i < 位) {
+        链 = 链->下;
+        i += 1;
+    }
+    if (链 == null) {
+        return null;
+    }
+    return 链->头;
+}
+
+def:int 数实参(实参链* 头) {
+    def:int n = 0;
+    def:实参链* 链 = 头;
+    loop:while (链 != null) {
+        n += 1;
+        链 = 链->下;
+    }
+    return n;
+}
+
+def:bool 被藏(藏链* c, int 号) {
+    def:藏链* p = c;
+    loop:while (p != null) {
+        if (p->宏号 == 号) {
+            return true;
+        }
+        p = p->上;
+    }
+    return false;
+}
+
+def:bool 同体(记号项* 甲, 记号项* 乙) {
+    def:记号项* a = 甲;
+    def:记号项* b = 乙;
+    loop:while (a != null && b != null) {
+        if (strcmp(a->值.种类, b->值.种类) != 0) {
+            return false;
+        }
+        if (a->值.长度 != b->值.长度) {
+            return false;
+        }
+        if (!同文本(a->值.起址, b->值.起址, a->值.长度)) {
+            return false;
+        }
+        a = a->下一个;
+        b = b->下一个;
+    }
+    return a == null && b == null;
+}
+
+def:void 跳过本行(int 逻辑行) {
+    loop:while (场.队头 != null && strcmp(场.队头->值.种类, "End") != 0 && 场.队头->值.逻辑行 == 逻辑行) {
+        场.队头 = 场.队头->下一个;
+    }
+}
+
+def:bool 收参数表(int 号, 记号项* 名项) {
+    // 进来时队头停在 '('；参数表 = Ident {, Ident} ')'，可以为空
+    def:int 基 = 号 * 8;
+    场.队头 = 场.队头->下一个;
+    if (场.队头 != null && strcmp(场.队头->值.种类, "RParen") == 0) {
+        场.队头 = 场.队头->下一个;
+        return true;
+    }
+    loop:while (true) {
+        if (场.队头 == null || strcmp(场.队头->值.种类, "Ident") != 0) {
+            报错(&名项->值, "a macro parameter must be an identifier, e.g. def:macro MAX(a, b) ((a) > (b) ? (a) : (b))");
+            跳过本行(名项->值.逻辑行);
+            return false;
+        }
+        def:int 起 = 场.队头->值.起址;
+        def:int 长 = 场.队头->值.长度;
+        def:int i = 0;
+        loop:while (i < 场.宏表[号].参数数) {
+            if (场.参长[基 + i] == 长 && 同文本(场.参起[基 + i], 起, 长)) {
+                报错(&场.队头->值, concat("duplicate macro parameter \"", concat(substr(场.源码, 起, 长), "\"")));
+                跳过本行(名项->值.逻辑行);
+                return false;
+            }
+            i += 1;
+        }
+        if (场.宏表[号].参数数 >= 8) {
+            报错(&名项->值, "a macro can take at most 8 parameters");
+            跳过本行(名项->值.逻辑行);
+            return false;
+        }
+        场.参起[基 + 场.宏表[号].参数数] = 起;
+        场.参长[基 + 场.宏表[号].参数数] = 长;
+        场.宏表[号].参数数 += 1;
+        场.队头 = 场.队头->下一个;
+        if (场.队头 == null) {
+            报错(&名项->值, "a macro parameter list must end with \")\"");
+            return false;
+        }
+        if (strcmp(场.队头->值.种类, "Comma") == 0) {
+            场.队头 = 场.队头->下一个;
+            continue;
+        }
+        if (strcmp(场.队头->值.种类, "RParen") == 0) {
+            场.队头 = 场.队头->下一个;
+            return true;
+        }
+        报错(&场.队头->值, "a macro parameter list must end with \")\"");
+        跳过本行(名项->值.逻辑行);
+        return false;
+    }
+    return false;
+}
+
+def:void 处理宏定义() {
+    def:记号项* 定义处 = 场.队头;
+    场.队头 = 场.队头->下一个;  // def
+    场.队头 = 场.队头->下一个;  // :
+    场.队头 = 场.队头->下一个;  // macro
+
+    if (场.队头 == null || strcmp(场.队头->值.种类, "Ident") != 0) {
+        报错(&定义处->值, "a macro name must be an identifier, e.g. def:macro PI 3.14159");
+        跳过本行(定义处->值.逻辑行);
+        return;
+    }
+
+    def:记号项* 名项 = 场.队头;
+    场.队头 = 场.队头->下一个;
+
+    def:int 旧 = 找宏(名项->值.起址, 名项->值.长度);
+    def:bool 带参 = false;
+    if (场.队头 != null && strcmp(场.队头->值.种类, "LParen") == 0 &&
+        场.队头->值.逻辑行 == 名项->值.逻辑行) {
+        带参 = true;
+    }
+
+    def:记号项* 体头 = null;
+    def:记号项* 体尾 = null;
+
+    if (带参) {
+        if (旧 >= 0) {
+            if (!场.宏表[旧].带参) {
+                报错(&名项->值, concat(concat("macro \"", substr(场.源码, 名项->值.起址, 名项->值.长度)), "\" is redefined with different content"));
+                return;
+            }
+            场.宏表[旧].参数数 = 0;
+        } else {
+            if (场.宏数 >= 场.宏上限) {
+                报错(&名项->值, "too many macros");
+                return;
+            }
+            旧 = 场.宏数;
+            场.宏表[旧].名起址 = 名项->值.起址;
+            场.宏表[旧].名长 = 名项->值.长度;
+            场.宏表[旧].带参 = true;
+            场.宏表[旧].参数数 = 0;
+            场.宏表[旧].体头 = null;
+            场.宏数 += 1;
+        }
+        if (!收参数表(旧, 名项)) {
+            return;
+        }
+    }
+
+    // 宏体 = 同一逻辑行上、名字（或参数表）之后的全部 token
+    loop:while (场.队头 != null && strcmp(场.队头->值.种类, "End") != 0 &&
+                场.队头->值.逻辑行 == 名项->值.逻辑行) {
+        def:记号项* t = 场.队头;
+        场.队头 = t->下一个;
+        t->下一个 = null;
+        if (体头 == null) {
+            体头 = t;
+            体尾 = t;
+        } else {
+            体尾->下一个 = t;
+            体尾 = t;
+        }
+    }
+
+    if (!带参) {
+        if (旧 >= 0) {
+            if (场.宏表[旧].带参 || !同体(场.宏表[旧].体头, 体头)) {
+                报错(&名项->值, concat(concat("macro \"", substr(场.源码, 名项->值.起址, 名项->值.长度)), "\" is redefined with different content"));
+                return;
+            }
+            场.宏表[旧].名起址 = 名项->值.起址;
+            场.宏表[旧].名长 = 名项->值.长度;
+            场.宏表[旧].体头 = 体头;
+            return;
+        }
+        if (场.宏数 >= 场.宏上限) {
+            报错(&名项->值, "too many macros");
+            return;
+        }
+        场.宏表[场.宏数].名起址 = 名项->值.起址;
+        场.宏表[场.宏数].名长 = 名项->值.长度;
+        场.宏表[场.宏数].带参 = false;
+        场.宏表[场.宏数].参数数 = 0;
+        场.宏表[场.宏数].体头 = 体头;
+        场.宏数 += 1;
+        return;
+    }
+
+    if (旧 >= 0 && 场.宏表[旧].参数数 >= 0 && 场.宏表[旧].体头 != null) {
+        // 已有同名带参宏：参数表与宏体都必须一致
+        if (!同体(场.宏表[旧].体头, 体头)) {
+            报错(&名项->值, concat(concat("macro \"", substr(场.源码, 名项->值.起址, 名项->值.长度)), "\" is redefined with different content"));
+            return;
+        }
+    }
+    if (旧 >= 0) {
+        场.宏表[旧].名起址 = 名项->值.起址;
+        场.宏表[旧].名长 = 名项->值.长度;
+        场.宏表[旧].体头 = 体头;
+    }
+}
+
+def:实参链* 收实参(记号项* 名项) {
+    // 进来时队头停在 '('
+    场.队头 = 场.队头->下一个;
+    def:实参链* 头 = null;
+    def:实参链* 尾 = null;
+    def:记号项* 段头 = null;
+    def:记号项* 段尾 = null;
+    def:int 深 = 0;
+    def:bool 完 = false;
+    loop:while (场.队头 != null) {
+        def:记号项* t = 场.队头;
+        if (strcmp(t->值.种类, "End") == 0) {
+            break;
+        }
+        if (strcmp(t->值.种类, "RParen") == 0 && 深 == 0) {
+            场.队头 = t->下一个;
+            完 = true;
+            break;
+        }
+        if (strcmp(t->值.种类, "LParen") == 0) {
+            深 += 1;
+        } else if (strcmp(t->值.种类, "RParen") == 0) {
+            深 -= 1;
+        } else if (strcmp(t->值.种类, "Comma") == 0 && 深 == 0) {
+            def:实参链* 新链 = new 实参链;
+            新链->头 = 段头;
+            新链->尾 = 段尾;
+            新链->下 = null;
+            if (头 == null) {
+                头 = 新链;
+            } else {
+                尾->下 = 新链;
+            }
+            尾 = 新链;
+            段头 = null;
+            段尾 = null;
+            场.队头 = t->下一个;
+            continue;
+        }
+        def:记号项* 新 = 取项();
+        if (新 == null) {
+            报错(&名项->值, "too many tokens in a macro argument");
+            场.队头 = t->下一个;
+            continue;
+        }
+        抄记号(&新->值, &t->值);
+        新->下一个 = null;
+        新->藏 = t->藏;
+        新->已展开 = t->已展开;
+        新->定行 = t->定行;
+        新->定列 = t->定列;
+        if (段头 == null) {
+            段头 = 新;
+        } else {
+            段尾->下一个 = 新;
+        }
+        段尾 = 新;
+        场.队头 = t->下一个;
+    }
+    if (!完) {
+        报错(&名项->值, "macro argument list is not closed (missing \")\")");
+        return null;
+    }
+    def:实参链* 末链 = new 实参链;
+    末链->头 = 段头;
+    末链->尾 = 段尾;
+    末链->下 = null;
+    if (头 == null) {
+        头 = 末链;
+    } else {
+        尾->下 = 末链;
+    }
+    return 头;
+}
+
+def:bool 试展开(记号项* 名项) {
+    def:int 号 = 找宏(名项->值.起址, 名项->值.长度);
+    if (号 < 0) {
+        return false;
+    }
+    if (被藏(名项->藏, 号)) {
+        return false;
+    }
+    def:bool 带参 = 场.宏表[号].带参;
+    def:记号项* 下 = 名项->下一个;
+    if (带参) {
+        if (下 == null || strcmp(下->值.种类, "LParen") != 0) {
+            return false;
+        }
+    }
+    def:藏链* 链 = 取藏();
+    if (链 == null) {
+        return false;
+    }
+    链->宏号 = 号;
+    链->上 = 名项->藏;
+
+    def:实参链* 实头 = null;
+    场.队头 = 下;
+    if (带参) {
+        实头 = 收实参(名项);
+        if (实头 == null) {
+            return true;
+        }
+        def:int 实数 = 数实参(实头);
+        if (场.宏表[号].参数数 == 0 && 实数 == 1 && 实头->头 == null) {
+            实数 = 0;
+        }
+        if (实数 != 场.宏表[号].参数数) {
+            报错(&名项->值,
+                 concat(concat(concat("macro \"", substr(场.源码, 名项->值.起址, 名项->值.长度)),
+                               concat("\" expects ", to_string(场.宏表[号].参数数))),
+                        concat(" argument(s), but ", concat(to_string(实数), " were given"))));
+            return true;
+        }
+    }
+
+    // 先把展开结果反转一遍，再从反链表头依次压进队首，队列里的顺序就和宏体一致
+    def:记号项* 反头 = null;
+    def:记号项* 游 = 场.宏表[号].体头;
+    loop:while (游 != null) {
+        def:int 位 = -1;
+        if (场.宏表[号].带参) {
+            位 = 参数位(号, 游);
+        }
+        if (位 >= 0) {
+            def:记号项* 实 = 第实参(实头, 位);
+            loop:while (实 != null) {
+                def:记号项* 新 = 取项();
+                if (新 == null) {
+                    报错(&名项->值, "too many tokens after macro expansion");
+                    return true;
+                }
+                抄记号(&新->值, &实->值);
+                新->值.行 = 名项->值.行;
+                新->值.列 = 名项->值.列;
+                新->值.逻辑行 = 名项->值.逻辑行;
+                新->已展开 = true;
+                新->定行 = 实->值.行;
+                新->定列 = 实->值.列;
+                新->藏 = 链;
+                新->下一个 = 反头;
+                反头 = 新;
+                实 = 实->下一个;
+            }
+        } else {
+            def:记号项* 新 = 取项();
+            if (新 == null) {
+                报错(&名项->值, "too many tokens after macro expansion");
+                return true;
+            }
+            抄记号(&新->值, &游->值);
+            新->值.行 = 名项->值.行;
+            新->值.列 = 名项->值.列;
+            新->值.逻辑行 = 名项->值.逻辑行;
+            新->已展开 = true;
+            新->定行 = 游->值.行;
+            新->定列 = 游->值.列;
+            新->藏 = 链;
+            新->下一个 = 反头;
+            反头 = 新;
+        }
+        游 = 游->下一个;
+    }
+
+    游 = 反头;
+    loop:while (游 != null) {
+        def:记号项* 下 = 游->下一个;
+        游->下一个 = 场.队头;
+        场.队头 = 游;
+        游 = 下;
+    }
+    return true;
+}
+
+def:string 拼接展开(记号项* n) {
+    def:string s = concat(to_string(n->值.行),
+                          concat(":",
+                                 concat(to_string(n->值.列),
+                                        concat("|",
+                                               concat(n->值.种类,
+                                                      concat("|",
+                                                             concat(to_string(n->值.长度),
+                                                                    concat("|", to_string(n->值.和)))))))));
+    if (n->已展开) {
+        s = concat(s, concat("|展开:", concat(to_string(n->定行), concat(":", to_string(n->定列)))));
+    }
+    return s;
+}
+
+// 展开一份源码：输出 个 token 写进 输出 数组（上限 上限 个，传 null 就只要结果链），返回写入个数。
+// 展开后的整条链留在 场.输出头 上，同一模块里可以直接接着遍历（main 打印用）。
+pub def:int 展开(string 源码, 记号* 输出, int 上限, int* 错误数) {
+    def:int 词法上限 = 200000;
+    def:记号* 源记号 = new 记号[词法上限];
+    def:int 词法错误 = 0;
+    def:int 源数 = 词法分析(源码, 源记号, 词法上限, &词法错误);
+
+    场.源码 = 源码;
+    场.队头 = null;
+    场.输出头 = null;
+    场.输出尾 = null;
+    场.项上限 = 源数 * 8 + 1024;
+    场.项池 = new 记号项[场.项上限];
+    场.项用 = 0;
+    场.藏上限 = 源数 * 8 + 1024;
+    场.藏池 = new 藏链[场.藏上限];
+    场.藏用 = 0;
+    场.宏上限 = 512;
+    场.宏表 = new 宏项[场.宏上限];
+    场.宏数 = 0;
+    场.参起 = new int[场.宏上限 * 8];
+    场.参长 = new int[场.宏上限 * 8];
+    场.错误数 = 词法错误;
+
+    // 词法有任何错误就不做宏展开了（C++ 版也是词法一错就中止，不进预处理）
+    if (场.错误数 > 0) {
+        delete 源记号;
+        错误数[0] = 场.错误数;
+        return 0;
+    }
+
+    // 词法结果按顺序压进队列
+    def:int i = 源数 - 1;
+    loop:while (i >= 0) {
+        def:记号项* n = 取项();
+        if (n == null) {
+            场.错误数 += 1;
+            print("too many tokens");
+            break;
+        }
+        抄记号(&n->值, &源记号[i]);
+        n->下一个 = 场.队头;
+        场.队头 = n;
+        i -= 1;
+    }
+    delete 源记号;
+
+    loop:while (场.队头 != null) {
+        def:记号项* 头 = 场.队头;
+        if (strcmp(头->值.种类, "End") == 0) {
+            场.队头 = 头->下一个;
+            收(头);
+            continue;
+        }
+        if (strcmp(头->值.种类, "KwDef") == 0 && 头->下一个 != null &&
+            strcmp(头->下一个->值.种类, "Colon") == 0 && 头->下一个->下一个 != null &&
+            strcmp(头->下一个->下一个->值.种类, "KwMacro") == 0) {
+            处理宏定义();
+            continue;
+        }
+        if (strcmp(头->值.种类, "Ident") == 0 && 试展开(头)) {
+            continue;
+        }
+        场.队头 = 头->下一个;
+        收(头);
+    }
+
+    def:int 个 = 0;
+    if (输出 != null) {
+        def:记号项* 抄 = 场.输出头;
+        loop:while (抄 != null && 个 < 上限) {
+            抄记号(&输出[个], &抄->值);
+            个 += 1;
+            抄 = 抄->下一个;
+        }
+    }
+    错误数[0] = 场.错误数;
+    return 个;
+}
+
+def:int main(int 个数, string* 参数) {
+    if (个数 < 2) {
+        print("usage: 预处理 <file.hamr>");
+        return 1;
+    }
+    def:string 源码 = read_file(参数[1]);
+    if (源码 == null) {
+        print("cannot open source file");
+        return 1;
+    }
+
+    def:int 错误数 = 0;
+    展开(源码, null, 0, &错误数);
+
+    def:记号项* 游 = 场.输出头;
+    loop:while (游 != null) {
+        print(拼接展开(游));
+        游 = 游->下一个;
+    }
+    if (错误数 > 0) {
+        return 1;
+    }
+    return 0;
+}

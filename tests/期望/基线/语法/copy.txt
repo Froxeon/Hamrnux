@@ -1,0 +1,7 @@
+# exit=0
+(program entry copy)
+(module copy)
+  (type struct 计数 @2:5 (field int 值 @4:9) (method (func 计数 (ret void) @6:9 (ctor) (block @7:5 (expr @8:9 (assign = (name self.值 @8:9) (int 1 @8:18) @8:16)) (expr @9:9 (call print ((str "构造" @9:15)) @9:9))))) (method (func 计数 (ret void) @12:9 (dtor) (block @13:5 (expr @14:9 (call print ((str "析构" @14:15)) @14:9))))) (method (func 取 (ret int) @17:9 (block @18:5 (return @19:9 (name self.值 @19:16))))))
+  (func 加十 (ret int) @24:1 (param 计数 c @24:12) (block @25:1 (expr @26:5 (assign + (name c.值 @26:5) (int 10 @26:12) @26:9)) (return @27:5 (name c.值 @27:12))))
+  (func 造 (ret 计数) @31:1 (block @32:1 (var 计数 临 @33:5 (ctor ())) (expr @34:5 (assign = (name 临.值 @34:5) (int 5 @34:11) @34:9)) (return @35:5 (name 临 @35:12))))
+  (func main (ret int) @38:1 (block @39:1 (var 计数 甲 @40:5 (ctor ())) (expr @41:5 (call print ((call 甲.取 () @41:11)) @41:5)) (var 计数 乙 @43:5 (init (name 甲 @43:16))) (expr @44:5 (call print ((call 乙.取 () @44:11)) @44:5)) (expr @46:5 (call print ((call 加十 ((name 甲 @46:14)) @46:11)) @46:5)) (expr @48:5 (assign = (name 乙.值 @48:5) (int 9 @48:11) @48:9)) (expr @49:5 (assign = (name 甲 @49:5) (name 乙 @49:9) @49:7)) (expr @50:5 (call print ((call 甲.取 () @50:11)) @50:5)) (var 计数 丙 @52:5 (init (call 造 () @52:16))) (expr @53:5 (call print ((call 丙.取 () @53:11)) @53:5)) (return @54:5 (int 0 @54:12))))

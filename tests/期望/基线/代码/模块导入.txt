@@ -1,0 +1,114 @@
+.intel_syntax noprefix
+.text
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    call 工具__问候
+    mov rcx, rax
+    call puts
+    mov eax, 7
+    mov dword ptr [rbp - 8], eax
+    mov ecx, dword ptr [rbp - 8]
+    call 工具__平方
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 16], eax
+    mov ecx, dword ptr [rbp - 16]
+    call 工具__用秘密
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    call 工具__问候
+    mov rcx, rax
+    call puts
+    mov eax, 0
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 24]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl 工具__平方
+工具__平方:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov dword ptr [rbp - 8], ecx
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 16]
+    mov ecx, dword ptr [rbp - 24]
+    imul eax, ecx
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
+    jmp .Lret1
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.globl 工具__秘密
+工具__秘密:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov eax, 42
+    mov dword ptr [rbp - 8], eax
+    mov eax, dword ptr [rbp - 8]
+    jmp .Lret2
+    mov eax, 0
+.Lret2:
+    leave
+    ret
+
+.globl 工具__问候
+工具__问候:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    lea rax, [rip + .LC1]
+    mov qword ptr [rbp - 8], rax
+    mov rax, qword ptr [rbp - 8]
+    jmp .Lret3
+    mov eax, 0
+.Lret3:
+    leave
+    ret
+
+.globl 工具__用秘密
+工具__用秘密:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov dword ptr [rbp - 8], ecx
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 16], eax
+    call 工具__秘密
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 16]
+    mov ecx, dword ptr [rbp - 24]
+    add eax, ecx
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
+    jmp .Lret4
+    mov eax, 0
+.Lret4:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"
+.LC1:
+    .asciz "\346\235\245\350\207\252\345\267\245\345\205\267\346\250\241\345\235\227\347\232\204\351\227\256\345\200\231"

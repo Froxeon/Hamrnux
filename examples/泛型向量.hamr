@@ -1,0 +1,73 @@
+def:struct 向量<T>
+{
+    def:T* 数据;
+    def:int 数量;
+    def:int 容量;
+
+    def:向量()
+    {
+        self.数据 = new T[4];
+        self.数量 = 0;
+        self.容量 = 4;
+    }
+
+    def:~向量()
+    {
+        delete[] self.数据;
+    }
+
+    def:void 加(T 值)
+    {
+        if (self.数量 == self.容量) {
+            def:T* 新块 = new T[self.容量 * 2];
+            def:int i = 0;
+            loop:while (i < self.数量) {
+                新块[i] = self.数据[i];
+                i += 1;
+            }
+            delete[] self.数据;
+            self.数据 = 新块;
+            self.容量 = self.容量 * 2;
+        }
+        self.数据[self.数量] = 值;
+        self.数量 += 1;
+    }
+
+    def:T 取(int i)
+    {
+        return self.数据[i];
+    }
+
+    def:int 长()
+    {
+        return self.数量;
+    }
+}
+
+def:struct 点
+{
+    def:int x;
+    def:int y;
+}
+
+def:int main()
+{
+    def:向量<int> 数();
+    def:int i = 0;
+    loop:while (i < 10) {
+        数.加(i * i);
+        i += 1;
+    }
+    print(数.长());
+    print(数.取(3));
+    print(数.取(9));
+
+    def:向量<点> 点表();
+    def:点 a;
+    a.x = 3;
+    a.y = 4;
+    点表.加(a);
+    def:点 首 = 点表.取(0);
+    print(首.x + 首.y);
+    return 0;
+}

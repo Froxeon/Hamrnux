@@ -1,0 +1,7 @@
+// 反例：fallthrough 只能写在 switch 的分支里
+def:int main()
+{
+    print(1);
+    fallthrough;
+    return 0;
+}

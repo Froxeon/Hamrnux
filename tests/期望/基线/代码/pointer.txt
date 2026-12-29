@@ -1,0 +1,237 @@
+.intel_syntax noprefix
+.text
+
+.globl pointer__加一
+pointer__加一:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 16], rax
+    mov rcx, qword ptr [rbp - 16]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 24], eax
+    mov eax, 1
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 24]
+    mov ecx, dword ptr [rbp - 32]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 16]
+    mov dword ptr [rcx], eax
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl pointer__清零
+pointer__清零:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 16], rax
+    mov eax, 0
+    mov rcx, qword ptr [rbp - 16]
+    mov dword ptr [rcx], eax
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.globl pointer__取地址
+pointer__取地址:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 16], rax
+    mov rax, qword ptr [rbp - 16]
+    jmp .Lret2
+    mov eax, 0
+.Lret2:
+    leave
+    ret
+
+.globl pointer__取字符串地址
+pointer__取字符串地址:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 16], rax
+    mov rax, qword ptr [rbp - 16]
+    jmp .Lret3
+    mov eax, 0
+.Lret3:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 240
+    mov eax, 42
+    mov dword ptr [rbp - 8], eax
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 16], rax
+    mov rax, qword ptr [rbp - 16]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 64], rax
+    mov eax, 7
+    mov rcx, qword ptr [rbp - 64]
+    mov dword ptr [rcx], eax
+    mov eax, dword ptr [rbp - 8]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 72], eax
+    mov rax, qword ptr [rbp - 16]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 80], eax
+    mov eax, dword ptr [rbp - 72]
+    mov ecx, dword ptr [rbp - 80]
+    cmp eax, ecx
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 88], rax
+    mov rcx, qword ptr [rbp - 88]
+    call pointer__加一
+    mov eax, dword ptr [rbp - 8]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 96], rax
+    mov rcx, qword ptr [rbp - 96]
+    call pointer__加一
+    mov eax, dword ptr [rbp - 8]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 104], rax
+    mov rcx, qword ptr [rbp - 104]
+    call pointer__清零
+    mov eax, dword ptr [rbp - 8]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 100
+    mov dword ptr [rbp - 24], eax
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 32], rax
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 112], rax
+    mov rax, qword ptr [rbp - 32]
+    mov qword ptr [rbp - 120], rax
+    mov rax, qword ptr [rbp - 112]
+    mov rcx, qword ptr [rbp - 120]
+    cmp rax, rcx
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 128], rax
+    mov rax, qword ptr [rbp - 32]
+    mov qword ptr [rbp - 136], rax
+    mov rax, qword ptr [rbp - 128]
+    mov rcx, qword ptr [rbp - 136]
+    cmp rax, rcx
+    setne al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 144], rax
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 152], rax
+    mov rax, qword ptr [rbp - 144]
+    mov rcx, qword ptr [rbp - 152]
+    cmp rax, rcx
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 160], rax
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 168], rax
+    mov rax, qword ptr [rbp - 160]
+    mov rcx, qword ptr [rbp - 168]
+    cmp rax, rcx
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 176], rax
+    mov rcx, qword ptr [rbp - 176]
+    call pointer__取地址
+    mov qword ptr [rbp - 40], rax
+    mov rax, qword ptr [rbp - 40]
+    mov qword ptr [rbp - 184], rax
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 192], rax
+    mov rax, qword ptr [rbp - 184]
+    mov rcx, qword ptr [rbp - 192]
+    cmp rax, rcx
+    sete al
+    movzx eax, al
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rip + .LC1]
+    mov qword ptr [rbp - 48], rax
+    lea rax, [rbp - 48]
+    mov qword ptr [rbp - 200], rax
+    mov rcx, qword ptr [rbp - 200]
+    call pointer__取字符串地址
+    mov qword ptr [rbp - 56], rax
+    mov rax, qword ptr [rbp - 56]
+    mov rax, qword ptr [rax]
+    mov rcx, rax
+    call puts
+    mov eax, 0
+    mov dword ptr [rbp - 208], eax
+    mov eax, dword ptr [rbp - 208]
+    jmp .Lret4
+    mov eax, 0
+.Lret4:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"
+.LC1:
+    .asciz "Hamrnux"

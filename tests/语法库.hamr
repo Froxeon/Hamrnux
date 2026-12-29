@@ -1,0 +1,3299 @@
+module 语法库;
+
+include 词法库;
+
+pub def:struct 构建器 {
+    def:string 数据;
+    def:int 长;
+    def:int 容量;
+
+    def:void 备(int 需) {
+        if (self.长 + 需 + 1 <= self.容量) {
+            return;
+        }
+        def:int 新容 = self.容量 * 2;
+        if (新容 < self.长 + 需 + 1) {
+            新容 = self.长 + 需 + 1;
+        }
+        def:string 新块 = new string[新容];
+        def:int i = 0;
+        loop:while (i < self.长) {
+            set_char(新块, i, char_at(self.数据, i));
+            i += 1;
+        }
+        set_char(新块, self.长, 0);
+        self.数据 = 新块;
+        self.容量 = 新容;
+    }
+
+    def:void 加(string s) {
+        def:int n = len(s);
+        self.备(n);
+        def:int i = 0;
+        loop:while (i < n) {
+            set_char(self.数据, self.长 + i, char_at(s, i));
+            i += 1;
+        }
+        self.长 += n;
+        set_char(self.数据, self.长, 0);
+    }
+
+    def:void 加字节(int 值) {
+        self.备(1);
+        set_char(self.数据, self.长, 值);
+        self.长 += 1;
+        set_char(self.数据, self.长, 0);
+    }
+}
+
+pub def:struct 类型引用 {
+    def:string 名;
+    def:int 指针层;
+    def:bool 引用;
+    def:int 行;
+    def:int 列;
+    def:bool 常量;
+    def:bool 右值引用;
+}
+
+pub def:struct 表达式 {
+    def:string 种类;
+    def:int 行;
+    def:int 列;
+    def:int 整值;
+    def:string 文本;
+    def:bool 布尔值;
+    def:int 左;
+    def:int 右;
+    def:int 条件;
+    def:int 实参;
+    def:int 构造实参;
+    def:bool 数组删除;
+    def:bool 移动;
+    def:int 星层;
+    def:int 下一个;
+}
+
+pub def:struct 语句 {
+    def:string 种类;
+    def:int 行;
+    def:int 列;
+    def:int 子句;
+    def:int 表达式;
+    def:int 然后;
+    def:int 否则;
+    def:int 体;
+    def:int 初始化;
+    def:int 步进;
+    def:int 类型;
+    def:string 名字;
+    def:int 初值;
+    def:int 构造实参;
+    def:bool 有构造语法;
+    def:bool 花括号;
+    def:bool 是常量;
+    def:int 分支值;
+    def:int 分支体;
+    def:int 下一个;
+}
+
+pub def:struct 形参 {
+    def:int 类型;
+    def:string 名字;
+    def:int 行;
+    def:int 列;
+    def:int 下一个;
+}
+
+pub def:struct 函数 {
+    def:string 名字;
+    def:int 返回类型;
+    def:int 形参;
+    def:int 体;
+    def:int 行;
+    def:int 列;
+    def:bool 是常量;
+    def:bool 是重写;
+    def:bool 是导出;
+    def:bool 是构造;
+    def:bool 是析构;
+    def:bool 是拷贝构造;
+    def:bool 是移动构造;
+    def:bool 是拷贝赋值;
+    def:bool 是移动赋值;
+    def:int 成员初;
+    def:int 下一个;
+}
+
+pub def:struct 字段 {
+    def:int 类型;
+    def:string 名字;
+    def:int 行;
+    def:int 列;
+    def:int 下一个;
+}
+
+pub def:struct 类型定义 {
+    def:string 种类;
+    def:string 名字;
+    def:int 字段;
+    def:int 方法;
+    def:int 枚举;
+    def:int 行;
+    def:int 列;
+    def:bool 是导出;
+    def:int 下一个;
+    def:string 型参;
+    def:string 定义文;
+}
+
+pub def:struct 全局 {
+    def:int 类型;
+    def:string 名字;
+    def:int 初值;
+    def:bool 是常量;
+    def:bool 是导出;
+    def:int 行;
+    def:int 列;
+    def:int 下一个;
+}
+
+pub def:struct 导入 {
+    def:string 路径;
+    def:int 符号;
+    def:bool 是from;
+    def:int 行;
+    def:int 列;
+    def:int 下一个;
+}
+
+pub def:struct 串项 {
+    def:string 值;
+    def:int 下一个;
+}
+
+pub def:struct 模块 {
+    def:string 名字;
+    def:int 导入;
+    def:int 类型;
+    def:int 全局;
+    def:int 函数;
+}
+
+pub def:struct 现场 {
+    def:string 源码;
+    def:记号* 记号们;
+    def:int 个数;
+    def:int 位置;
+    def:int 错误数;
+    def:表达式* 表达式池;
+    def:int 表达式用;
+    def:语句* 语句池;
+    def:int 语句用;
+    def:类型引用* 引用池;
+    def:int 引用用;
+    def:形参* 形参池;
+    def:int 形参用;
+    def:函数* 函数池;
+    def:int 函数用;
+    def:字段* 字段池;
+    def:int 字段用;
+    def:类型定义* 类型池;
+    def:int 类型用;
+    def:全局* 全局池;
+    def:int 全局用;
+    def:导入* 导入池;
+    def:int 导入用;
+    def:串项* 串池;
+    def:int 串用;
+    def:int 容量;
+    def:int 串容;
+}
+
+pub def:现场 场;
+def:构建器 输;
+def:构建器 拼;
+
+def:string 当前种类() {
+    return 场.记号们[场.位置].种类;
+}
+
+def:int 当前行() {
+    return 场.记号们[场.位置].行;
+}
+
+def:int 当前列() {
+    return 场.记号们[场.位置].列;
+}
+
+def:string 当前文() {
+    def:记号* t = &场.记号们[场.位置];
+    return substr(场.源码, t.起址, t.长度);
+}
+
+def:bool 是(string 种类) {
+    return strcmp(当前种类(), 种类) == 0;
+}
+
+def:bool 到末() {
+    return 是("End");
+}
+
+def:void 进() {
+    if (!到末()) {
+        场.位置 += 1;
+    }
+}
+
+def:bool 吃(string 种类) {
+    if (是(种类)) {
+        进();
+        return true;
+    }
+    return false;
+}
+
+def:void 报错(string 消息) {
+    场.错误数 += 1;
+    print(concat(concat(concat(to_string(当前行()), ":"), to_string(当前列())), concat(": error: ", 消息)));
+}
+
+pub def:int 错误数() {
+    return 场.错误数;
+}
+
+pub def:void 出(string s) {
+    输.加(s);
+}
+
+pub def:void 输出完毕() {
+    def:int n = 输.长;
+    if (n > 0 && char_at(输.数据, n - 1) == 10) {
+        输.长 = n - 1;
+        set_char(输.数据, 输.长, 0);
+    }
+    print(输.数据);
+}
+
+def:int 新表达式(string 种类, int 行, int 列) {
+    def:int i = 场.表达式用;
+    场.表达式用 += 1;
+    def:表达式* e = &场.表达式池[i];
+    e.种类 = 种类;
+    e.行 = 行;
+    e.列 = 列;
+    e.整值 = 0;
+    e.文本 = "";
+    e.布尔值 = false;
+    e.左 = -1;
+    e.右 = -1;
+    e.条件 = -1;
+    e.实参 = -1;
+    e.构造实参 = -1;
+    e.数组删除 = false;
+    e.移动 = false;
+    e.星层 = 0;
+    e.下一个 = -1;
+    return i;
+}
+
+def:int 新语句(string 种类, int 行, int 列) {
+    def:int i = 场.语句用;
+    场.语句用 += 1;
+    def:语句* s = &场.语句池[i];
+    s.种类 = 种类;
+    s.行 = 行;
+    s.列 = 列;
+    s.子句 = -1;
+    s.表达式 = -1;
+    s.然后 = -1;
+    s.否则 = -1;
+    s.体 = -1;
+    s.初始化 = -1;
+    s.步进 = -1;
+    s.类型 = -1;
+    s.名字 = "";
+    s.初值 = -1;
+    s.构造实参 = -1;
+    s.有构造语法 = false;
+    s.花括号 = false;
+    s.是常量 = false;
+    s.分支值 = -1;
+    s.分支体 = -1;
+    s.下一个 = -1;
+    return i;
+}
+
+def:int 新引用(string 名, int 层, bool 引用) {
+    def:int i = 场.引用用;
+    场.引用用 += 1;
+    def:类型引用* r = &场.引用池[i];
+    r.名 = 名;
+    r.指针层 = 层;
+    r.引用 = 引用;
+    r.行 = 0;
+    r.列 = 0;
+    r.常量 = false;
+    r.右值引用 = false;
+    return i;
+}
+
+def:int 新形参(int 类型, string 名字, int 行, int 列) {
+    def:int i = 场.形参用;
+    场.形参用 += 1;
+    def:形参* p = &场.形参池[i];
+    p.类型 = 类型;
+    p.名字 = 名字;
+    p.行 = 行;
+    p.列 = 列;
+    p.下一个 = -1;
+    return i;
+}
+
+def:int 新函数(string 名字, int 行, int 列) {
+    def:int i = 场.函数用;
+    场.函数用 += 1;
+    def:函数* f = &场.函数池[i];
+    f.名字 = 名字;
+    f.返回类型 = -1;
+    f.形参 = -1;
+    f.体 = -1;
+    f.行 = 行;
+    f.列 = 列;
+    f.是常量 = false;
+    f.是重写 = false;
+    f.是导出 = false;
+    f.是构造 = false;
+    f.是析构 = false;
+    f.是拷贝构造 = false;
+    f.是移动构造 = false;
+    f.是拷贝赋值 = false;
+    f.是移动赋值 = false;
+    f.成员初 = -1;
+    f.下一个 = -1;
+    return i;
+}
+
+def:int 新字段(int 类型, string 名字, int 行, int 列) {
+    def:int i = 场.字段用;
+    场.字段用 += 1;
+    def:字段* f = &场.字段池[i];
+    f.类型 = 类型;
+    f.名字 = 名字;
+    f.行 = 行;
+    f.列 = 列;
+    f.下一个 = -1;
+    return i;
+}
+
+def:int 新类型(string 种类, string 名字, int 行, int 列) {
+    def:int i = 场.类型用;
+    场.类型用 += 1;
+    def:类型定义* t = &场.类型池[i];
+    t.种类 = 种类;
+    t.名字 = 名字;
+    t.字段 = -1;
+    t.方法 = -1;
+    t.枚举 = -1;
+    t.行 = 行;
+    t.列 = 列;
+    t.是导出 = false;
+    t.下一个 = -1;
+    t.型参 = "";
+    t.定义文 = "";
+    return i;
+}
+
+def:int 新全局(int 类型, string 名字, int 行, int 列) {
+    def:int i = 场.全局用;
+    场.全局用 += 1;
+    def:全局* g = &场.全局池[i];
+    g.类型 = 类型;
+    g.名字 = 名字;
+    g.初值 = -1;
+    g.是常量 = false;
+    g.是导出 = false;
+    g.行 = 行;
+    g.列 = 列;
+    g.下一个 = -1;
+    return i;
+}
+
+def:int 新导入(string 路径, bool 是from, int 行, int 列) {
+    def:int i = 场.导入用;
+    场.导入用 += 1;
+    def:导入* m = &场.导入池[i];
+    m.路径 = 路径;
+    m.符号 = -1;
+    m.是from = 是from;
+    m.行 = 行;
+    m.列 = 列;
+    m.下一个 = -1;
+    return i;
+}
+
+def:int 新串(string 值) {
+    def:int i = 场.串用;
+    场.串用 += 1;
+    def:串项* s = &场.串池[i];
+    s.值 = 值;
+    s.下一个 = -1;
+    return i;
+}
+
+def:void 扩池(int 需) {
+    if (场.容量 >= 需) {
+        return;
+    }
+    def:int 新容 = 场.容量 * 2;
+    if (新容 < 需) {
+        新容 = 需;
+    }
+    def:int i = 0;
+
+    def:表达式* 新表达式 = new 表达式[新容];
+    i = 0;
+    loop:while (i < 场.表达式用) {
+        新表达式[i] = 场.表达式池[i];
+        i += 1;
+    }
+    场.表达式池 = 新表达式;
+
+    def:语句* 新语句 = new 语句[新容];
+    i = 0;
+    loop:while (i < 场.语句用) {
+        新语句[i] = 场.语句池[i];
+        i += 1;
+    }
+    场.语句池 = 新语句;
+
+    def:类型引用* 新引用 = new 类型引用[新容];
+    i = 0;
+    loop:while (i < 场.引用用) {
+        新引用[i] = 场.引用池[i];
+        i += 1;
+    }
+    场.引用池 = 新引用;
+
+    def:形参* 新形参 = new 形参[新容];
+    i = 0;
+    loop:while (i < 场.形参用) {
+        新形参[i] = 场.形参池[i];
+        i += 1;
+    }
+    场.形参池 = 新形参;
+
+    def:函数* 新函数 = new 函数[新容];
+    i = 0;
+    loop:while (i < 场.函数用) {
+        新函数[i] = 场.函数池[i];
+        i += 1;
+    }
+    场.函数池 = 新函数;
+
+    def:字段* 新字段 = new 字段[新容];
+    i = 0;
+    loop:while (i < 场.字段用) {
+        新字段[i] = 场.字段池[i];
+        i += 1;
+    }
+    场.字段池 = 新字段;
+
+    def:类型定义* 新类型 = new 类型定义[新容];
+    i = 0;
+    loop:while (i < 场.类型用) {
+        新类型[i] = 场.类型池[i];
+        i += 1;
+    }
+    场.类型池 = 新类型;
+
+    def:全局* 新全局 = new 全局[新容];
+    i = 0;
+    loop:while (i < 场.全局用) {
+        新全局[i] = 场.全局池[i];
+        i += 1;
+    }
+    场.全局池 = 新全局;
+
+    def:导入* 新导入 = new 导入[新容];
+    i = 0;
+    loop:while (i < 场.导入用) {
+        新导入[i] = 场.导入池[i];
+        i += 1;
+    }
+    场.导入池 = 新导入;
+
+    场.容量 = 新容;
+}
+
+def:void 扩串池(int 需) {
+    if (场.串容 >= 需) {
+        return;
+    }
+    def:int 新容 = 场.串容 * 2;
+    if (新容 < 需) {
+        新容 = 需;
+    }
+    def:串项* 新串 = new 串项[新容];
+    def:int i = 0;
+    loop:while (i < 场.串用) {
+        新串[i] = 场.串池[i];
+        i += 1;
+    }
+    场.串池 = 新串;
+    场.串容 = 新容;
+}
+
+pub def:void 初始化(string 源码, 记号* 记号们, int 个数) {
+    场.源码 = 源码;
+    场.记号们 = 记号们;
+    场.个数 = 个数;
+    场.位置 = 0;
+    场.错误数 = 0;
+    def:int 需 = 个数 * 4 + 256;
+    if (场.表达式池 == null) {
+        场.容量 = 需;
+        场.表达式池 = new 表达式[需];
+        场.语句池 = new 语句[需];
+        场.引用池 = new 类型引用[需];
+        场.形参池 = new 形参[需];
+        场.函数池 = new 函数[需];
+        场.字段池 = new 字段[需];
+        场.类型池 = new 类型定义[需];
+        场.全局池 = new 全局[需];
+        场.导入池 = new 导入[需];
+        场.表达式用 = 0;
+        场.语句用 = 0;
+        场.引用用 = 0;
+        场.形参用 = 0;
+        场.函数用 = 0;
+        场.字段用 = 0;
+        场.类型用 = 0;
+        场.全局用 = 0;
+        场.导入用 = 0;
+        场.串容 = 个数 + 64;
+        场.串池 = new 串项[场.串容];
+        场.串用 = 0;
+        return;
+    }
+    扩池(场.表达式用 + 需);
+    扩串池(场.串用 + 个数 + 64);
+}
+
+def:int 位值(int c) {
+    if (c >= 48 && c <= 57) {
+        return c - 48;
+    }
+    if (c >= 97 && c <= 122) {
+        return c - 87;
+    }
+    if (c >= 65 && c <= 90) {
+        return c - 55;
+    }
+    return 99;
+}
+
+def:int 数字化(string 文, int 起, int 基) {
+    def:int v = 0;
+    def:int i = 起;
+    def:int n = len(文);
+    loop:while (i < n) {
+        def:int d = 位值(char_at(文, i));
+        if (d >= 基) {
+            break;
+        }
+        v = v * 基 + d;
+        i += 1;
+    }
+    return v;
+}
+
+def:int 解整数(string 文) {
+    def:int n = len(文);
+    if (n >= 2 && char_at(文, 0) == 48) {
+        def:int 二 = char_at(文, 1);
+        if (二 == 120 || 二 == 88) {
+            return 数字化(文, 2, 16);
+        }
+        if (二 == 98 || 二 == 66) {
+            return 数字化(文, 2, 2);
+        }
+    }
+    return 数字化(文, 0, 10);
+}
+
+def:int 首码点(string s) {
+    def:int n = len(s);
+    if (n <= 0) {
+        return 0;
+    }
+    def:int b = char_at(s, 0);
+    if (b < 128) {
+        return b;
+    }
+    if ((b & 240) == 240) {
+        return ((b & 7) << 18) + ((char_at(s, 1) & 63) << 12) + ((char_at(s, 2) & 63) << 6) + (char_at(s, 3) & 63);
+    }
+    if ((b & 224) == 224) {
+        return ((b & 15) << 12) + ((char_at(s, 1) & 63) << 6) + (char_at(s, 2) & 63);
+    }
+    if ((b & 192) == 192) {
+        return ((b & 31) << 6) + (char_at(s, 1) & 63);
+    }
+    return b;
+}
+
+def:void 拼码点(int cp) {
+    if (cp < 128) {
+        拼.加字节(cp);
+        return;
+    }
+    if (cp < 2048) {
+        拼.加字节(192 + (cp >> 6));
+        拼.加字节(128 + (cp & 63));
+        return;
+    }
+    if (cp < 65536) {
+        拼.加字节(224 + (cp >> 12));
+        拼.加字节(128 + ((cp >> 6) & 63));
+        拼.加字节(128 + (cp & 63));
+        return;
+    }
+    拼.加字节(240 + (cp >> 18));
+    拼.加字节(128 + ((cp >> 12) & 63));
+    拼.加字节(128 + ((cp >> 6) & 63));
+    拼.加字节(128 + (cp & 63));
+}
+
+def:int 解字符(string 文) {
+    def:int n = len(文);
+    if (n < 3) {
+        return 0;
+    }
+    def:int e = char_at(文, 1);
+    if (e == 92) {
+        def:int c = char_at(文, 2);
+        if (c == 110) {
+            return 10;
+        }
+        if (c == 116) {
+            return 9;
+        }
+        if (c == 114) {
+            return 13;
+        }
+        if (c == 48) {
+            return 0;
+        }
+        if (c == 92) {
+            return 92;
+        }
+        if (c == 39) {
+            return 39;
+        }
+        if (c == 34) {
+            return 34;
+        }
+        return 0;
+    }
+    return 首码点(substr(文, 1, n - 2));
+}
+
+def:string 解串(string 文) {
+    def:int n = len(文);
+    if (n < 2) {
+        return "";
+    }
+    def:int 末 = n - 1;
+    拼.加字节(0);
+    拼.长 = 0;
+    def:int i = 1;
+    loop:while (i < 末) {
+        def:int c = char_at(文, i);
+        if (c != 92) {
+            拼.加字节(c);
+            i += 1;
+            continue;
+        }
+        i += 1;
+        if (i >= 末) {
+            break;
+        }
+        def:int e = char_at(文, i);
+        i += 1;
+        if (e == 110) {
+            拼.加字节(10);
+            continue;
+        }
+        if (e == 116) {
+            拼.加字节(9);
+            continue;
+        }
+        if (e == 114) {
+            拼.加字节(13);
+            continue;
+        }
+        if (e == 48) {
+            拼.加字节(0);
+            continue;
+        }
+        if (e == 92) {
+            拼.加字节(92);
+            continue;
+        }
+        if (e == 34) {
+            拼.加字节(34);
+            continue;
+        }
+        if (e == 39) {
+            拼.加字节(39);
+            continue;
+        }
+        if (e == 120) {
+            def:int v = 0;
+            def:int k = 0;
+            loop:while (k < 2 && i < 末) {
+                def:int d = 位值(char_at(文, i));
+                if (d >= 16) {
+                    break;
+                }
+                v = v * 16 + d;
+                i += 1;
+                k += 1;
+            }
+            拼.加字节(v);
+            continue;
+        }
+        if (e == 117) {
+            if (i < 末 && char_at(文, i) == 123) {
+                i += 1;
+                def:int cp = 0;
+                loop:while (i < 末 && char_at(文, i) != 125) {
+                    def:int d = 位值(char_at(文, i));
+                    if (d >= 16) {
+                        break;
+                    }
+                    cp = cp * 16 + d;
+                    i += 1;
+                }
+                if (i < 末) {
+                    i += 1;
+                }
+                拼码点(cp);
+            }
+            continue;
+        }
+    }
+    return substr(拼.数据, 0, 拼.长);
+}
+
+def:int 优先级(string 种类) {
+    if (strcmp(种类, "PipePipe") == 0 || strcmp(种类, "KwOr") == 0) {
+        return 1;
+    }
+    if (strcmp(种类, "AmpAmp") == 0 || strcmp(种类, "KwAnd") == 0) {
+        return 2;
+    }
+    if (strcmp(种类, "Pipe") == 0) {
+        return 3;
+    }
+    if (strcmp(种类, "Caret") == 0) {
+        return 4;
+    }
+    if (strcmp(种类, "Amp") == 0) {
+        return 5;
+    }
+    if (strcmp(种类, "Eq") == 0 || strcmp(种类, "Ne") == 0) {
+        return 6;
+    }
+    if (strcmp(种类, "Lt") == 0 || strcmp(种类, "Gt") == 0 || strcmp(种类, "Le") == 0 || strcmp(种类, "Ge") == 0) {
+        return 7;
+    }
+    if (strcmp(种类, "Shl") == 0 || strcmp(种类, "Shr") == 0) {
+        return 8;
+    }
+    if (strcmp(种类, "Plus") == 0 || strcmp(种类, "Minus") == 0) {
+        return 9;
+    }
+    if (strcmp(种类, "Star") == 0 || strcmp(种类, "Slash") == 0 || strcmp(种类, "Percent") == 0) {
+        return 10;
+    }
+    return 0;
+}
+
+def:string 运算符(string 种类) {
+    if (strcmp(种类, "PipePipe") == 0 || strcmp(种类, "KwOr") == 0) {
+        return "||";
+    }
+    if (strcmp(种类, "AmpAmp") == 0 || strcmp(种类, "KwAnd") == 0) {
+        return "&&";
+    }
+    if (strcmp(种类, "Pipe") == 0) {
+        return "|";
+    }
+    if (strcmp(种类, "Caret") == 0) {
+        return "^";
+    }
+    if (strcmp(种类, "Amp") == 0) {
+        return "&";
+    }
+    if (strcmp(种类, "Eq") == 0) {
+        return "==";
+    }
+    if (strcmp(种类, "Ne") == 0) {
+        return "!=";
+    }
+    if (strcmp(种类, "Lt") == 0) {
+        return "<";
+    }
+    if (strcmp(种类, "Gt") == 0) {
+        return ">";
+    }
+    if (strcmp(种类, "Le") == 0) {
+        return "<=";
+    }
+    if (strcmp(种类, "Ge") == 0) {
+        return ">=";
+    }
+    if (strcmp(种类, "Shl") == 0) {
+        return "<<";
+    }
+    if (strcmp(种类, "Shr") == 0) {
+        return ">>";
+    }
+    if (strcmp(种类, "Plus") == 0) {
+        return "+";
+    }
+    if (strcmp(种类, "Minus") == 0) {
+        return "-";
+    }
+    if (strcmp(种类, "Star") == 0) {
+        return "*";
+    }
+    if (strcmp(种类, "Slash") == 0) {
+        return "/";
+    }
+    if (strcmp(种类, "Percent") == 0) {
+        return "%";
+    }
+    return "?";
+}
+
+def:bool 是左值(int e) {
+    if (e < 0) {
+        return false;
+    }
+    def:string k = 场.表达式池[e].种类;
+    if (strcmp(k, "name") == 0 || strcmp(k, "index") == 0 || strcmp(k, "member") == 0) {
+        return true;
+    }
+    if (strcmp(k, "unary") == 0 && strcmp(场.表达式池[e].文本, "*") == 0) {
+        return true;
+    }
+    return false;
+}
+
+def:int 解析基本() {
+    def:string k = 当前种类();
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+
+    if (strcmp(k, "IntLit") == 0) {
+        def:string 文 = 当前文();
+        进();
+        def:int e = 新表达式("int", 行, 列);
+        场.表达式池[e].整值 = 解整数(文);
+        return e;
+    }
+    if (strcmp(k, "FloatLit") == 0) {
+        进();
+        return 新表达式("float", 行, 列);
+    }
+    if (strcmp(k, "CharLit") == 0) {
+        def:string 文 = 当前文();
+        进();
+        def:int e = 新表达式("char", 行, 列);
+        场.表达式池[e].整值 = 解字符(文);
+        return e;
+    }
+    if (strcmp(k, "StrLit") == 0) {
+        def:string 文 = 当前文();
+        进();
+        def:int e = 新表达式("str", 行, 列);
+        场.表达式池[e].文本 = 解串(文);
+        return e;
+    }
+    if (strcmp(k, "KwNull") == 0) {
+        进();
+        return 新表达式("null", 行, 列);
+    }
+    if (strcmp(k, "KwTrue") == 0 || strcmp(k, "KwFalse") == 0) {
+        进();
+        def:int e = 新表达式("bool", 行, 列);
+        场.表达式池[e].布尔值 = (strcmp(k, "KwTrue") == 0);
+        return e;
+    }
+    if (strcmp(k, "Ident") == 0 || strcmp(k, "KwSelf") == 0) {
+        def:string 全名 = 当前文();
+        进();
+        loop:while (是("Dot") || 是("Arrow")) {
+            进();
+            if (!是("Ident") && !是("KwSelf")) {
+                报错("expected a name after \".\" or \"->\"");
+                return -1;
+            }
+            全名 = concat(concat(全名, "."), 当前文());
+            进();
+        }
+        if (是("LParen")) {
+            进();
+            def:int e = 新表达式("call", 行, 列);
+            场.表达式池[e].文本 = 全名;
+            def:int 实参头 = -1;
+            def:int 实参尾 = -1;
+            if (!是("RParen")) {
+                loop:while (true) {
+                    def:int a = 解析表达式();
+                    if (a < 0) {
+                        return -1;
+                    }
+                    if (实参头 < 0) {
+                        实参头 = a;
+                    } else {
+                        场.表达式池[实参尾].下一个 = a;
+                    }
+                    实参尾 = a;
+                    if (吃("Comma")) {
+                        continue;
+                    }
+                    break;
+                }
+            }
+            场.表达式池[e].实参 = 实参头;
+            if (!吃("RParen")) {
+                报错("call argument list must end with \")\"");
+                return -1;
+            }
+            return e;
+        }
+        def:int e = 新表达式("name", 行, 列);
+        场.表达式池[e].文本 = 全名;
+        return e;
+    }
+    if (strcmp(k, "LParen") == 0) {
+        进();
+        def:int e = 解析表达式();
+        if (e < 0) {
+            return -1;
+        }
+        if (!吃("RParen")) {
+            报错("unclosed parenthesis");
+            return -1;
+        }
+        return e;
+    }
+    if (strcmp(k, "End") == 0) {
+        报错("incomplete expression: unexpected end of file");
+        return -1;
+    }
+    报错(concat("expected an expression, but found \"", concat(当前文(), "\"")));
+    return -1;
+}
+
+def:int 解析后缀() {
+    def:int e = 解析基本();
+    if (e < 0) {
+        return -1;
+    }
+    loop:while (是("LBracket") || 是("Dot") || 是("Arrow")) {
+        def:int 行 = 当前行();
+        def:int 列 = 当前列();
+        if (是("Dot") || 是("Arrow")) {
+            进();
+            if (!是("Ident") && !是("KwSelf")) {
+                报错("expected a name after \".\" or \"->\"");
+                return -1;
+            }
+            def:int n = 新表达式("member", 行, 列);
+            场.表达式池[n].文本 = 当前文();
+            场.表达式池[n].左 = e;
+            进();
+            e = n;
+            continue;
+        }
+        进();
+        def:int idx = 解析表达式();
+        if (idx < 0) {
+            return -1;
+        }
+        if (!吃("RBracket")) {
+            报错("expected \"]\" after the subscript");
+            return -1;
+        }
+        def:int n = 新表达式("index", 行, 列);
+        场.表达式池[n].左 = e;
+        场.表达式池[n].右 = idx;
+        e = n;
+    }
+    return e;
+}
+
+def:int 解析一元() {
+    def:string k = 当前种类();
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+
+    if (strcmp(k, "Star") == 0 || strcmp(k, "Amp") == 0) {
+        进();
+        def:int 内 = 解析一元();
+        if (内 < 0) {
+            return -1;
+        }
+        def:int e = 新表达式("unary", 行, 列);
+        if (strcmp(k, "Star") == 0) {
+            场.表达式池[e].文本 = "*";
+        } else {
+            场.表达式池[e].文本 = "&";
+        }
+        场.表达式池[e].左 = 内;
+        return e;
+    }
+    if (strcmp(k, "KwDelete") == 0) {
+        进();
+        def:int e = 新表达式("delete", 行, 列);
+        if (是("LBracket")) {
+            进();
+            if (!吃("RBracket")) {
+                报错("array delete is written delete[] with nothing between the brackets");
+                return -1;
+            }
+            场.表达式池[e].数组删除 = true;
+        }
+        def:int 内 = 解析一元();
+        if (内 < 0) {
+            return -1;
+        }
+        场.表达式池[e].左 = 内;
+        return e;
+    }
+    if (strcmp(k, "KwNew") == 0) {
+        进();
+        def:bool 无符号 = false;
+        if (吃("KwUnsigned")) {
+            无符号 = true;
+        }
+        if (!是("Ident")) {
+            报错("expected a type name after \"new\"");
+            return -1;
+        }
+        def:string 名 = 当前文();
+        进();
+        if (无符号) {
+            名 = concat("unsigned ", 名);
+        }
+        if (是("Lt")) {
+            名 = 解析特化名(名);
+        }
+        def:int e = 新表达式("new", 行, 列);
+        场.表达式池[e].文本 = 名;
+        def:int 层数 = 0;
+        loop:while (是("Star")) {
+            进();
+            层数 += 1;
+        }
+        场.表达式池[e].星层 = 层数;
+        if (吃("LBracket")) {
+            def:int 数 = 解析表达式();
+            if (数 < 0) {
+                return -1;
+            }
+            场.表达式池[e].实参 = 数;
+            if (!吃("RBracket")) {
+                报错("expected \"]\" after the element count in new[]");
+                return -1;
+            }
+        } else if (是("LParen")) {
+            进();
+            def:int 实头 = -1;
+            def:int 实尾 = -1;
+            if (!是("RParen")) {
+                loop:while (true) {
+                    def:int a = 解析表达式();
+                    if (a < 0) {
+                        return -1;
+                    }
+                    if (实头 < 0) {
+                        实头 = a;
+                    } else {
+                        场.表达式池[实尾].下一个 = a;
+                    }
+                    实尾 = a;
+                    if (吃("Comma")) {
+                        continue;
+                    }
+                    break;
+                }
+            }
+            if (!吃("RParen")) {
+                报错("expected \")\" after the constructor arguments in new");
+                return -1;
+            }
+            场.表达式池[e].构造实参 = 实头;
+        }
+        return e;
+    }
+    if (strcmp(k, "Minus") == 0 || strcmp(k, "Plus") == 0 || strcmp(k, "Bang") == 0 ||
+        strcmp(k, "Tilde") == 0 || strcmp(k, "KwNot") == 0) {
+        进();
+        def:int 内 = 解析一元();
+        if (内 < 0) {
+            return -1;
+        }
+        def:int e = 新表达式("unary", 行, 列);
+        if (strcmp(k, "Minus") == 0) {
+            场.表达式池[e].文本 = "-";
+        } else if (strcmp(k, "Plus") == 0) {
+            场.表达式池[e].文本 = "+";
+        } else if (strcmp(k, "Tilde") == 0) {
+            场.表达式池[e].文本 = "~";
+        } else {
+            场.表达式池[e].文本 = "!";
+        }
+        场.表达式池[e].左 = 内;
+        return e;
+    }
+    return 解析后缀();
+}
+
+def:int 解析二元(int 最小) {
+    def:int 左 = 解析一元();
+    if (左 < 0) {
+        return -1;
+    }
+    loop:while (true) {
+        def:string k = 当前种类();
+        def:int p = 优先级(k);
+        if (p == 0 || p < 最小) {
+            break;
+        }
+        def:int 行 = 当前行();
+        def:int 列 = 当前列();
+        进();
+        def:int 右 = 解析二元(p + 1);
+        if (右 < 0) {
+            return -1;
+        }
+        def:int e = 新表达式("binary", 行, 列);
+        场.表达式池[e].文本 = 运算符(k);
+        场.表达式池[e].左 = 左;
+        场.表达式池[e].右 = 右;
+        左 = e;
+    }
+    return 左;
+}
+
+def:int 解析三元() {
+    def:int 条件 = 解析二元(1);
+    if (条件 < 0) {
+        return -1;
+    }
+    if (是("Question")) {
+        def:int 行 = 当前行();
+        def:int 列 = 当前列();
+        进();
+        def:int 真 = 解析表达式();
+        if (真 < 0) {
+            return -1;
+        }
+        if (!吃("Colon")) {
+            报错("conditional expression is missing \":\"");
+            return -1;
+        }
+        def:int 假 = 解析三元();
+        if (假 < 0) {
+            return -1;
+        }
+        def:int e = 新表达式("ternary", 行, 列);
+        场.表达式池[e].条件 = 条件;
+        场.表达式池[e].左 = 真;
+        场.表达式池[e].右 = 假;
+        return e;
+    }
+    return 条件;
+}
+
+def:int 解析赋值() {
+    def:int 左 = 解析三元();
+    if (左 < 0) {
+        return -1;
+    }
+    def:string k = 当前种类();
+    def:string 复合 = "";
+    if (strcmp(k, "PlusAssign") == 0) {
+        复合 = "+";
+    } else if (strcmp(k, "MinusAssign") == 0) {
+        复合 = "-";
+    } else if (strcmp(k, "StarAssign") == 0) {
+        复合 = "*";
+    } else if (strcmp(k, "SlashAssign") == 0) {
+        复合 = "/";
+    } else if (strcmp(k, "PercentAssign") == 0) {
+        复合 = "%";
+    } else if (strcmp(k, "AmpAssign") == 0) {
+        复合 = "&";
+    } else if (strcmp(k, "PipeAssign") == 0) {
+        复合 = "|";
+    } else if (strcmp(k, "CaretAssign") == 0) {
+        复合 = "^";
+    } else if (strcmp(k, "ShlAssign") == 0) {
+        复合 = "<<";
+    } else if (strcmp(k, "ShrAssign") == 0) {
+        复合 = ">>";
+    }
+
+    if (len(复合) > 0) {
+        def:int 行 = 当前行();
+        def:int 列 = 当前列();
+        进();
+        def:int 右 = 解析赋值();
+        if (右 < 0) {
+            return -1;
+        }
+        if (!是左值(左)) {
+            报错("the left side of a compound assignment must be an lvalue (a variable or *pointer)");
+            return -1;
+        }
+        def:int e = 新表达式("assign", 行, 列);
+        场.表达式池[e].文本 = 复合;
+        场.表达式池[e].左 = 左;
+        场.表达式池[e].右 = 右;
+        return e;
+    }
+
+    if (是("Assign")) {
+        def:int 行 = 当前行();
+        def:int 列 = 当前列();
+        进();
+        def:int 右 = 解析赋值();
+        if (右 < 0) {
+            return -1;
+        }
+        if (!是左值(左)) {
+            报错("the left side of an assignment must be an lvalue (a variable or *pointer)");
+            return -1;
+        }
+        def:int e = 新表达式("assign", 行, 列);
+        场.表达式池[e].文本 = "=";
+        场.表达式池[e].左 = 左;
+        场.表达式池[e].右 = 右;
+        return e;
+    }
+    return 左;
+}
+
+def:int 解析表达式() {
+    return 解析赋值();
+}
+
+def:int 解析块() {
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+    def:int b = 新语句("block", 行, 列);
+    if (!吃("LBrace")) {
+        报错("expected \"{\"");
+    }
+    def:int 尾 = -1;
+    loop:while (!到末() && !是("RBrace")) {
+        def:int 前 = 场.位置;
+        def:int s = 解析语句();
+        if (s >= 0) {
+            if (场.语句池[b].子句 < 0) {
+                场.语句池[b].子句 = s;
+            } else {
+                场.语句池[尾].下一个 = s;
+            }
+            尾 = s;
+        }
+        if (场.位置 == 前) {
+            进();
+        }
+    }
+    if (!吃("RBrace")) {
+        报错("expected \"}\"");
+    }
+    return b;
+}
+
+def:int 解析变量() {
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+    进();
+    if (!吃("Colon")) {
+        报错("expected a colon after def");
+        return -1;
+    }
+    def:int s = 新语句("var", 行, 列);
+    def:bool 有常量 = 吃("KwConst");
+    def:int ty = 解析类型引用();
+    if (ty < 0) {
+        return -1;
+    }
+    场.语句池[s].类型 = ty;
+    if (场.引用池[ty].右值引用) {
+        报错("\"&&\" is only allowed on the parameter of a move constructor; write a normal variable or a \"&\" reference");
+        return -1;
+    }
+    if (有常量) {
+        if (场.引用池[ty].指针层 > 0 || 场.引用池[ty].引用) {
+            场.引用池[ty].常量 = true;
+        } else {
+            场.语句池[s].是常量 = true;
+        }
+    }
+    if (!是("Ident")) {
+        报错("expected a variable name");
+        return -1;
+    }
+    场.语句池[s].名字 = 当前文();
+    进();
+
+    if (是("LParen")) {
+        场.语句池[s].有构造语法 = true;
+        进();
+        def:int 实参头 = -1;
+        def:int 实参尾 = -1;
+        if (!是("RParen")) {
+            loop:while (true) {
+                def:int a = 解析表达式();
+                if (a < 0) {
+                    return -1;
+                }
+                if (实参头 < 0) {
+                    实参头 = a;
+                } else {
+                    场.表达式池[实参尾].下一个 = a;
+                }
+                实参尾 = a;
+                if (吃("Comma")) {
+                    continue;
+                }
+                break;
+            }
+        }
+        场.语句池[s].构造实参 = 实参头;
+        if (!吃("RParen")) {
+            报错("constructor argument list must end with \")\"");
+            return -1;
+        }
+        if (!吃("Semi")) {
+            报错("variable definition is missing the trailing \";\"");
+            return -1;
+        }
+        return s;
+    }
+
+    if (吃("Assign")) {
+        if (是("LBrace")) {
+            进();
+            场.语句池[s].花括号 = true;
+            场.语句池[s].有构造语法 = true;
+            def:int 花头 = -1;
+            def:int 花尾 = -1;
+            if (!是("RBrace")) {
+                loop:while (true) {
+                    def:int a = 解析表达式();
+                    if (a < 0) {
+                        return -1;
+                    }
+                    if (花头 < 0) {
+                        花头 = a;
+                    } else {
+                        场.表达式池[花尾].下一个 = a;
+                    }
+                    花尾 = a;
+                    if (吃("Comma")) {
+                        continue;
+                    }
+                    break;
+                }
+            }
+            场.语句池[s].构造实参 = 花头;
+            if (!吃("RBrace")) {
+                报错("initializer list must end with \"}\"");
+                return -1;
+            }
+        } else {
+            def:int 初值 = 解析表达式();
+            if (初值 < 0) {
+                return -1;
+            }
+            场.语句池[s].初值 = 初值;
+        }
+    } else if (场.语句池[s].是常量) {
+        报错("const variable must be initialized");
+        return -1;
+    } else if (!是("Semi")) {
+        报错("variable definition must be initialized");
+        return -1;
+    }
+    if (!吃("Semi")) {
+        报错("variable definition is missing the trailing \";\"");
+        return -1;
+    }
+    return s;
+}
+
+def:int 解析返回() {
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+    进();
+    def:int s = 新语句("return", 行, 列);
+    if (!是("Semi")) {
+        def:int e = 解析表达式();
+        if (e < 0) {
+            return -1;
+        }
+        场.语句池[s].表达式 = e;
+    }
+    if (!吃("Semi")) {
+        报错("return statement is missing the trailing \";\"");
+        return -1;
+    }
+    return s;
+}
+
+def:int 解析如果() {
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+    进();
+    if (!吃("LParen")) {
+        报错("expected \"(\" after if");
+        return -1;
+    }
+    def:int 条件 = 解析表达式();
+    if (条件 < 0) {
+        return -1;
+    }
+    if (!吃("RParen")) {
+        报错("if condition must end with \")\"");
+        return -1;
+    }
+    def:int 然后 = 解析语句();
+    def:int 否则 = -1;
+    if (吃("KwElse")) {
+        否则 = 解析语句();
+    }
+    def:int s = 新语句("if", 行, 列);
+    场.语句池[s].表达式 = 条件;
+    场.语句池[s].然后 = 然后;
+    场.语句池[s].否则 = 否则;
+    return s;
+}
+
+def:int 解析当() {
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+    进();
+    if (!吃("Colon")) {
+        报错("expected a colon after loop");
+        return -1;
+    }
+    if (是("KwFor")) {
+        return 解析循环();
+    }
+    if (!是("KwWhile")) {
+        报错("only while or for may follow loop:");
+        return -1;
+    }
+    进();
+    if (!吃("LParen")) {
+        报错("expected \"(\" after loop:while");
+        return -1;
+    }
+    def:int 条件 = 解析表达式();
+    if (条件 < 0) {
+        return -1;
+    }
+    if (!吃("RParen")) {
+        报错("loop condition must end with \")\"");
+        return -1;
+    }
+    def:int 体 = 解析语句();
+    def:int s = 新语句("while", 行, 列);
+    场.语句池[s].表达式 = 条件;
+    场.语句池[s].体 = 体;
+    return s;
+}
+
+def:int 解析循环() {
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+    进();
+    if (!吃("LParen")) {
+        报错("expected \"(\" after loop:for");
+        return -1;
+    }
+    def:int s = 新语句("for", 行, 列);
+
+    if (是("Semi")) {
+        进();
+    } else if (是("KwDef")) {
+        def:int 初始化 = 解析变量();
+        if (初始化 < 0) {
+            return -1;
+        }
+        场.语句池[s].初始化 = 初始化;
+    } else {
+        def:int 初始化式 = 解析表达式();
+        if (初始化式 < 0) {
+            return -1;
+        }
+        if (!吃("Semi")) {
+            报错("the init part of loop:for must end with \";\"");
+            return -1;
+        }
+        def:int st = 新语句("expr", 场.表达式池[初始化式].行, 场.表达式池[初始化式].列);
+        场.语句池[st].表达式 = 初始化式;
+        场.语句池[s].初始化 = st;
+    }
+
+    if (!是("Semi")) {
+        def:int 条件 = 解析表达式();
+        if (条件 < 0) {
+            return -1;
+        }
+        场.语句池[s].表达式 = 条件;
+    }
+    if (!吃("Semi")) {
+        报错("the condition part of loop:for must end with \";\"");
+        return -1;
+    }
+
+    if (!是("RParen")) {
+        def:int 步进 = 解析表达式();
+        if (步进 < 0) {
+            return -1;
+        }
+        场.语句池[s].步进 = 步进;
+    }
+    if (!吃("RParen")) {
+        报错("loop:for must end with \")\"");
+        return -1;
+    }
+
+    场.语句池[s].体 = 解析语句();
+    return s;
+}
+
+def:int 解析分支() {
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+    进();
+    if (!吃("LParen")) {
+        报错("expected \"(\" after switch");
+        return -1;
+    }
+    def:int 选择 = 解析表达式();
+    if (选择 < 0) {
+        return -1;
+    }
+    if (!吃("RParen")) {
+        报错("switch selector must end with \")\"");
+        return -1;
+    }
+    if (!吃("LBrace")) {
+        报错("switch needs a body \"{\"");
+        return -1;
+    }
+    def:int s = 新语句("switch", 行, 列);
+    场.语句池[s].表达式 = 选择;
+
+    def:int 值头 = -1;
+    def:int 值尾 = -1;
+    def:int 体头 = -1;
+    def:int 体尾 = -1;
+    loop:while (!到末() && !是("RBrace")) {
+        def:int 值 = -1;
+        if (吃("KwCase")) {
+            值 = 解析表达式();
+            if (值 < 0) {
+                return -1;
+            }
+        } else if (吃("KwDefault")) {
+            值 = 新表达式("case_default", 行, 列);
+        } else {
+            报错("only case or default labels may appear in a switch body");
+            return -1;
+        }
+        if (!吃("Colon")) {
+            报错("expected a colon after the case value");
+            return -1;
+        }
+        def:int 体 = 解析语句();
+        if (体 < 0) {
+            return -1;
+        }
+        if (值头 < 0) {
+            值头 = 值;
+        } else {
+            场.表达式池[值尾].下一个 = 值;
+        }
+        值尾 = 值;
+        if (体头 < 0) {
+            体头 = 体;
+        } else {
+            场.语句池[体尾].下一个 = 体;
+        }
+        体尾 = 体;
+    }
+    场.语句池[s].分支值 = 值头;
+    场.语句池[s].分支体 = 体头;
+    if (!吃("RBrace")) {
+        报错("expected \"}\"");
+    }
+    return s;
+}
+
+def:int 解析语句() {
+    def:string k = 当前种类();
+    if (strcmp(k, "LBrace") == 0) {
+        return 解析块();
+    }
+    if (strcmp(k, "KwIf") == 0) {
+        return 解析如果();
+    }
+    if (strcmp(k, "KwLoop") == 0) {
+        return 解析当();
+    }
+    if (strcmp(k, "KwSwitch") == 0) {
+        return 解析分支();
+    }
+    if (strcmp(k, "KwReturn") == 0) {
+        return 解析返回();
+    }
+    if (strcmp(k, "KwDef") == 0) {
+        return 解析变量();
+    }
+    if (strcmp(k, "KwFallthrough") == 0) {
+        def:int 行 = 当前行();
+        def:int 列 = 当前列();
+        进();
+        if (!吃("Semi")) {
+            报错("expected a semicolon after fallthrough");
+            return -1;
+        }
+        return 新语句("fallthrough", 行, 列);
+    }
+    if (strcmp(k, "KwWhile") == 0) {
+        报错("loops need the loop: prefix, e.g. loop:while (cond) { }");
+        return -1;
+    }
+    if (strcmp(k, "KwFor") == 0) {
+        报错("for loops are written loop:for, e.g. loop:for (def:int i = 0; i < 10; i += 1) { }");
+        return -1;
+    }
+    if (strcmp(k, "KwBreak") == 0) {
+        def:int 行 = 当前行();
+        def:int 列 = 当前列();
+        进();
+        if (!吃("Semi")) {
+            报错("expected a semicolon after break");
+            return -1;
+        }
+        return 新语句("break", 行, 列);
+    }
+    if (strcmp(k, "KwContinue") == 0) {
+        def:int 行 = 当前行();
+        def:int 列 = 当前列();
+        进();
+        if (!吃("Semi")) {
+            报错("expected a semicolon after continue");
+            return -1;
+        }
+        return 新语句("continue", 行, 列);
+    }
+    if (strcmp(k, "Semi") == 0) {
+        进();
+        return -1;
+    }
+
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+    def:int e = 解析表达式();
+    if (e < 0) {
+        return -1;
+    }
+    if (!吃("Semi")) {
+        报错("statement is missing the trailing \";\"");
+        return -1;
+    }
+    def:int s = 新语句("expr", 行, 列);
+    场.语句池[s].表达式 = e;
+    return s;
+}
+
+def:int 找类型号(string 名) {
+    def:int i = 0;
+    loop:while (i < 场.类型用) {
+        if (strcmp(场.类型池[i].名字, 名) == 0) {
+            return i;
+        }
+        i += 1;
+    }
+    return -1;
+}
+
+def:string* 待造名;
+def:string* 待造实;
+def:int 待造数 = 0;
+def:int 待造上 = 0;
+
+def:void 备待造() {
+    if (待造上 == 0) {
+        待造上 = 64;
+        待造名 = new string[待造上];
+        待造实 = new string[待造上];
+    }
+}
+
+def:bool 在待造(string 名) {
+    def:int i = 0;
+    loop:while (i < 待造数) {
+        if (strcmp(待造名[i], 名) == 0) {
+            return true;
+        }
+        i += 1;
+    }
+    return false;
+}
+
+def:void 入待造(string 实例名, string 实参) {
+    备待造();
+    if (待造数 >= 待造上) {
+        def:int 新上 = 待造上 * 2;
+        def:string* 新名 = new string[新上];
+        def:string* 新实 = new string[新上];
+        def:int i = 0;
+        loop:while (i < 待造数) {
+            新名[i] = 待造名[i];
+            新实[i] = 待造实[i];
+            i += 1;
+        }
+        待造名 = 新名;
+        待造实 = 新实;
+        待造上 = 新上;
+    }
+    待造名[待造数] = 实例名;
+    待造实[待造数] = 实参;
+    待造数 += 1;
+}
+
+def:string 特化(string 基名, string 实参) {
+    def:string 实例名 = concat(基名, concat("<", concat(实参, ">")));
+    if (找类型号(实例名) >= 0) {
+        return 实例名;
+    }
+    def:int b = 找类型号(基名);
+    if (b < 0) {
+        报错(concat("unknown generic type \"", concat(基名, "\"")));
+        return 基名;
+    }
+    if (strcmp(场.类型池[b].型参, "") == 0) {
+        def:string 非信 = concat("type \"", 基名);
+        非信 = concat(非信, "\" is not generic and cannot take type arguments");
+        报错(非信);
+        return 基名;
+    }
+    if (!在待造(实例名)) {
+        入待造(实例名, 实参);
+    }
+    return 实例名;
+}
+
+def:string 解析特化名(string 基名) {
+    进();
+    if (!是("Ident")) {
+        报错("expected a type argument");
+        return 基名;
+    }
+    def:string 实参 = 当前文();
+    进();
+    if (是("Lt")) {
+        报错("nested type arguments are not supported yet");
+        return 基名;
+    }
+    if (!吃("Gt")) {
+        报错("expected \">\" after the type argument");
+    }
+    return 特化(基名, 实参);
+}
+
+def:int 解析类型引用() {
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+    def:bool 无符号 = false;
+    def:bool 常量 = false;
+    if (吃("KwConst")) {
+        常量 = true;
+    }
+    if (吃("KwUnsigned")) {
+        无符号 = true;
+    }
+    if (!是("Ident")) {
+        报错("expected a type name");
+        return -1;
+    }
+    def:string 名 = 当前文();
+    进();
+    if (无符号) {
+        名 = concat("unsigned ", 名);
+    }
+    if (是("Lt")) {
+        名 = 解析特化名(名);
+    }
+    def:int 层 = 0;
+    def:bool 引用 = false;
+    def:bool 右值 = false;
+    loop:while (true) {
+        if (是("Star")) {
+            进();
+            层 += 1;
+            continue;
+        }
+        if (是("AmpAmp")) {
+            进();
+            if (引用) {
+                报错("too many \"&\" in the type");
+                return -1;
+            }
+            引用 = true;
+            右值 = true;
+            continue;
+        }
+        if (是("Amp")) {
+            进();
+            if (引用) {
+                右值 = true;
+                continue;
+            }
+            引用 = true;
+            continue;
+        }
+        break;
+    }
+    if (层 > 2) {
+        报错("at most two levels of indirection are supported (int / int* / int**)");
+        return -1;
+    }
+    if (层 > 0 && 引用) {
+        报错("reference to pointer (int*&) is not supported");
+        return -1;
+    }
+    if (层 > 0 && 右值) {
+        报错("rvalue reference to pointer (int*&&) is not supported");
+        return -1;
+    }
+    def:int r = 新引用(名, 层, 引用);
+    场.引用池[r].行 = 行;
+    场.引用池[r].列 = 列;
+    场.引用池[r].常量 = 常量;
+    场.引用池[r].右值引用 = 右值;
+    return r;
+}
+
+def:bool 解析函数余下(int f) {
+    if (!是("LParen")) {
+        报错("expected a parameter list \"(\" after the function name");
+        return false;
+    }
+    进();
+    def:int 形参头 = -1;
+    def:int 形参尾 = -1;
+    if (!是("RParen")) {
+        loop:while (true) {
+            def:int 参行 = 当前行();
+            def:int 参列 = 当前列();
+            def:int ty = 解析类型引用();
+            if (ty < 0) {
+                return false;
+            }
+            if (!是("Ident")) {
+                报错("expected a parameter name");
+                return false;
+            }
+            def:string 参名 = 当前文();
+            进();
+            def:int p = 新形参(ty, 参名, 参行, 参列);
+            if (形参头 < 0) {
+                形参头 = p;
+            } else {
+                场.形参池[形参尾].下一个 = p;
+            }
+            形参尾 = p;
+            if (吃("Comma")) {
+                continue;
+            }
+            break;
+        }
+    }
+    if (!吃("RParen")) {
+        报错("parameter list must end with \")\"");
+        return false;
+    }
+    场.函数池[f].形参 = 形参头;
+
+    loop:while (true) {
+        if (吃("KwConst")) {
+            场.函数池[f].是常量 = true;
+            continue;
+        }
+        if (吃("KwOverride")) {
+            场.函数池[f].是重写 = true;
+            continue;
+        }
+        break;
+    }
+
+    if (是("Colon")) {
+        进();
+        def:int 初头 = -1;
+        def:int 初尾 = -1;
+        loop:while (true) {
+            if (!是("Ident")) {
+                报错("expected a member name in the member initializer list");
+                return false;
+            }
+            def:int 初行 = 当前行();
+            def:int 初列 = 当前列();
+            def:string 初名 = 当前文();
+            进();
+            def:int 实头 = -1;
+            def:int 实尾 = -1;
+            def:bool 花括号 = false;
+            if (是("LBrace")) {
+                花括号 = true;
+                进();
+            } else if (!是("LParen")) {
+                报错("expected \"(\" after the member name in the member initializer list");
+                return false;
+            } else {
+                进();
+            }
+            def:string 收尾种 = "RParen";
+            if (花括号) {
+                收尾种 = "RBrace";
+            }
+            if (!是(收尾种)) {
+                loop:while (true) {
+                    def:int a = 解析表达式();
+                    if (a < 0) {
+                        return false;
+                    }
+                    if (实头 < 0) {
+                        实头 = a;
+                    } else {
+                        场.表达式池[实尾].下一个 = a;
+                    }
+                    实尾 = a;
+                    if (吃("Comma")) {
+                        continue;
+                    }
+                    break;
+                }
+            }
+            if (!吃(收尾种)) {
+                if (花括号) {
+                    报错("expected \"}\" after the member initializer arguments");
+                } else {
+                    报错("expected \")\" after the member initializer arguments");
+                }
+                return false;
+            }
+            def:int s = 新语句("minit", 初行, 初列);
+            场.语句池[s].名字 = 初名;
+            场.语句池[s].构造实参 = 实头;
+            if (初头 < 0) {
+                初头 = s;
+            } else {
+                场.语句池[初尾].下一个 = s;
+            }
+            初尾 = s;
+            if (吃("Comma")) {
+                continue;
+            }
+            break;
+        }
+        场.函数池[f].成员初 = 初头;
+    }
+
+    if (!是("LBrace")) {
+        报错("function definition needs a body \"{\"");
+        return false;
+    }
+    def:int 体 = 解析块();
+    if (体 < 0) {
+        return false;
+    }
+    场.函数池[f].体 = 体;
+    return true;
+}
+
+def:int 形参数(int f) {
+    def:int n = 0;
+    def:int p = 场.函数池[f].形参;
+    loop:while (p >= 0) {
+        n += 1;
+        p = 场.形参池[p].下一个;
+    }
+    return n;
+}
+
+def:bool 形参是自身引用(int f, string 类型名) {
+    if (形参数(f) != 1) {
+        return false;
+    }
+    def:int p = 场.函数池[f].形参;
+    if (场.引用池[场.形参池[p].类型].指针层 != 0) {
+        return false;
+    }
+    if (!场.引用池[场.形参池[p].类型].引用) {
+        return false;
+    }
+    return strcmp(场.引用池[场.形参池[p].类型].名, 类型名) == 0;
+}
+
+def:bool 形参有右值引用(int f) {
+    def:int p = 场.函数池[f].形参;
+    loop:while (p >= 0) {
+        if (场.引用池[场.形参池[p].类型].右值引用) {
+            return true;
+        }
+        p = 场.形参池[p].下一个;
+    }
+    return false;
+}
+
+def:bool 构造重复(int 录号, int f) {
+    def:int g = 场.类型池[录号].方法;
+    loop:while (g >= 0) {
+        if (场.函数池[g].是构造 && 形参数(g) == 形参数(f)) {
+            def:bool 同 = true;
+            def:int a = 场.函数池[g].形参;
+            def:int b = 场.函数池[f].形参;
+            loop:while (a >= 0 && b >= 0) {
+                if (strcmp(类型文本(场.形参池[a].类型), 类型文本(场.形参池[b].类型)) != 0) {
+                    同 = false;
+                    break;
+                }
+                a = 场.形参池[a].下一个;
+                b = 场.形参池[b].下一个;
+            }
+            if (同) {
+                return true;
+            }
+        }
+        g = 场.函数池[g].下一个;
+    }
+    return false;
+}
+
+def:int 解析类型定义(string 种类, int 始行, int 始列) {
+    def:int 起号 = 场.位置;
+    if (!是("Ident")) {
+        报错("missing type name");
+        return -1;
+    }
+    def:string 名字 = 当前文();
+    进();
+    def:string 型参 = "";
+    if (吃("Lt")) {
+        if (!是("Ident")) {
+            报错("expected a type parameter name");
+            return -1;
+        }
+        型参 = 当前文();
+        进();
+        if (!吃("Gt")) {
+            报错("expected \">\" after the type parameter");
+            return -1;
+        }
+        if (是("Comma")) {
+            报错("at most one type parameter is supported");
+            return -1;
+        }
+    }
+    if (!吃("LBrace")) {
+        报错("type definition needs \"{\" to open the member list");
+        return -1;
+    }
+    def:int t = 新类型(种类, 名字, 始行, 始列);
+    场.类型池[t].型参 = 型参;
+    if (strcmp(型参, "") != 0) {
+        if (找类型号(型参) < 0) {
+            新类型("struct", 型参, 始行, 始列);
+        }
+    }
+    def:int 字段尾 = -1;
+    def:int 方法尾 = -1;
+    def:int 枚举尾 = -1;
+
+    if (strcmp(种类, "enum") == 0) {
+        if (是("RBrace")) {
+            报错("an enum needs at least one enumerator");
+            return -1;
+        }
+        loop:while (true) {
+            if (!是("Ident")) {
+                报错("expected an enumerator name");
+                return -1;
+            }
+            def:int s = 新串(当前文());
+            进();
+            if (场.类型池[t].枚举 < 0) {
+                场.类型池[t].枚举 = s;
+            } else {
+                场.串池[枚举尾].下一个 = s;
+            }
+            枚举尾 = s;
+            if (吃("Comma")) {
+                if (是("RBrace")) {
+                    break;
+                }
+                continue;
+            }
+            break;
+        }
+    } else {
+        loop:while (!到末() && !是("RBrace")) {
+            if (!是("KwDef")) {
+                报错("member declaration must start with def:, e.g. def:int x;");
+                loop:while (!到末() && !是("Semi") && !是("RBrace")) {
+                    进();
+                }
+                吃("Semi");
+                continue;
+            }
+            进();
+            if (!吃("Colon")) {
+                报错("expected a colon after def");
+                return -1;
+            }
+
+            if (是("Tilde")) {
+                def:int 析行 = 当前行();
+                def:int 析列 = 当前列();
+                进();
+                if (!是("Ident")) {
+                    报错("expected the type name after \"~\"");
+                    return -1;
+                }
+                def:string 析名 = 当前文();
+                进();
+                if (strcmp(析名, 名字) != 0) {
+                    报错("destructor name must match the type name");
+                }
+                def:int f = 新函数(名字, 析行, 析列);
+                场.函数池[f].返回类型 = 新引用("void", 0, false);
+                场.函数池[f].是析构 = true;
+                if (!解析函数余下(f)) {
+                    return -1;
+                }
+                if (场.类型池[t].方法 < 0) {
+                    场.类型池[t].方法 = f;
+                } else {
+                    场.函数池[方法尾].下一个 = f;
+                }
+                方法尾 = f;
+                continue;
+            }
+
+            def:int 成员行 = 当前行();
+            def:int 成员列 = 当前列();
+            def:int 成员类型 = 解析类型引用();
+            if (成员类型 < 0) {
+                return -1;
+            }
+
+            if (是("LParen")) {
+                if (场.引用池[成员类型].指针层 > 0 || strcmp(场.引用池[成员类型].名, 名字) != 0) {
+                    def:string 构信 = concat("a constructor must be named after its type: def:", 名字);
+                    构信 = concat(构信, "(...); a method needs a return type, e.g. def:int 名字(...)");
+                    报错(构信);
+                }
+                def:int f = 新函数(名字, 成员行, 成员列);
+                场.函数池[f].返回类型 = 新引用("void", 0, false);
+                场.函数池[f].是构造 = true;
+                if (!解析函数余下(f)) {
+                    return -1;
+                }
+                def:int 首参 = 场.函数池[f].形参;
+                if (形参是自身引用(f, 名字)) {
+                    if (场.引用池[场.形参池[首参].类型].右值引用) {
+                        场.函数池[f].是移动构造 = true;
+                        场.函数池[f].是拷贝构造 = false;
+                    } else {
+                        场.函数池[f].是拷贝构造 = true;
+                        场.函数池[f].是移动构造 = false;
+                    }
+                } else if (形参有右值引用(f)) {
+                    def:string 实信 = concat("\"&&\" is only allowed on the parameter of a move constructor: def:", 名字);
+                    实信 = concat(实信, concat("(", concat(名字, "&& 其他) { }")));
+                    报错(实信);
+                } else if (构造重复(t, f)) {
+                    def:string 重信 = concat("type \"", 名字);
+                    重信 = concat(重信, "\" already has a constructor with the same parameter types");
+                    报错(重信);
+                }
+                if (场.类型池[t].方法 < 0) {
+                    场.类型池[t].方法 = f;
+                } else {
+                    场.函数池[方法尾].下一个 = f;
+                }
+                方法尾 = f;
+                continue;
+            }
+
+            def:bool 是赋值符 = false;
+            def:string 成员名 = "";
+            if (是("Ident") && strcmp(当前文(), "operator") == 0) {
+                进();
+                if (!吃("Assign")) {
+                    def:string 符信 = concat("only operator= may be defined: def:void operator=(const ", 名字);
+                    符信 = concat(符信, "& 其他) { }");
+                    报错(符信);
+                    return -1;
+                }
+                是赋值符 = true;
+                成员名 = "operator=";
+            } else {
+                if (!是("Ident")) {
+                    报错("missing member name");
+                    return -1;
+                }
+                成员名 = 当前文();
+                进();
+            }
+
+            if (是("LParen")) {
+                def:int f = 新函数(成员名, 成员行, 成员列);
+                场.函数池[f].返回类型 = 成员类型;
+                if (!解析函数余下(f)) {
+                    return -1;
+                }
+                if (是赋值符) {
+                    def:bool 合 = 形参是自身引用(f, 名字) && strcmp(场.引用池[成员类型].名, "void") == 0;
+                    if (!合) {
+                        def:string 赋信 = concat("operator= must look like def:void operator=(const ", 名字);
+                        赋信 = concat(赋信, "& 其他) { } or def:void operator=(");
+                        赋信 = concat(赋信, concat(名字, "&& 其他) { }"));
+                        报错(赋信);
+                    } else {
+                        def:int 首参 = 场.函数池[f].形参;
+                        def:bool 右赋 = 场.引用池[场.形参池[首参].类型].右值引用;
+                        def:bool 已有 = false;
+                        def:int m2 = 场.类型池[t].方法;
+                        loop:while (m2 >= 0) {
+                            if (右赋 && 场.函数池[m2].是移动赋值) {
+                                已有 = true;
+                            }
+                            if (!右赋 && 场.函数池[m2].是拷贝赋值) {
+                                已有 = true;
+                            }
+                            m2 = 场.函数池[m2].下一个;
+                        }
+                        if (已有) {
+                            def:string 重赋 = concat("type \"", 名字);
+                            if (右赋) {
+                                重赋 = concat(重赋, "\" already has a move assignment operator");
+                            } else {
+                                重赋 = concat(重赋, "\" already has a copy assignment operator");
+                            }
+                            报错(重赋);
+                        } else if (右赋) {
+                            场.函数池[f].是移动赋值 = true;
+                        } else {
+                            场.函数池[f].是拷贝赋值 = true;
+                        }
+                    }
+                } else if (形参有右值引用(f)) {
+                    def:string 实信 = concat("\"&&\" is only allowed on the parameter of a move constructor: def:", 名字);
+                    实信 = concat(实信, concat("(", concat(名字, "&& 其他) { }")));
+                    报错(实信);
+                }
+                if (场.类型池[t].方法 < 0) {
+                    场.类型池[t].方法 = f;
+                } else {
+                    场.函数池[方法尾].下一个 = f;
+                }
+                方法尾 = f;
+                continue;
+            }
+
+            if (是赋值符) {
+                def:string 缺信 = concat("operator= needs a parameter list: def:void operator=(const ", 名字);
+                缺信 = concat(缺信, "& 其他) { }");
+                报错(缺信);
+                return -1;
+            }
+
+            def:int fd = 新字段(成员类型, 成员名, 成员行, 成员列);
+            if (场.类型池[t].字段 < 0) {
+                场.类型池[t].字段 = fd;
+            } else {
+                场.字段池[字段尾].下一个 = fd;
+            }
+            字段尾 = fd;
+            if (!吃("Semi")) {
+                报错("member declaration is missing the trailing \";\"");
+                return -1;
+            }
+        }
+    }
+
+    if (!吃("RBrace")) {
+        报错("type definition is missing \"}\"");
+        return -1;
+    }
+    if (是("Semi")) {
+        报错("no semicolon after the closing brace of a type definition");
+        进();
+    }
+    if (strcmp(型参, "") != 0) {
+        def:记号* 首 = &场.记号们[起号];
+        def:记号* 尾 = &场.记号们[场.位置 - 1];
+        def:int 起址 = 首.起址;
+        def:int 止址 = 尾.起址 + 尾.长度;
+        场.类型池[t].定义文 = substr(场.源码, 起址, 止址 - 起址);
+    }
+    return t;
+}
+
+def:int 尖位置(string 名) {
+    def:int n = len(名);
+    def:int i = 0;
+    loop:while (i < n) {
+        if (char_at(名, i) == 60) {
+            return i;
+        }
+        i += 1;
+    }
+    return -1;
+}
+
+def:void 造实例(int 基号, string 实例名, string 实参) {
+    def:string 参名 = 场.类型池[基号].型参;
+    def:string 文 = 场.类型池[基号].定义文;
+    if (strcmp(文, "") == 0) {
+        报错(concat("cannot specialize type \"", 场.类型池[基号].名字));
+        return;
+    }
+    def:int 上 = len(文) + 16;
+    def:记号* 甲 = new 记号[上];
+    def:int 错 = 0;
+    def:int 数 = 词法分析(文, 甲, 上, &错);
+    def:string 新源 = "";
+    def:int i = 0;
+    loop:while (i < 数) {
+        def:string 词 = substr(文, 甲[i].起址, 甲[i].长度);
+        if (strcmp(甲[i].种类, "Ident") == 0) {
+            if (strcmp(词, 参名) == 0) {
+                词 = 实参;
+            }
+        }
+        新源 = concat(新源, concat(词, " "));
+        i += 1;
+    }
+    def:int 上2 = len(新源) + 16;
+    def:记号* 乙 = new 记号[上2];
+    def:int 错2 = 0;
+    def:int 数2 = 词法分析(新源, 乙, 上2, &错2);
+    def:记号* 旧记 = 场.记号们;
+    def:int 旧个 = 场.个数;
+    def:int 旧位 = 场.位置;
+    def:string 旧源 = 场.源码;
+    场.源码 = 新源;
+    场.记号们 = 乙;
+    场.个数 = 数2;
+    场.位置 = 0;
+    def:int t = 解析类型定义(场.类型池[基号].种类, 场.类型池[基号].行, 场.类型池[基号].列);
+    if (t >= 0) {
+        场.类型池[t].名字 = 实例名;
+    }
+    场.源码 = 旧源;
+    场.记号们 = 旧记;
+    场.个数 = 旧个;
+    场.位置 = 旧位;
+}
+
+def:void 处理待造() {
+    loop:while (待造数 > 0) {
+        def:string 实例名 = 待造名[0];
+        def:string 实参 = 待造实[0];
+        def:int i = 1;
+        loop:while (i < 待造数) {
+            待造名[i - 1] = 待造名[i];
+            待造实[i - 1] = 待造实[i];
+            i += 1;
+        }
+        待造数 -= 1;
+        if (找类型号(实例名) >= 0) {
+            continue;
+        }
+        def:int 尖 = 尖位置(实例名);
+        if (尖 < 0) {
+            continue;
+        }
+        def:int b = 找类型号(substr(实例名, 0, 尖));
+        if (b < 0) {
+            continue;
+        }
+        造实例(b, 实例名, 实参);
+    }
+}
+
+pub def:模块 模块场;
+def:int 模块导入尾 = -1;
+def:int 模块类型尾 = -1;
+def:int 模块全局尾 = -1;
+def:int 模块函数尾 = -1;
+
+def:void 挂导入(int m) {
+    if (模块场.导入 < 0) {
+        模块场.导入 = m;
+    } else {
+        场.导入池[模块导入尾].下一个 = m;
+    }
+    模块导入尾 = m;
+}
+
+def:void 挂类型(int t) {
+    if (模块场.类型 < 0) {
+        模块场.类型 = t;
+    } else {
+        场.类型池[模块类型尾].下一个 = t;
+    }
+    模块类型尾 = t;
+}
+
+def:void 挂全局(int g) {
+    if (模块场.全局 < 0) {
+        模块场.全局 = g;
+    } else {
+        场.全局池[模块全局尾].下一个 = g;
+    }
+    模块全局尾 = g;
+}
+
+def:void 挂函数(int f) {
+    if (模块场.函数 < 0) {
+        模块场.函数 = f;
+    } else {
+        场.函数池[模块函数尾].下一个 = f;
+    }
+    模块函数尾 = f;
+}
+
+def:void 跳过声明() {
+    loop:while (!到末()) {
+        if (是("KwDef")) {
+            return;
+        }
+        if (是("RBrace")) {
+            进();
+            return;
+        }
+        进();
+    }
+}
+
+def:string 解析点路径() {
+    if (!是("Ident")) {
+        报错("expected a module path, e.g. include tools;");
+        return "";
+    }
+    def:string 路径 = 当前文();
+    进();
+    loop:while (吃("Dot")) {
+        if (!是("Ident")) {
+            报错("expected a name after \".\" in the module path");
+            return "";
+        }
+        路径 = concat(concat(路径, "."), 当前文());
+        进();
+    }
+    return 路径;
+}
+
+def:void 解析导入(bool 是from) {
+    def:int 行 = 当前行();
+    def:int 列 = 当前列();
+    def:string 路径 = "";
+    def:int 符号头 = -1;
+    def:int 符号尾 = -1;
+
+    if (是from) {
+        进();
+        路径 = 解析点路径();
+        if (len(路径) == 0) {
+            return;
+        }
+        if (!吃("KwInclude")) {
+            报错("expected include after the from path");
+            return;
+        }
+        if (!是("Ident")) {
+            报错("expected a symbol list after from ... include");
+            return;
+        }
+        loop:while (true) {
+            if (!是("Ident")) {
+                报错("expected a symbol name");
+                return;
+            }
+            def:int s = 新串(当前文());
+            进();
+            if (符号头 < 0) {
+                符号头 = s;
+            } else {
+                场.串池[符号尾].下一个 = s;
+            }
+            符号尾 = s;
+            if (吃("Comma")) {
+                continue;
+            }
+            break;
+        }
+    } else {
+        进();
+        路径 = 解析点路径();
+        if (len(路径) == 0) {
+            return;
+        }
+    }
+
+    if (!吃("Semi")) {
+        报错("import statement is missing the trailing \";\"");
+        return;
+    }
+    def:int m = 新导入(路径, 是from, 行, 列);
+    场.导入池[m].符号 = 符号头;
+    挂导入(m);
+}
+
+pub def:void 解析模块(string 默认名) {
+    模块场.名字 = 默认名;
+    模块场.导入 = -1;
+    模块场.类型 = -1;
+    模块场.全局 = -1;
+    模块场.函数 = -1;
+    模块导入尾 = -1;
+    模块类型尾 = -1;
+    模块全局尾 = -1;
+    模块函数尾 = -1;
+
+    loop:while (!到末()) {
+        def:bool 是导出 = false;
+        if (吃("KwPub")) {
+            是导出 = true;
+        }
+
+        if (是("KwModule")) {
+            def:int 行 = 当前行();
+            def:int 列 = 当前列();
+            进();
+            if (!是("Ident")) {
+                报错("expected a module name after module");
+                跳过声明();
+                continue;
+            }
+            模块场.名字 = 当前文();
+            进();
+            if (!吃("Semi")) {
+                报错("module declaration is missing a semicolon");
+            }
+            continue;
+        }
+        if (是("KwInclude")) {
+            解析导入(false);
+            continue;
+        }
+        if (是("KwFrom")) {
+            解析导入(true);
+            continue;
+        }
+        if (!是("KwDef")) {
+            报错("only declarations may appear at top level; start with def:");
+            跳过声明();
+            continue;
+        }
+
+        def:int 定义行 = 当前行();
+        def:int 定义列 = 当前列();
+        进();
+        if (!吃("Colon")) {
+            报错("expected a colon after def");
+            跳过声明();
+            continue;
+        }
+
+        if (是("KwClass") || 是("KwStruct") || 是("KwEnum")) {
+            def:int 始行 = 当前行();
+            def:int 始列 = 当前列();
+            def:string 种类 = "struct";
+            if (是("KwClass")) {
+                种类 = "class";
+            }
+            if (是("KwEnum")) {
+                种类 = "enum";
+            }
+            进();
+            def:int t = 解析类型定义(种类, 始行, 始列);
+            if (t >= 0) {
+                场.类型池[t].是导出 = 是导出;
+                挂类型(t);
+            } else {
+                跳过声明();
+            }
+            continue;
+        }
+        if (是("KwMacro")) {
+            报错("a macro is written def:macro name body (body runs to the end of the line)");
+            跳过声明();
+            continue;
+        }
+
+        def:bool 全局常量 = false;
+        if (吃("KwConst")) {
+            全局常量 = true;
+        }
+        def:int 返回类型 = 解析类型引用();
+        if (返回类型 < 0) {
+            跳过声明();
+            continue;
+        }
+        if (!是("Ident")) {
+            if (全局常量) {
+                报错("expected a constant name");
+            } else {
+                报错("expected a function or variable name");
+            }
+            跳过声明();
+            continue;
+        }
+        def:string 名字 = 当前文();
+        进();
+
+        if (是("LParen") && !全局常量) {
+            def:int f = 新函数(名字, 定义行, 定义列);
+            场.函数池[f].返回类型 = 返回类型;
+            if (!解析函数余下(f)) {
+                跳过声明();
+                continue;
+            }
+            场.函数池[f].是导出 = 是导出;
+            挂函数(f);
+            continue;
+        }
+
+        def:int g = 新全局(返回类型, 名字, 定义行, 定义列);
+        场.全局池[g].是常量 = 全局常量;
+        场.全局池[g].是导出 = 是导出;
+        if (吃("Assign")) {
+            def:int 初值 = 解析表达式();
+            if (初值 < 0) {
+                跳过声明();
+                continue;
+            }
+            场.全局池[g].初值 = 初值;
+        } else if (全局常量) {
+            报错("a module-level const must be initialized");
+            跳过声明();
+            continue;
+        } else if (!是("Semi")) {
+            报错("a module-level variable must be initialized or ended with \";\"");
+            跳过声明();
+            continue;
+        }
+        if (!吃("Semi")) {
+            报错("module-level variable definition is missing the trailing \";\"");
+            跳过声明();
+            continue;
+        }
+        挂全局(g);
+    }
+    处理待造();
+}
+
+def:string 两位十六进制(int v) {
+    def:string 表 = "0123456789abcdef";
+    def:string r = new string[3];
+    set_char(r, 0, char_at(表, (v / 16) & 15));
+    set_char(r, 1, char_at(表, v & 15));
+    set_char(r, 2, 0);
+    return r;
+}
+
+def:void 出位置(int 行, int 列) {
+    出("@");
+    出(to_string(行));
+    出(":");
+    出(to_string(列));
+}
+
+def:void 转义出(string s) {
+    def:int n = len(s);
+    def:int i = 0;
+    loop:while (i < n) {
+        def:int c = char_at(s, i);
+        if (c == 10) {
+            出("\\n");
+        } else if (c == 9) {
+            出("\\t");
+        } else if (c == 13) {
+            出("\\r");
+        } else if (c == 92) {
+            出("\\\\");
+        } else if (c == 34) {
+            出("\\\"");
+        } else if (c == 0) {
+            出("\\0");
+        } else if (c < 32) {
+            出("\\x");
+            出(两位十六进制(c));
+        } else {
+            输.加字节(c);
+        }
+        i += 1;
+    }
+}
+
+def:string 类型文本(int r) {
+    if (r < 0) {
+        return "-";
+    }
+    def:string s = "";
+    if (场.引用池[r].常量) {
+        s = "const ";
+    }
+    s = concat(s, 场.引用池[r].名);
+    def:int i = 0;
+    loop:while (i < 场.引用池[r].指针层) {
+        s = concat(s, "*");
+        i += 1;
+    }
+    if (场.引用池[r].引用) {
+        if (场.引用池[r].右值引用) {
+            s = concat(s, "&&");
+        } else {
+            s = concat(s, "&");
+        }
+    }
+    return s;
+}
+
+def:void 转表达式(int i) {
+    if (i < 0) {
+        出("-");
+        return;
+    }
+    def:string k = 场.表达式池[i].种类;
+    def:int 行 = 场.表达式池[i].行;
+    def:int 列 = 场.表达式池[i].列;
+
+    if (strcmp(k, "int") == 0) {
+        出("(int ");
+        出(to_string(场.表达式池[i].整值));
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "float") == 0) {
+        出("(float ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "char") == 0) {
+        出("(char ");
+        出(to_string(场.表达式池[i].整值));
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "str") == 0) {
+        出("(str \"");
+        转义出(场.表达式池[i].文本);
+        出("\" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "bool") == 0) {
+        出("(bool ");
+        if (场.表达式池[i].布尔值) {
+            出("true");
+        } else {
+            出("false");
+        }
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "null") == 0) {
+        出("(null ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "name") == 0) {
+        出("(name ");
+        出(场.表达式池[i].文本);
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "call") == 0) {
+        出("(call ");
+        出(场.表达式池[i].文本);
+        出(" (");
+        def:int a = 场.表达式池[i].实参;
+        def:int 首 = 1;
+        loop:while (a >= 0) {
+            if (首 == 0) {
+                出(" ");
+            }
+            首 = 0;
+            转表达式(a);
+            a = 场.表达式池[a].下一个;
+        }
+        出(") ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "unary") == 0) {
+        出("(unary ");
+        出(场.表达式池[i].文本);
+        出(" ");
+        转表达式(场.表达式池[i].左);
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "binary") == 0) {
+        出("(binary ");
+        出(场.表达式池[i].文本);
+        出(" ");
+        转表达式(场.表达式池[i].左);
+        出(" ");
+        转表达式(场.表达式池[i].右);
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "ternary") == 0) {
+        出("(ternary ");
+        转表达式(场.表达式池[i].条件);
+        出(" ");
+        转表达式(场.表达式池[i].左);
+        出(" ");
+        转表达式(场.表达式池[i].右);
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "assign") == 0) {
+        出("(assign ");
+        出(场.表达式池[i].文本);
+        出(" ");
+        转表达式(场.表达式池[i].左);
+        出(" ");
+        转表达式(场.表达式池[i].右);
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "index") == 0) {
+        出("(index ");
+        转表达式(场.表达式池[i].左);
+        出(" ");
+        转表达式(场.表达式池[i].右);
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "member") == 0) {
+        出("(member ");
+        转表达式(场.表达式池[i].左);
+        出(" ");
+        出(场.表达式池[i].文本);
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "new") == 0) {
+        出("(new ");
+        出(场.表达式池[i].文本);
+        出(" ");
+        转表达式(场.表达式池[i].实参);
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "delete") == 0) {
+        出("(delete ");
+        转表达式(场.表达式池[i].左);
+        出(" ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    出("(expr? ");
+    出位置(行, 列);
+    出(")");
+}
+
+def:void 转语句(int i) {
+    if (i < 0) {
+        出("-");
+        return;
+    }
+    def:string k = 场.语句池[i].种类;
+    def:int 行 = 场.语句池[i].行;
+    def:int 列 = 场.语句池[i].列;
+
+    if (strcmp(k, "block") == 0) {
+        出("(block ");
+        出位置(行, 列);
+        def:int c = 场.语句池[i].子句;
+        loop:while (c >= 0) {
+            出(" ");
+            转语句(c);
+            c = 场.语句池[c].下一个;
+        }
+        出(")");
+        return;
+    }
+    if (strcmp(k, "expr") == 0) {
+        出("(expr ");
+        出位置(行, 列);
+        出(" ");
+        转表达式(场.语句池[i].表达式);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "return") == 0) {
+        出("(return ");
+        出位置(行, 列);
+        出(" ");
+        转表达式(场.语句池[i].表达式);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "var") == 0) {
+        出("(var ");
+        出(类型文本(场.语句池[i].类型));
+        出(" ");
+        出(场.语句池[i].名字);
+        出(" ");
+        出位置(行, 列);
+        if (场.语句池[i].是常量) {
+            出(" (const)");
+        }
+        if (场.语句池[i].有构造语法) {
+            出(" (ctor (");
+            def:int a = 场.语句池[i].构造实参;
+            def:int 首 = 1;
+            loop:while (a >= 0) {
+                if (首 == 0) {
+                    出(" ");
+                }
+                首 = 0;
+                转表达式(a);
+                a = 场.表达式池[a].下一个;
+            }
+            出("))");
+        }
+        if (场.语句池[i].初值 >= 0) {
+            出(" (init ");
+            转表达式(场.语句池[i].初值);
+            出(")");
+        }
+        出(")");
+        return;
+    }
+    if (strcmp(k, "if") == 0) {
+        出("(if ");
+        出位置(行, 列);
+        出(" ");
+        转表达式(场.语句池[i].表达式);
+        出(" ");
+        转语句(场.语句池[i].然后);
+        出(" ");
+        转语句(场.语句池[i].否则);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "while") == 0) {
+        出("(while ");
+        出位置(行, 列);
+        出(" ");
+        转表达式(场.语句池[i].表达式);
+        出(" ");
+        转语句(场.语句池[i].体);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "for") == 0) {
+        出("(for ");
+        出位置(行, 列);
+        出(" (init ");
+        转语句(场.语句池[i].初始化);
+        出(") (cond ");
+        转表达式(场.语句池[i].表达式);
+        出(") (step ");
+        转表达式(场.语句池[i].步进);
+        出(") ");
+        转语句(场.语句池[i].体);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "switch") == 0) {
+        出("(switch ");
+        出位置(行, 列);
+        出(" ");
+        转表达式(场.语句池[i].表达式);
+        def:int v = 场.语句池[i].分支值;
+        def:int b = 场.语句池[i].分支体;
+        loop:while (b >= 0) {
+            出(" (case ");
+            if (v >= 0) {
+                if (strcmp(场.表达式池[v].种类, "case_default") == 0) {
+                    出("default");
+                } else {
+                    转表达式(v);
+                }
+                v = 场.表达式池[v].下一个;
+            } else {
+                出("default");
+            }
+            出(" ");
+            转语句(b);
+            出(")");
+            b = 场.语句池[b].下一个;
+        }
+        出(")");
+        return;
+    }
+    if (strcmp(k, "fallthrough") == 0) {
+        出("(fallthrough ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "break") == 0) {
+        出("(break ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    if (strcmp(k, "continue") == 0) {
+        出("(continue ");
+        出位置(行, 列);
+        出(")");
+        return;
+    }
+    出("(stmt? ");
+    出位置(行, 列);
+    出(")");
+}
+
+def:void 转函数(int i) {
+    出("(func ");
+    出(场.函数池[i].名字);
+    出(" (ret ");
+    出(类型文本(场.函数池[i].返回类型));
+    出(") ");
+    出位置(场.函数池[i].行, 场.函数池[i].列);
+    if (场.函数池[i].是构造) {
+        出(" (ctor)");
+    }
+    if (场.函数池[i].是析构) {
+        出(" (dtor)");
+    }
+    if (场.函数池[i].是导出) {
+        出(" (pub)");
+    }
+    if (场.函数池[i].是常量) {
+        出(" (const)");
+    }
+    if (场.函数池[i].是重写) {
+        出(" (override)");
+    }
+    def:int p = 场.函数池[i].形参;
+    loop:while (p >= 0) {
+        出(" (param ");
+        出(类型文本(场.形参池[p].类型));
+        出(" ");
+        出(场.形参池[p].名字);
+        出(" ");
+        出位置(场.形参池[p].行, 场.形参池[p].列);
+        出(")");
+        p = 场.形参池[p].下一个;
+    }
+    出(" ");
+    转语句(场.函数池[i].体);
+    出(")");
+}
+
+def:void 转类型(int i) {
+    出("(type ");
+    出(场.类型池[i].种类);
+    出(" ");
+    出(场.类型池[i].名字);
+    出(" ");
+    出位置(场.类型池[i].行, 场.类型池[i].列);
+    if (场.类型池[i].是导出) {
+        出(" (pub)");
+    }
+    def:int f = 场.类型池[i].字段;
+    loop:while (f >= 0) {
+        出(" (field ");
+        出(类型文本(场.字段池[f].类型));
+        出(" ");
+        出(场.字段池[f].名字);
+        出(" ");
+        出位置(场.字段池[f].行, 场.字段池[f].列);
+        出(")");
+        f = 场.字段池[f].下一个;
+    }
+    def:int e = 场.类型池[i].枚举;
+    loop:while (e >= 0) {
+        出(" (enum ");
+        出(场.串池[e].值);
+        出(")");
+        e = 场.串池[e].下一个;
+    }
+    def:int m = 场.类型池[i].方法;
+    loop:while (m >= 0) {
+        出(" (method ");
+        转函数(m);
+        出(")");
+        m = 场.函数池[m].下一个;
+    }
+    出(")");
+}
+
+def:void 转全局(int i) {
+    出("(global ");
+    出(类型文本(场.全局池[i].类型));
+    出(" ");
+    出(场.全局池[i].名字);
+    出(" ");
+    出位置(场.全局池[i].行, 场.全局池[i].列);
+    if (场.全局池[i].是导出) {
+        出(" (pub)");
+    }
+    if (场.全局池[i].是常量) {
+        出(" (const)");
+    }
+    if (场.全局池[i].初值 >= 0) {
+        出(" (init ");
+        转表达式(场.全局池[i].初值);
+        出(")");
+    }
+    出(")");
+}
+
+def:void 转导入(int i) {
+    出("  ");
+    if (场.导入池[i].是from) {
+        出("(from ");
+        出(场.导入池[i].路径);
+        出(" (");
+        def:int s = 场.导入池[i].符号;
+        def:int 首 = 1;
+        loop:while (s >= 0) {
+            if (首 == 0) {
+                出(" ");
+            }
+            首 = 0;
+            出(场.串池[s].值);
+            s = 场.串池[s].下一个;
+        }
+        出(") ");
+        出位置(场.导入池[i].行, 场.导入池[i].列);
+        出(")\n");
+        return;
+    }
+    出("(import ");
+    出(场.导入池[i].路径);
+    出(" ");
+    出位置(场.导入池[i].行, 场.导入池[i].列);
+    出(")\n");
+}
+
+pub def:int 导入条数() {
+    def:int n = 0;
+    def:int m = 模块场.导入;
+    loop:while (m >= 0) {
+        n += 1;
+        m = 场.导入池[m].下一个;
+    }
+    return n;
+}
+
+pub def:string 导入路径(int i) {
+    def:int k = 0;
+    def:int m = 模块场.导入;
+    loop:while (m >= 0) {
+        if (k == i) {
+            return 场.导入池[m].路径;
+        }
+        k += 1;
+        m = 场.导入池[m].下一个;
+    }
+    return "";
+}
+
+pub def:void 转储模块() {    出("(module ");
+    出(模块场.名字);
+    出(")\n");
+    def:int m = 模块场.导入;
+    loop:while (m >= 0) {
+        转导入(m);
+        m = 场.导入池[m].下一个;
+    }
+    def:int t = 模块场.类型;
+    loop:while (t >= 0) {
+        出("  ");
+        转类型(t);
+        出("\n");
+        t = 场.类型池[t].下一个;
+    }
+    def:int g = 模块场.全局;
+    loop:while (g >= 0) {
+        出("  ");
+        转全局(g);
+        出("\n");
+        g = 场.全局池[g].下一个;
+    }
+    def:int f = 模块场.函数;
+    loop:while (f >= 0) {
+        出("  ");
+        转函数(f);
+        出("\n");
+        f = 场.函数池[f].下一个;
+    }
+}

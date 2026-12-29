@@ -1,0 +1,58 @@
+def:int 分档(int 分)
+{
+    if (分 >= 90) {
+        return 9;
+    }
+    else if (分 >= 80) {
+        return 8;
+    }
+    return 0;
+}
+
+def:string 名字(int 号)
+{
+    def:string 结果 = "other";
+    switch (号) {
+        case 1: {
+            结果 = "one";
+        }
+        case 2: {
+            结果 = "two";
+        }
+        default: {
+            结果 = "other";
+        }
+    }
+    return 结果;
+}
+
+def:int main()
+{
+    def:int 和 = 0;
+    def:int i = 0;
+    loop:for (i = 1; i <= 5; i += 1) {
+        if (i == 3) {
+            continue;
+        }
+        和 += i;
+    }
+    print(和);
+
+    def:int 计数 = 0;
+    loop:while (true) {
+        计数 += 1;
+        if (计数 >= 4) {
+            break;
+        }
+    }
+    print(计数);
+
+    print(名字(1));
+    print(名字(2));
+    print(名字(9));
+
+    print(分档(95));
+    print(分档(85));
+    print(分档(60));
+    return 0;
+}

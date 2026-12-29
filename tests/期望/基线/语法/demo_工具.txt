@@ -1,0 +1,7 @@
+# exit=0
+(program entry 工具)
+(module 工具)
+  (func 平方 (ret int) @3:5 (pub) (param int x @3:16) (block @4:1 (return @5:5 (binary * (name x @5:12) (name x @5:16) @5:14))))
+  (func 秘密 (ret int) @9:1 (block @10:1 (return @11:5 (int 42 @11:12))))
+  (func 问候 (ret string) @14:5 (pub) (block @15:1 (return @16:5 (str "来自工具模块的问候" @16:12))))
+  (func 用秘密 (ret int) @20:5 (pub) (param int x @20:17) (block @21:1 (return @22:5 (binary + (name x @22:12) (call 秘密 () @22:16) @22:14))))

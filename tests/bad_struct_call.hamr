@@ -1,0 +1,33 @@
+// 反例：结构体按值传参 / 按值返回的类型与寄存器约束
+def:struct 点
+{
+    def:int x;
+}
+
+def:int 取值(点 p)
+{
+    return p.x;
+}
+
+def:点 造点()
+{
+    def:点 a;
+    return a;
+}
+
+// 结构体返回要占掉一个隐藏指针参数（rcx），实参最多 3 个
+def:点 四个(int a, int b, int c, int d)
+{
+    def:点 r;
+    r.x = a + b + c + d;
+    return r;
+}
+
+def:int main()
+{
+    def:int 数 = 3;
+    取值(数);
+    def:int 结果 = 造点();
+    print(结果);
+    return 0;
+}

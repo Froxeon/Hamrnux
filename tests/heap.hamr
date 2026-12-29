@@ -1,0 +1,117 @@
+module heap;
+
+// M1：指向结构体的指针、null、堆分配、指针下标
+
+def:struct 节点 {
+    def:int 值;
+    def:节点* 下一个;
+}
+
+def:节点* 新节点(int v) {
+    def:节点* n = new 节点;
+    n->值 = v;
+    n->下一个 = null;
+    return n;
+}
+
+// 在尾部接一个节点，返回新的尾
+def:节点* 追加(节点* 尾, int v) {
+    def:节点* n = 新节点(v);
+    尾->下一个 = n;
+    return n;
+}
+
+def:int 求和(节点* h) {
+    def:int 和 = 0;
+    def:节点* 游 = h;
+    loop:while (游 != null) {
+        和 += 游->值;
+        游 = 游->下一个;
+    }
+    return 和;
+}
+
+def:int 计数(节点* h) {
+    def:int n = 0;
+    def:节点* 游 = h;
+    loop:while (游 != null) {
+        n += 1;
+        游 = 游->下一个;
+    }
+    return n;
+}
+
+def:int 第几个(节点* h, int 位) {
+    def:节点* 游 = h;
+    def:int i = 0;
+    loop:while (游 != null) {
+        if (i == 位) {
+            return 游->值;
+        }
+        i += 1;
+        游 = 游->下一个;
+    }
+    return -1;
+}
+
+def:void 全部释放(节点* h) {
+    def:节点* 游 = h;
+    loop:while (游 != null) {
+        def:节点* 下一个 = 游->下一个;
+        delete 游;
+        游 = 下一个;
+    }
+}
+
+def:int main() {
+    def:节点* 头 = 新节点(1);
+    def:节点* 尾 = 追加(头, 2);
+    尾 = 追加(尾, 3);
+    尾 = 追加(尾, 4);
+
+    print(计数(头));
+    print(求和(头));
+    print(第几个(头, 0));
+    print(第几个(头, 3));
+    print(第几个(头, 9));
+
+    // 悬空指针必须显式置回 null，否则判空不可靠
+    def:节点* 空 = null;
+    if (空 == null) {
+        print(1);
+    } else {
+        print(0);
+    }
+
+    全部释放(头);
+
+    // 堆上的 int 数组就是一串连续内存，可以当栈用
+    def:int 大小 = 8;
+    def:int* 栈 = new int[大小];
+    def:int 顶 = 0;
+    def:int i = 1;
+    loop:for (i = 1; i <= 5; i += 1) {
+        栈[顶] = i * i;
+        顶 += 1;
+    }
+    def:int 出 = 0;
+    loop:while (顶 > 0) {
+        顶 -= 1;
+        出 += 栈[顶];
+    }
+    print(出);
+    print(栈[0] + 栈[4]);
+    delete 栈;
+
+    // 堆上的结构体数组：每个元素都是完整对象
+    def:节点* 一排 = new 节点[3];
+    def:int k = 0;
+    loop:for (k = 0; k < 3; k += 1) {
+        一排[k].值 = (k + 1) * 10;
+        一排[k].下一个 = null;
+    }
+    print(一排[0].值 + 一排[1].值 + 一排[2].值);
+    delete 一排;
+
+    return 0;
+}

@@ -1,0 +1,41 @@
+// 用户自定义拷贝构造：深拷贝（默认是逐字段浅拷贝）
+def:struct 包
+{
+    def:int* 数据;
+    def:int 长;
+
+    def:包(int 值) : 长(1)
+    {
+        self.数据 = new int[1];
+        self.数据[0] = 值;
+    }
+
+    def:包(const 包& 其他) : 长(其他.长)
+    {
+        self.数据 = new int[self.长];
+        self.数据[0] = 其他.数据[0];
+        print(999);
+    }
+
+    def:~包()
+    {
+        print(888);
+        delete self.数据;
+    }
+}
+
+def:int 取(包 副本)
+{
+    return 副本.数据[0];
+}
+
+def:int main()
+{
+    def:包 甲(7);
+    def:包 乙 = 甲;       // 走自定义拷贝构造
+    乙.数据[0] = 70;
+    print(甲.数据[0]);    // 7：深拷贝，改乙不影响甲
+    print(乙.数据[0]);    // 70
+    print(取(甲));        // 按值传参也走拷贝构造
+    return 0;
+}

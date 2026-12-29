@@ -1,0 +1,2 @@
+# exit=1
+error: circular import detected: H:/Programming/Projects/CppProject/Hamrnux/tests/chain/自环.hamr

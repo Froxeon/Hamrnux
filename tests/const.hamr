@@ -1,0 +1,31 @@
+// const：定义后不可改（编译期检查）
+def:struct 尺寸
+{
+    def:int 宽;
+    def:int 高;
+}
+
+def:int 取宽(尺寸 p)
+{
+    return p.宽;
+}
+
+def:int main()
+{
+    def:const int 圆周近似 = 3;
+    print(圆周近似);
+
+    // 只读用法都正常
+    def:int 面积 = 圆周近似 * 4;
+    print(面积);
+
+    // const 结构体：整个对象只读
+    def:尺寸 源;
+    源.宽 = 5;
+    源.高 = 6;
+    def:const 尺寸 固定 = 源;
+    print(固定.宽);
+    print(取宽(固定));      // 按值传参没问题：函数拿到的是副本
+    print(固定.宽 + 固定.高);
+    return 0;
+}

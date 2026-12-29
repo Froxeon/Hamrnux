@@ -1,0 +1,12 @@
+# exit=0
+(program entry 跨模块全局)
+(module 跨模块全局)
+  (import 全局库 @2:1)
+  (func main (ret int) @4:1 (block @4:16 (expr @5:5 (call print ((name 全局库.上限 @5:11)) @5:5)) (expr @6:5 (call print ((name 全局库.调用次数 @6:11)) @6:5)) (expr @7:5 (call 全局库.加一 () @7:5)) (expr @8:5 (call 全局库.加一 () @8:5)) (expr @9:5 (call print ((name 全局库.调用次数 @9:11)) @9:5)) (expr @10:5 (call print ((name 上限 @10:11)) @10:5)) (expr @11:5 (call print ((name 名字 @11:11)) @11:5)) (expr @12:5 (call print ((call 全局库.读私有 () @12:11)) @12:5)) (return @13:5 (int 0 @13:12))))
+(module 全局库)
+  (global int 上限 @4:5 (pub) (const) (init (int 64 @4:24)))
+  (global int 调用次数 @5:5 (pub) (init (int 0 @5:20)))
+  (global string 名字 @6:5 (pub) (init (str "全局库" @6:21)))
+  (global int 私有值 @7:1 (init (int 7 @7:15)))
+  (func 加一 (ret int) @9:5 (pub) (block @9:18 (expr @10:5 (assign + (name 调用次数 @10:5) (int 1 @10:13) @10:10)) (return @11:5 (name 调用次数 @11:12))))
+  (func 读私有 (ret int) @14:5 (pub) (block @14:19 (return @15:5 (name 私有值 @15:12))))

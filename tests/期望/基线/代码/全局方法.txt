@@ -1,0 +1,156 @@
+.intel_syntax noprefix
+.text
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 112
+    lea rax, [rip + 全局方法__全]
+    mov qword ptr [rbp - 8], rax
+    mov eax, 0
+    mov rcx, qword ptr [rbp - 8]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + 全局方法__全]
+    add rax, 4
+    mov qword ptr [rbp - 16], rax
+    mov eax, 0
+    mov rcx, qword ptr [rbp - 16]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + 全局方法__全]
+    add rax, 8
+    mov qword ptr [rbp - 24], rax
+    mov eax, 1
+    mov rcx, qword ptr [rbp - 24]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + 全局方法__全]
+    add rax, 12
+    mov qword ptr [rbp - 32], rax
+    mov eax, 9
+    mov rcx, qword ptr [rbp - 32]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + 全局方法__全]
+    mov qword ptr [rbp - 40], rax
+    mov eax, 3
+    mov dword ptr [rbp - 48], eax
+    mov rcx, qword ptr [rbp - 40]
+    mov edx, dword ptr [rbp - 48]
+    call 全局方法__计数器__加
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rip + 全局方法__全]
+    mov qword ptr [rbp - 56], rax
+    mov eax, 4
+    mov dword ptr [rbp - 64], eax
+    mov rcx, qword ptr [rbp - 56]
+    mov edx, dword ptr [rbp - 64]
+    call 全局方法__计数器__加
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rip + 全局方法__全]
+    mov qword ptr [rbp - 72], rax
+    mov rcx, qword ptr [rbp - 72]
+    call 全局方法__计数器__翻转
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rip + 全局方法__全]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rip + 全局方法__全]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rip + 全局方法__全]
+    add rax, 12
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 80], eax
+    mov eax, dword ptr [rbp - 80]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl 全局方法__计数器__加
+全局方法__计数器__加:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 80
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 24], rax
+    mov rcx, qword ptr [rbp - 24]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 40], eax
+    mov eax, dword ptr [rbp - 32]
+    mov ecx, dword ptr [rbp - 40]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 24]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 48], eax
+    mov eax, dword ptr [rbp - 48]
+    jmp .Lret1
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.globl 全局方法__计数器__翻转
+全局方法__计数器__翻转:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    add rax, 4
+    mov qword ptr [rbp - 16], rax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    test eax, eax
+    sete al
+    movzx eax, al
+    mov rcx, qword ptr [rbp - 16]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 24]
+    jmp .Lret2
+    mov eax, 0
+.Lret2:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"
+
+.data
+.align 8
+全局方法__全:
+    .zero 16

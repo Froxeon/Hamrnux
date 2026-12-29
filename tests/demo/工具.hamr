@@ -1,0 +1,23 @@
+// 工具模块：演示 pub 导出与私有函数
+
+pub def:int 平方(int x)
+{
+    return x * x;
+}
+
+// 没有 pub：模块外不可见
+def:int 秘密()
+{
+    return 42;
+}
+
+pub def:string 问候()
+{
+    return "来自工具模块的问候";
+}
+
+// 模块内部可以调用私有函数
+pub def:int 用秘密(int x)
+{
+    return x + 秘密();
+}

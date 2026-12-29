@@ -1,0 +1,34 @@
+module 词法;
+
+// 词法对拍驱动：读一个 .hamr，打印每个 token 的 行:列|种类|字节数|校验和。
+// 真正的扫描逻辑在 tests\词法库.hamr（模块 词法库）。
+//   hnxc tests\词法.hamr -I tests -o 词法.exe
+
+include 词法库;
+
+def:int main(int 个数, string* 参数) {
+    if (个数 < 2) {
+        print("usage: 词法 <file.hamr>");
+        return 1;
+    }
+    def:string 源码 = read_file(参数[1]);
+    if (源码 == null) {
+        print("cannot open source file");
+        return 1;
+    }
+    def:int 上限 = 200000;
+    def:记号* 输出 = new 记号[上限];
+    def:int 错误数 = 0;
+    def:int 计数 = 词法分析(源码, 输出, 上限, &错误数);
+
+    def:int i = 0;
+    loop:while (i < 计数) {
+        print(拼接(&输出[i]));
+        i += 1;
+    }
+    delete 输出;
+    if (错误数 > 0) {
+        return 1;
+    }
+    return 0;
+}

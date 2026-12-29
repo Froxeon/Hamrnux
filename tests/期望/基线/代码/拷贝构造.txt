@@ -1,0 +1,270 @@
+.intel_syntax noprefix
+.text
+
+.globl 拷贝构造__取
+拷贝构造__取:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 80
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 16], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 16]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 24], eax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 32], rax
+    mov rcx, qword ptr [rbp - 32]
+    call 拷贝构造__包__dtor
+    mov eax, dword ptr [rbp - 24]
+    jmp .Lret0
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 40], rax
+    mov rcx, qword ptr [rbp - 40]
+    call 拷贝构造__包__dtor
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 208
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 40], rax
+    mov rdi, qword ptr [rbp - 40]
+    xor eax, eax
+    mov rcx, 16
+    rep stosb
+    mov eax, 7
+    mov dword ptr [rbp - 48], eax
+    mov rcx, qword ptr [rbp - 40]
+    mov edx, dword ptr [rbp - 48]
+    call 拷贝构造__包__ctor
+    lea rax, [rbp - 32]
+    mov qword ptr [rbp - 56], rax
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 64], rax
+    mov rdi, qword ptr [rbp - 56]
+    xor eax, eax
+    mov rcx, 16
+    rep stosb
+    mov rcx, qword ptr [rbp - 56]
+    mov rdx, qword ptr [rbp - 64]
+    call 拷贝构造__包__copyctor
+    lea rax, [rbp - 32]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 72], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 72]
+    mov qword ptr [rbp - 80], rax
+    mov eax, 70
+    mov rcx, qword ptr [rbp - 80]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 16]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 88], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 88]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 32]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 96], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 96]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 128], rax
+    lea rax, [rbp - 120]
+    mov qword ptr [rbp - 136], rax
+    mov rdi, qword ptr [rbp - 136]
+    xor eax, eax
+    mov rcx, 16
+    rep stosb
+    mov rcx, qword ptr [rbp - 136]
+    mov rdx, qword ptr [rbp - 128]
+    call 拷贝构造__包__copyctor
+    mov rax, qword ptr [rbp - 136]
+    mov qword ptr [rbp - 104], rax
+    mov rcx, qword ptr [rbp - 104]
+    call 拷贝构造__取
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 144], eax
+    lea rax, [rbp - 32]
+    mov qword ptr [rbp - 152], rax
+    mov rcx, qword ptr [rbp - 152]
+    call 拷贝构造__包__dtor
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 160], rax
+    mov rcx, qword ptr [rbp - 160]
+    call 拷贝构造__包__dtor
+    mov eax, dword ptr [rbp - 144]
+    jmp .Lret1
+    lea rax, [rbp - 32]
+    mov qword ptr [rbp - 168], rax
+    mov rcx, qword ptr [rbp - 168]
+    call 拷贝构造__包__dtor
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 176], rax
+    mov rcx, qword ptr [rbp - 176]
+    call 拷贝构造__包__dtor
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.globl 拷贝构造__包__ctor
+拷贝构造__包__ctor:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 112
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov qword ptr [rbp - 24], rax
+    mov eax, 1
+    mov rcx, qword ptr [rbp - 24]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 32], rax
+    mov eax, 1
+    mov qword ptr [rbp - 40], rax
+    mov rax, qword ptr [rbp - 40]
+    imul rax, 4
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
+    call malloc
+    mov qword ptr [rbp - 56], rax
+    mov rdi, qword ptr [rbp - 56]
+    mov rcx, qword ptr [rbp - 48]
+    xor eax, eax
+    rep stosb
+    mov rax, qword ptr [rbp - 56]
+    mov rcx, qword ptr [rbp - 32]
+    mov qword ptr [rcx], rax
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 64], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 64]
+    mov qword ptr [rbp - 72], rax
+    mov eax, dword ptr [rbp - 16]
+    mov rcx, qword ptr [rbp - 72]
+    mov dword ptr [rcx], eax
+    mov eax, 0
+.Lret2:
+    leave
+    ret
+
+.globl 拷贝构造__包__copyctor
+拷贝构造__包__copyctor:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 112
+    mov qword ptr [rbp - 8], rcx
+    mov qword ptr [rbp - 16], rdx
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov qword ptr [rbp - 24], rax
+    mov rax, qword ptr [rbp - 16]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    mov rcx, qword ptr [rbp - 24]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 8]
+    mov qword ptr [rbp - 32], rax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 8
+    mov eax, dword ptr [rax]
+    mov qword ptr [rbp - 40], rax
+    mov rax, qword ptr [rbp - 40]
+    imul rax, 4
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
+    call malloc
+    mov qword ptr [rbp - 56], rax
+    mov rdi, qword ptr [rbp - 56]
+    mov rcx, qword ptr [rbp - 48]
+    xor eax, eax
+    rep stosb
+    mov rax, qword ptr [rbp - 56]
+    mov rcx, qword ptr [rbp - 32]
+    mov qword ptr [rcx], rax
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 64], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 64]
+    mov qword ptr [rbp - 72], rax
+    mov rax, qword ptr [rbp - 16]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 80], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 80]
+    mov eax, dword ptr [rax]
+    mov rcx, qword ptr [rbp - 72]
+    mov dword ptr [rcx], eax
+    mov eax, 999
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+.Lret3:
+    leave
+    ret
+
+.globl 拷贝构造__包__dtor
+拷贝构造__包__dtor:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 48
+    mov qword ptr [rbp - 8], rcx
+    mov eax, 888
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov rax, qword ptr [rbp - 8]
+    mov rax, qword ptr [rax]
+    mov rcx, rax
+    call free
+    mov eax, 0
+.Lret4:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"

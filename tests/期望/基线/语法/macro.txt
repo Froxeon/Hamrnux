@@ -1,0 +1,4 @@
+# exit=0
+(program entry macro)
+(module macro)
+  (func main (ret int) @11:1 (block @12:1 (expr @13:5 (call print ((str "你好，宏" @13:11)) @13:5)) (expr @14:5 (call print ((binary + (binary + (binary + (int 100 @14:11) (int 1 @14:16) @14:14) (int 2 @14:16) @14:16) (int 3 @14:16) @14:16)) @14:5)) (expr @15:5 (call print ((binary * (int 100 @15:11) (int 4 @15:16) @15:14)) @15:5)) (return @16:5 (int 0 @16:12))))

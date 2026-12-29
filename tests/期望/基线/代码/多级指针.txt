@@ -1,0 +1,527 @@
+.intel_syntax noprefix
+.text
+
+.globl 多级指针__汇报
+多级指针__汇报:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov rax, qword ptr [rbp - 8]
+    mov rcx, rax
+    call puts
+    lea rax, [rip + .LC0]
+    mov rcx, rax
+    call puts
+    mov eax, dword ptr [rbp - 16]
+    mov qword ptr [rbp - 24], rax
+    mov ecx, 24
+    call malloc
+    mov qword ptr [rbp - 32], rax
+    mov rcx, qword ptr [rbp - 32]
+    lea rdx, [rip + .LC1]
+    mov r8d, dword ptr [rbp - 24]
+    xor eax, eax
+    call sprintf
+    mov rax, qword ptr [rbp - 32]
+    mov rcx, rax
+    call puts
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 864
+    mov eax, 42
+    mov dword ptr [rbp - 8], eax
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 16], rax
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 24], rax
+    lea rax, [rip + .LC2]
+    mov qword ptr [rbp - 144], rax
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 152], eax
+    mov rcx, qword ptr [rbp - 144]
+    mov edx, dword ptr [rbp - 152]
+    call 多级指针__汇报
+    lea rax, [rip + .LC3]
+    mov qword ptr [rbp - 160], rax
+    mov rax, qword ptr [rbp - 16]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 168], eax
+    mov rcx, qword ptr [rbp - 160]
+    mov edx, dword ptr [rbp - 168]
+    call 多级指针__汇报
+    lea rax, [rip + .LC4]
+    mov qword ptr [rbp - 176], rax
+    mov rax, qword ptr [rbp - 24]
+    mov rax, qword ptr [rax]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 184], eax
+    mov rcx, qword ptr [rbp - 176]
+    mov edx, dword ptr [rbp - 184]
+    call 多级指针__汇报
+    mov rax, qword ptr [rbp - 24]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 192], rax
+    mov eax, 7
+    mov rcx, qword ptr [rbp - 192]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + .LC5]
+    mov qword ptr [rbp - 200], rax
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 208], eax
+    mov rcx, qword ptr [rbp - 200]
+    mov edx, dword ptr [rbp - 208]
+    call 多级指针__汇报
+    mov rax, qword ptr [rbp - 24]
+    mov qword ptr [rbp - 216], rax
+    lea rax, [rbp - 8]
+    mov rcx, qword ptr [rbp - 216]
+    mov qword ptr [rcx], rax
+    mov rax, qword ptr [rbp - 24]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 224], rax
+    mov eax, 11
+    mov rcx, qword ptr [rbp - 224]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + .LC6]
+    mov qword ptr [rbp - 232], rax
+    mov eax, dword ptr [rbp - 8]
+    mov dword ptr [rbp - 240], eax
+    mov rcx, qword ptr [rbp - 232]
+    mov edx, dword ptr [rbp - 240]
+    call 多级指针__汇报
+    mov eax, 4
+    mov qword ptr [rbp - 248], rax
+    mov rax, qword ptr [rbp - 248]
+    imul rax, 4
+    mov qword ptr [rbp - 256], rax
+    mov rcx, qword ptr [rbp - 256]
+    call malloc
+    mov qword ptr [rbp - 264], rax
+    mov rdi, qword ptr [rbp - 264]
+    mov rcx, qword ptr [rbp - 256]
+    xor eax, eax
+    rep stosb
+    mov rax, qword ptr [rbp - 264]
+    mov qword ptr [rbp - 32], rax
+    lea rax, [rbp - 32]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 272], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 272]
+    mov qword ptr [rbp - 280], rax
+    mov eax, 10
+    mov rcx, qword ptr [rbp - 280]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 32]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 288], rax
+    mov eax, 1
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 288]
+    mov qword ptr [rbp - 296], rax
+    mov eax, 20
+    mov rcx, qword ptr [rbp - 296]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 32]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 304], rax
+    mov eax, 2
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 304]
+    mov qword ptr [rbp - 312], rax
+    mov eax, 30
+    mov rcx, qword ptr [rbp - 312]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 32]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 320], rax
+    mov eax, 3
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 320]
+    mov qword ptr [rbp - 328], rax
+    mov eax, 40
+    mov rcx, qword ptr [rbp - 328]
+    mov dword ptr [rcx], eax
+    mov rax, qword ptr [rbp - 32]
+    mov qword ptr [rbp - 40], rax
+    lea rax, [rbp - 40]
+    mov qword ptr [rbp - 48], rax
+    mov eax, 0
+    mov dword ptr [rbp - 56], eax
+    mov eax, 0
+    mov dword ptr [rbp - 64], eax
+.Lwhile2:
+    mov eax, dword ptr [rbp - 64]
+    mov dword ptr [rbp - 336], eax
+    mov eax, 4
+    mov dword ptr [rbp - 344], eax
+    mov eax, dword ptr [rbp - 336]
+    mov ecx, dword ptr [rbp - 344]
+    cmp eax, ecx
+    setl al
+    movzx eax, al
+    test eax, eax
+    je .Lwend3
+    lea rax, [rbp - 56]
+    mov qword ptr [rbp - 352], rax
+    mov eax, dword ptr [rbp - 56]
+    mov dword ptr [rbp - 360], eax
+    mov rax, qword ptr [rbp - 48]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 368], rax
+    mov eax, dword ptr [rbp - 64]
+    movsxd rax, eax
+    imul rax, 4
+    add rax, qword ptr [rbp - 368]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 376], eax
+    mov eax, dword ptr [rbp - 360]
+    mov ecx, dword ptr [rbp - 376]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 352]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 64]
+    mov qword ptr [rbp - 384], rax
+    mov rcx, qword ptr [rbp - 384]
+    mov eax, dword ptr [rcx]
+    mov dword ptr [rbp - 392], eax
+    mov eax, 1
+    mov dword ptr [rbp - 400], eax
+    mov eax, dword ptr [rbp - 392]
+    mov ecx, dword ptr [rbp - 400]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 384]
+    mov dword ptr [rcx], eax
+    jmp .Lwhile2
+.Lwend3:
+    lea rax, [rip + .LC7]
+    mov qword ptr [rbp - 408], rax
+    mov eax, dword ptr [rbp - 56]
+    mov dword ptr [rbp - 416], eax
+    mov rcx, qword ptr [rbp - 408]
+    mov edx, dword ptr [rbp - 416]
+    call 多级指针__汇报
+    mov rax, qword ptr [rbp - 32]
+    mov rcx, rax
+    call free
+    lea rax, [rbp - 80]
+    mov qword ptr [rbp - 424], rax
+    mov rdi, qword ptr [rbp - 424]
+    xor eax, eax
+    mov rcx, 16
+    rep stosb
+    lea rax, [rbp - 80]
+    mov qword ptr [rbp - 432], rax
+    mov eax, 1
+    mov rcx, qword ptr [rbp - 432]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 96]
+    mov qword ptr [rbp - 440], rax
+    mov rdi, qword ptr [rbp - 440]
+    xor eax, eax
+    mov rcx, 16
+    rep stosb
+    lea rax, [rbp - 96]
+    mov qword ptr [rbp - 448], rax
+    mov eax, 2
+    mov rcx, qword ptr [rbp - 448]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 80]
+    add rax, 8
+    mov qword ptr [rbp - 456], rax
+    lea rax, [rbp - 96]
+    mov rcx, qword ptr [rbp - 456]
+    mov qword ptr [rcx], rax
+    mov eax, 8
+    mov qword ptr [rbp - 464], rax
+    mov rax, qword ptr [rbp - 464]
+    imul rax, 8
+    mov qword ptr [rbp - 472], rax
+    mov rcx, qword ptr [rbp - 472]
+    call malloc
+    mov qword ptr [rbp - 480], rax
+    mov rdi, qword ptr [rbp - 480]
+    mov rcx, qword ptr [rbp - 472]
+    xor eax, eax
+    rep stosb
+    mov rax, qword ptr [rbp - 480]
+    mov qword ptr [rbp - 104], rax
+    lea rax, [rbp - 104]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 488], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 488]
+    mov qword ptr [rbp - 496], rax
+    lea rax, [rbp - 80]
+    mov rcx, qword ptr [rbp - 496]
+    mov qword ptr [rcx], rax
+    lea rax, [rbp - 104]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 504], rax
+    mov eax, 1
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 504]
+    mov qword ptr [rbp - 512], rax
+    lea rax, [rbp - 96]
+    mov rcx, qword ptr [rbp - 512]
+    mov qword ptr [rcx], rax
+    lea rax, [rip + .LC8]
+    mov qword ptr [rbp - 520], rax
+    lea rax, [rbp - 104]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 536], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 536]
+    mov rax, qword ptr [rax]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 528], eax
+    mov rcx, qword ptr [rbp - 520]
+    mov edx, dword ptr [rbp - 528]
+    call 多级指针__汇报
+    lea rax, [rip + .LC9]
+    mov qword ptr [rbp - 544], rax
+    lea rax, [rbp - 104]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 560], rax
+    mov eax, 1
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 560]
+    mov rax, qword ptr [rax]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 552], eax
+    mov rcx, qword ptr [rbp - 544]
+    mov edx, dword ptr [rbp - 552]
+    call 多级指针__汇报
+    lea rax, [rip + .LC10]
+    mov qword ptr [rbp - 568], rax
+    lea rax, [rbp - 104]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 584], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 584]
+    mov rax, qword ptr [rax]
+    add rax, 8
+    mov rax, qword ptr [rax]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 576], eax
+    mov rcx, qword ptr [rbp - 568]
+    mov edx, dword ptr [rbp - 576]
+    call 多级指针__汇报
+    lea rax, [rbp - 104]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 592], rax
+    mov eax, 1
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 592]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 600], rax
+    mov eax, 99
+    mov rcx, qword ptr [rbp - 600]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + .LC11]
+    mov qword ptr [rbp - 608], rax
+    lea rax, [rbp - 96]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 616], eax
+    mov rcx, qword ptr [rbp - 608]
+    mov edx, dword ptr [rbp - 616]
+    call 多级指针__汇报
+    lea rax, [rbp - 104]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 624], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 624]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 112], rax
+    lea rax, [rip + .LC12]
+    mov qword ptr [rbp - 632], rax
+    mov rax, qword ptr [rbp - 112]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 640], eax
+    mov rcx, qword ptr [rbp - 632]
+    mov edx, dword ptr [rbp - 640]
+    call 多级指针__汇报
+    mov rax, qword ptr [rbp - 104]
+    mov rcx, rax
+    call free
+    mov eax, 3
+    mov qword ptr [rbp - 648], rax
+    mov rax, qword ptr [rbp - 648]
+    imul rax, 8
+    mov qword ptr [rbp - 656], rax
+    mov rcx, qword ptr [rbp - 656]
+    call malloc
+    mov qword ptr [rbp - 664], rax
+    mov rdi, qword ptr [rbp - 664]
+    mov rcx, qword ptr [rbp - 656]
+    xor eax, eax
+    rep stosb
+    mov rax, qword ptr [rbp - 664]
+    mov qword ptr [rbp - 120], rax
+    mov eax, 3
+    mov dword ptr [rbp - 128], eax
+    mov eax, 5
+    mov dword ptr [rbp - 136], eax
+    lea rax, [rbp - 120]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 672], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 672]
+    mov qword ptr [rbp - 680], rax
+    lea rax, [rbp - 128]
+    mov rcx, qword ptr [rbp - 680]
+    mov qword ptr [rcx], rax
+    lea rax, [rbp - 120]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 688], rax
+    mov eax, 1
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 688]
+    mov qword ptr [rbp - 696], rax
+    lea rax, [rbp - 136]
+    mov rcx, qword ptr [rbp - 696]
+    mov qword ptr [rcx], rax
+    lea rax, [rbp - 120]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 704], rax
+    mov eax, 2
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 704]
+    mov qword ptr [rbp - 712], rax
+    lea rax, [rbp - 8]
+    mov rcx, qword ptr [rbp - 712]
+    mov qword ptr [rcx], rax
+    lea rax, [rip + .LC13]
+    mov qword ptr [rbp - 720], rax
+    lea rax, [rbp - 120]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 736], rax
+    mov eax, 0
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 736]
+    mov rax, qword ptr [rax]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 744], eax
+    lea rax, [rbp - 120]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 752], rax
+    mov eax, 1
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 752]
+    mov rax, qword ptr [rax]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 760], eax
+    mov eax, dword ptr [rbp - 744]
+    mov ecx, dword ptr [rbp - 760]
+    add eax, ecx
+    mov dword ptr [rbp - 768], eax
+    lea rax, [rbp - 120]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 776], rax
+    mov eax, 2
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 776]
+    mov rax, qword ptr [rax]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 784], eax
+    mov eax, dword ptr [rbp - 768]
+    mov ecx, dword ptr [rbp - 784]
+    add eax, ecx
+    mov dword ptr [rbp - 728], eax
+    mov rcx, qword ptr [rbp - 720]
+    mov edx, dword ptr [rbp - 728]
+    call 多级指针__汇报
+    lea rax, [rbp - 120]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 792], rax
+    mov eax, 1
+    movsxd rax, eax
+    imul rax, 8
+    add rax, qword ptr [rbp - 792]
+    mov rax, qword ptr [rax]
+    mov qword ptr [rbp - 800], rax
+    mov eax, 50
+    mov rcx, qword ptr [rbp - 800]
+    mov dword ptr [rcx], eax
+    lea rax, [rip + .LC14]
+    mov qword ptr [rbp - 808], rax
+    mov eax, dword ptr [rbp - 136]
+    mov dword ptr [rbp - 816], eax
+    mov rcx, qword ptr [rbp - 808]
+    mov edx, dword ptr [rbp - 816]
+    call 多级指针__汇报
+    mov rax, qword ptr [rbp - 120]
+    mov rcx, rax
+    call free
+    mov eax, 0
+    mov dword ptr [rbp - 824], eax
+    mov eax, dword ptr [rbp - 824]
+    jmp .Lret1
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz " = "
+.LC1:
+    .asciz "%d"
+.LC2:
+    .asciz "x"
+.LC3:
+    .asciz "*p"
+.LC4:
+    .asciz "**pp"
+.LC5:
+    .asciz "\346\224\271\345\220\216 x"
+.LC6:
+    .asciz "\345\206\215\346\224\271\345\220\216 x"
+.LC7:
+    .asciz "\346\225\260\347\273\204\346\261\202\345\222\214"
+.LC8:
+    .asciz "\346\241\266[0].\345\200\274"
+.LC9:
+    .asciz "\346\241\266[1].\345\200\274"
+.LC10:
+    .asciz "\351\223\276\344\270\213\345\216\273"
+.LC11:
+    .asciz "\346\224\271\345\220\216 b.\345\200\274"
+.LC12:
+    .asciz "\346\215\242.\345\200\274"
+.LC13:
+    .asciz "\344\270\211\344\270\252\346\225\260\347\233\270\345\212\240"
+.LC14:
+    .asciz "\346\224\271\345\220\216 n"

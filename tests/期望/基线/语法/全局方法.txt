@@ -1,0 +1,6 @@
+# exit=0
+(program entry 全局方法)
+(module 全局方法)
+  (type struct 计数器 @3:5 (field int 值 @5:9) (field bool 开关 @6:9) (field bool 备用 @7:9) (field int 尾 @8:9) (method (func 加 (ret int) @10:9 (param int 量 @10:15) (block @11:5 (expr @12:9 (assign + (name self.值 @12:9) (name 量 @12:19) @12:16)) (return @13:9 (name self.值 @13:16))))) (method (func 翻转 (ret bool) @16:9 (block @17:5 (expr @18:9 (assign = (name self.开关 @18:9) (unary ! (name self.开关 @18:20) @18:19) @18:17)) (return @19:9 (name self.开关 @19:16))))))
+  (global 计数器 全 @23:1)
+  (func main (ret int) @25:1 (block @26:1 (expr @27:5 (assign = (name 全.值 @27:5) (int 0 @27:11) @27:9)) (expr @28:5 (assign = (name 全.开关 @28:5) (bool false @28:12) @28:10)) (expr @29:5 (assign = (name 全.备用 @29:5) (bool true @29:12) @29:10)) (expr @30:5 (assign = (name 全.尾 @30:5) (int 9 @30:11) @30:9)) (expr @31:5 (call print ((call 全.加 ((int 3 @31:15)) @31:11)) @31:5)) (expr @32:5 (call print ((call 全.加 ((int 4 @32:15)) @32:11)) @32:5)) (expr @33:5 (call print ((call 全.翻转 () @33:11)) @33:5)) (expr @34:5 (call print ((name 全.开关 @34:11)) @34:5)) (expr @35:5 (call print ((name 全.备用 @35:11)) @35:5)) (expr @36:5 (call print ((name 全.尾 @36:11)) @36:5)) (return @37:5 (int 0 @37:12))))

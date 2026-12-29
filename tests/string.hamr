@@ -1,0 +1,80 @@
+module string;
+
+// M2：真字符串 —— 长度、比较、拼接、整数转字符串、按位取字节
+
+def:int 哈希(string s) {
+    def:int 和 = 0;
+    def:int i = 0;
+    loop:while (i < len(s)) {
+        和 = 和 * 31 + char_at(s, i);
+        i += 1;
+    }
+    return 和;
+}
+
+def:int 有几个(string s, int 字节) {
+    def:int n = 0;
+    def:int i = 0;
+    loop:while (i < len(s)) {
+        if (char_at(s, i) == 字节) {
+            n += 1;
+        }
+        i += 1;
+    }
+    return n;
+}
+
+def:string 重复(string s, int 次) {
+    def:string 结果 = "";
+    def:int i = 0;
+    loop:for (i = 0; i < 次; i += 1) {
+        结果 = concat(结果, s);
+    }
+    return 结果;
+}
+
+def:int main() {
+    def:string s = "Hamrnux";
+    print(len(s));
+    print(len(""));
+    print(len("中文"));
+
+    print(strcmp(s, "Hamrnux"));
+    print(strcmp("abc", "abd") < 0);
+    print(strcmp("b", "a") > 0);
+
+    // len 数的是字节，UTF-8 一个汉字 3 字节
+    print(char_at(s, 0));
+    print(char_at("中文", 0));
+    print(char_at("中文", 3));
+
+    print(哈希("abc"));
+    print(哈希("abd"));
+
+    def:string t = concat("语言:", "中文");
+    print(t);
+    print(len(t));
+    print(有几个("banana", 97));
+
+    def:string 数字 = to_string(2026);
+    print(数字);
+    print(len(数字));
+    print(to_string(-12));
+    print(concat("v", 数字));
+    print(重复("ab", 3));
+
+    // 字符串可以是 null：表示"没有"
+    def:string 空 = null;
+    if (空 == null) {
+        print(1);
+    } else {
+        print(0);
+    }
+    if (s != null) {
+        print(1);
+    } else {
+        print(0);
+    }
+
+    return 0;
+}

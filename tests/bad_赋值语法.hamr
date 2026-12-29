@@ -1,0 +1,27 @@
+def:struct 甲 {
+    def:int x;
+
+    def:int operator=(const 甲& 其他) {
+        return 0;
+    }
+
+    def:void operator=(甲&& 其他) {
+        self.x = 其他.x;
+    }
+
+    def:void operator=(甲&& 其他) {
+        self.x = 0;
+    }
+
+    def:void operator=(甲 其他) {
+        self.x = 其他.x;
+    }
+}
+
+def:struct 乙 {
+    def:int x;
+
+    def:void operator+=(const 乙& 其他) {
+        self.x = 0;
+    }
+}

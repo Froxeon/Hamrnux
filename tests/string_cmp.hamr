@@ -1,0 +1,22 @@
+// 字符串内容比较：== != < > <= >= 走 strcmp，与 null 比较仍然比地址
+def:int main()
+{
+    def:string 甲 = "abc";
+    def:string 乙 = "abd";
+    def:string 丙 = "abc";
+    print(甲 == "abc");
+    print(甲 != "abc");
+    print(甲 == 丙);
+    print(甲 == 乙);
+    print(甲 < 乙);
+    print(乙 > 甲);
+    print(甲 <= 丙);
+    print(甲 >= 乙);
+    def:string 空 = null;
+    print(空 == null);
+    print(甲 == null);
+    if (甲 == "abc") {
+        print("match");
+    }
+    return 0;
+}

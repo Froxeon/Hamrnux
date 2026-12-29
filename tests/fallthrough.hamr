@@ -1,0 +1,108 @@
+// fallthrough：switch 默认不穿透，写了 fallthrough; 才落到下一个分支
+def:int 判定(int n)
+{
+    def:int 结果 = 0;
+    switch (n) {
+        case 0: {
+            结果 = 10;
+            fallthrough;      // 只有这里显式穿透
+        }
+        case 1: {
+            结果 = 结果 + 1;  // 没有 fallthrough：到此为止
+        }
+        case 2: {
+            结果 = 结果 + 2;
+        }
+        default: {
+            结果 = 结果 + 100;
+        }
+    }
+    return 结果;
+}
+
+// 连续穿透：case 0 一路落到 default
+def:int 链条(int n)
+{
+    def:int 结果 = 0;
+    switch (n) {
+        case 0: {
+            结果 = 结果 + 1;
+            fallthrough;
+        }
+        case 1: {
+            结果 = 结果 + 2;
+            fallthrough;
+        }
+        case 2: {
+            结果 = 结果 + 4;
+            fallthrough;
+        }
+        default: {
+            结果 = 结果 + 8;
+        }
+    }
+    return 结果;
+}
+
+// 条件穿透：只有 n < 门槛 时才落到下一支
+def:int 条件穿透(int n, int 门槛)
+{
+    def:int 结果 = 0;
+    switch (n) {
+        case 1: {
+            结果 = 5;
+            if (n < 门槛) {
+                fallthrough;
+            }
+            结果 = 结果 + 1;
+        }
+        case 2: {
+            结果 = 结果 + 20;
+        }
+    }
+    return 结果;
+}
+
+// 嵌套 switch：内层 fallthrough 只影响内层
+def:int 嵌套(int n)
+{
+    def:int 结果 = 0;
+    switch (n) {
+        case 1: {
+            switch (n) {
+                case 1: {
+                    结果 = 100;
+                    fallthrough;
+                }
+                case 2: {
+                    结果 = 结果 + 1;
+                }
+            }
+            结果 = 结果 + 1000;
+        }
+        case 2: {
+            结果 = 结果 + 2000;
+        }
+    }
+    return 结果;
+}
+
+def:int main()
+{
+    print(判定(0));      // 10 穿透到 case 1 再加 1 = 11
+    print(判定(1));      // 只有 +1
+    print(判定(2));      // 只有 +2
+    print(判定(7));      // default 只有 +100
+
+    print(链条(0));      // 1+2+4+8
+    print(链条(1));      // 2+4+8
+    print(链条(2));      // 4+8
+    print(链条(9));      // 只有 8
+
+    print(条件穿透(1, 0));   // 条件不成立：5+1
+    print(条件穿透(1, 5));   // 条件成立：先落进 case 2 → 5+20
+
+    print(嵌套(1));      // 内层 100 穿透成 101，再 +1000；不被外层 case 2 抓住
+    print(嵌套(2));      // 只有 2000
+    return 0;
+}

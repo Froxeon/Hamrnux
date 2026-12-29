@@ -1,0 +1,6 @@
+// 反例：全角分号应该被明确拦截
+def:int main()
+{
+    def:int 计数 = 0；
+    return 0;
+}

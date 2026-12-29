@@ -1,0 +1,10 @@
+bin/
+obj/
+dist/
+backups/
+*.s
+*.o
+*.obj
+*.exe
+*.pdb
+hnx_*.txt

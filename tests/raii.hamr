@@ -1,0 +1,79 @@
+// RAII 第一步：成员函数 + 构造函数 + 析构函数
+// 构造时打 ×10，析构时打 ×100，方便看清"什么时候构造、什么时候析构"
+
+def:struct 噪
+{
+    def:int 值;
+
+    def:噪(int 初值)
+    {
+        self.值 = 初值;
+        print(self.值 * 10);
+    }
+
+    def:~噪()
+    {
+        print(self.值 * 100);
+    }
+
+    def:int 加倍()
+    {
+        return self.值 * 2;
+    }
+
+    def:int 加(int 增量)
+    {
+        self.值 += 增量;
+        return self.值;
+    }
+
+    def:int 四倍()
+    {
+        return self.加倍() + self.加倍();
+    }
+}
+
+// 只有析构函数、没有构造函数：仍然允许 def:只析 丙;（整块清零）
+def:struct 只析
+{
+    def:int 数;
+
+    def:~只析()
+    {
+        print(self.数 + 1000);
+    }
+}
+
+def:int 提前返回()
+{
+    def:噪 局(7);
+    return 局.加倍();
+}
+
+def:int main()
+{
+    {
+        def:噪 甲(1);
+        print(甲.加倍());
+        print(甲.加(5));
+        print(甲.四倍());
+    }
+    print(0);
+
+    {
+        def:只析 丙;
+        丙.数 = 3;
+    }
+
+    print(提前返回());
+
+    loop:for (def:int i = 0; i < 3; i += 1)
+    {
+        def:噪 乙(i + 2);
+        if (i == 1) { continue; }
+        if (i == 2) { break; }
+        print(乙.值);
+    }
+    print(99);
+    return 0;
+}

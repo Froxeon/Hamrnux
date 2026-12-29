@@ -1,0 +1,85 @@
+def:struct 向量<T> {
+    def:T* 数据;
+    def:int 数量;
+    def:int 容量;
+
+    def:向量() {
+        self.数据 = new T[4];
+        self.数量 = 0;
+        self.容量 = 4;
+    }
+
+    def:~向量() {
+        delete self.数据;
+    }
+
+    def:void 加(T 值) {
+        if (self.数量 == self.容量) {
+            def:T* 新块 = new T[self.容量 * 2];
+            def:int i = 0;
+            loop:while (i < self.数量) {
+                新块[i] = self.数据[i];
+                i += 1;
+            }
+            delete self.数据;
+            self.数据 = 新块;
+            self.容量 = self.容量 * 2;
+        }
+        self.数据[self.数量] = 值;
+        self.数量 += 1;
+    }
+
+    def:T 取(int i) {
+        return self.数据[i];
+    }
+
+    def:int 长() {
+        return self.数量;
+    }
+}
+
+def:struct 点 {
+    def:int x;
+    def:int y;
+}
+
+def:void 汇报(string 标签, int 结果) {
+    print(标签);
+    print(" = ");
+    print(to_string(结果));
+}
+
+def:int main() {
+    def:向量<int> 数();
+    def:int i = 0;
+    loop:while (i < 10) {
+        数.加(i * i);
+        i += 1;
+    }
+    汇报("数.长", 数.长());
+    汇报("数.取(3)", 数.取(3));
+    汇报("数.取(9)", 数.取(9));
+
+    def:向量<点> 点表();
+    def:点 a;
+    a.x = 3;
+    a.y = 4;
+    点表.加(a);
+    def:点 b;
+    b.x = 10;
+    b.y = 20;
+    点表.加(b);
+    汇报("点表.长", 点表.长());
+    def:点 首 = 点表.取(0);
+    汇报("点表.取(0).x", 首.x);
+    def:点 次 = 点表.取(1);
+    汇报("点表.取(1).y", 次.y);
+
+    def:向量<int>* 堆上 = new 向量<int>();
+    堆上.加(7);
+    堆上.加(8);
+    汇报("堆上.取(1)", 堆上.取(1));
+    delete 堆上;
+
+    return 0;
+}

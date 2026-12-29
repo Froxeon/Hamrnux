@@ -1,0 +1,8 @@
+module 甲;
+include 乙;
+include 丙;
+def:int main() {
+    print(to_string(乙值() + 丙值()));
+    return 0;
+}
+

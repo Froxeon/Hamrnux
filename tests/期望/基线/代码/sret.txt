@@ -1,0 +1,451 @@
+.intel_syntax noprefix
+.text
+
+.globl sret__造点
+sret__造点:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 96
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov dword ptr [rbp - 24], r8d
+    lea rax, [rbp - 32]
+    mov qword ptr [rbp - 40], rax
+    mov rdi, qword ptr [rbp - 40]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    lea rax, [rbp - 32]
+    mov qword ptr [rbp - 48], rax
+    mov eax, dword ptr [rbp - 16]
+    mov rcx, qword ptr [rbp - 48]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 32]
+    add rax, 4
+    mov qword ptr [rbp - 56], rax
+    mov eax, dword ptr [rbp - 24]
+    mov rcx, qword ptr [rbp - 56]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 32]
+    mov rsi, rax
+    mov rdi, qword ptr [rbp - 8]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 8]
+    jmp .Lret0
+    mov eax, 0
+.Lret0:
+    leave
+    ret
+
+.globl sret__求和
+sret__求和:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 64
+    mov qword ptr [rbp - 8], rcx
+    mov rax, qword ptr [rbp - 8]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 16], eax
+    mov rax, qword ptr [rbp - 8]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 16]
+    mov ecx, dword ptr [rbp - 24]
+    add eax, ecx
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
+    jmp .Lret1
+    mov eax, 0
+.Lret1:
+    leave
+    ret
+
+.globl sret__中点
+sret__中点:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 160
+    mov qword ptr [rbp - 8], rcx
+    mov qword ptr [rbp - 16], rdx
+    mov qword ptr [rbp - 24], r8
+    lea rax, [rbp - 32]
+    mov qword ptr [rbp - 40], rax
+    mov rdi, qword ptr [rbp - 40]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    lea rax, [rbp - 32]
+    mov qword ptr [rbp - 48], rax
+    mov rax, qword ptr [rbp - 16]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 56], eax
+    mov rax, qword ptr [rbp - 24]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 64], eax
+    mov eax, dword ptr [rbp - 56]
+    mov ecx, dword ptr [rbp - 64]
+    add eax, ecx
+    mov dword ptr [rbp - 72], eax
+    mov eax, 2
+    mov dword ptr [rbp - 80], eax
+    mov eax, dword ptr [rbp - 72]
+    mov ecx, dword ptr [rbp - 80]
+    cdq
+    idiv ecx
+    mov rcx, qword ptr [rbp - 48]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 32]
+    add rax, 4
+    mov qword ptr [rbp - 88], rax
+    mov rax, qword ptr [rbp - 16]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 96], eax
+    mov rax, qword ptr [rbp - 24]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 104], eax
+    mov eax, dword ptr [rbp - 96]
+    mov ecx, dword ptr [rbp - 104]
+    add eax, ecx
+    mov dword ptr [rbp - 112], eax
+    mov eax, 2
+    mov dword ptr [rbp - 120], eax
+    mov eax, dword ptr [rbp - 112]
+    mov ecx, dword ptr [rbp - 120]
+    cdq
+    idiv ecx
+    mov rcx, qword ptr [rbp - 88]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 32]
+    mov rsi, rax
+    mov rdi, qword ptr [rbp - 8]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 8]
+    jmp .Lret2
+    mov eax, 0
+.Lret2:
+    leave
+    ret
+
+.globl sret__三参
+sret__三参:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 128
+    mov qword ptr [rbp - 8], rcx
+    mov dword ptr [rbp - 16], edx
+    mov dword ptr [rbp - 24], r8d
+    mov qword ptr [rbp - 32], r9
+    lea rax, [rbp - 40]
+    mov qword ptr [rbp - 48], rax
+    mov rdi, qword ptr [rbp - 48]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    lea rax, [rbp - 40]
+    mov qword ptr [rbp - 56], rax
+    mov eax, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 64], eax
+    mov rax, qword ptr [rbp - 32]
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 72], eax
+    mov eax, dword ptr [rbp - 64]
+    mov ecx, dword ptr [rbp - 72]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 56]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 40]
+    add rax, 4
+    mov qword ptr [rbp - 80], rax
+    mov eax, dword ptr [rbp - 24]
+    mov dword ptr [rbp - 88], eax
+    mov rax, qword ptr [rbp - 32]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov dword ptr [rbp - 96], eax
+    mov eax, dword ptr [rbp - 88]
+    mov ecx, dword ptr [rbp - 96]
+    add eax, ecx
+    mov rcx, qword ptr [rbp - 80]
+    mov dword ptr [rcx], eax
+    lea rax, [rbp - 40]
+    mov rsi, rax
+    mov rdi, qword ptr [rbp - 8]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 8]
+    jmp .Lret3
+    mov eax, 0
+.Lret3:
+    leave
+    ret
+
+.globl main
+main:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 544
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 48], rax
+    mov eax, 3
+    mov dword ptr [rbp - 56], eax
+    mov eax, 5
+    mov dword ptr [rbp - 64], eax
+    lea rcx, [rbp - 72]
+    mov edx, dword ptr [rbp - 56]
+    mov r8d, dword ptr [rbp - 64]
+    call sret__造点
+    lea rax, [rbp - 72]
+    mov rsi, rax
+    lea rdi, [rbp - 8]
+    mov rcx, 8
+    rep movsb
+    lea rax, [rbp - 8]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 8]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 96], rax
+    lea rax, [rbp - 88]
+    mov qword ptr [rbp - 104], rax
+    mov rdi, qword ptr [rbp - 104]
+    mov rsi, qword ptr [rbp - 96]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 104]
+    mov qword ptr [rbp - 80], rax
+    mov rcx, qword ptr [rbp - 80]
+    call sret__求和
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 112], rax
+    mov eax, 10
+    mov dword ptr [rbp - 120], eax
+    mov eax, 20
+    mov dword ptr [rbp - 128], eax
+    lea rcx, [rbp - 136]
+    mov edx, dword ptr [rbp - 120]
+    mov r8d, dword ptr [rbp - 128]
+    call sret__造点
+    lea rax, [rbp - 136]
+    mov rsi, rax
+    lea rdi, [rbp - 16]
+    mov rcx, 8
+    rep movsb
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 144], rax
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 192], rax
+    lea rax, [rbp - 176]
+    mov qword ptr [rbp - 200], rax
+    mov rdi, qword ptr [rbp - 200]
+    mov rsi, qword ptr [rbp - 192]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 200]
+    mov qword ptr [rbp - 152], rax
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 208], rax
+    lea rax, [rbp - 184]
+    mov qword ptr [rbp - 216], rax
+    mov rdi, qword ptr [rbp - 216]
+    mov rsi, qword ptr [rbp - 208]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 216]
+    mov qword ptr [rbp - 160], rax
+    lea rcx, [rbp - 168]
+    mov rdx, qword ptr [rbp - 152]
+    mov r8, qword ptr [rbp - 160]
+    call sret__中点
+    lea rax, [rbp - 168]
+    mov rsi, rax
+    lea rdi, [rbp - 24]
+    mov rcx, 8
+    rep movsb
+    lea rax, [rbp - 24]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 24]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 280], rax
+    lea rax, [rbp - 264]
+    mov qword ptr [rbp - 288], rax
+    mov rdi, qword ptr [rbp - 288]
+    mov rsi, qword ptr [rbp - 280]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 288]
+    mov qword ptr [rbp - 240], rax
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 296], rax
+    lea rax, [rbp - 272]
+    mov qword ptr [rbp - 304], rax
+    mov rdi, qword ptr [rbp - 304]
+    mov rsi, qword ptr [rbp - 296]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 304]
+    mov qword ptr [rbp - 248], rax
+    lea rcx, [rbp - 256]
+    mov rdx, qword ptr [rbp - 240]
+    mov r8, qword ptr [rbp - 248]
+    call sret__中点
+    lea rax, [rbp - 256]
+    mov qword ptr [rbp - 312], rax
+    lea rax, [rbp - 232]
+    mov qword ptr [rbp - 320], rax
+    mov rdi, qword ptr [rbp - 320]
+    mov rsi, qword ptr [rbp - 312]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 320]
+    mov qword ptr [rbp - 224], rax
+    mov rcx, qword ptr [rbp - 224]
+    call sret__求和
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 32]
+    mov qword ptr [rbp - 328], rax
+    mov rdi, qword ptr [rbp - 328]
+    xor eax, eax
+    mov rcx, 8
+    rep stosb
+    lea rax, [rbp - 32]
+    mov qword ptr [rbp - 336], rax
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 384], rax
+    lea rax, [rbp - 368]
+    mov qword ptr [rbp - 392], rax
+    mov rdi, qword ptr [rbp - 392]
+    mov rsi, qword ptr [rbp - 384]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 392]
+    mov qword ptr [rbp - 344], rax
+    lea rax, [rbp - 24]
+    mov qword ptr [rbp - 400], rax
+    lea rax, [rbp - 376]
+    mov qword ptr [rbp - 408], rax
+    mov rdi, qword ptr [rbp - 408]
+    mov rsi, qword ptr [rbp - 400]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 408]
+    mov qword ptr [rbp - 352], rax
+    lea rcx, [rbp - 360]
+    mov rdx, qword ptr [rbp - 344]
+    mov r8, qword ptr [rbp - 352]
+    call sret__中点
+    lea rax, [rbp - 360]
+    mov rsi, rax
+    mov rdi, qword ptr [rbp - 336]
+    mov rcx, 8
+    rep movsb
+    lea rax, [rbp - 32]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 32]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 432], rax
+    lea rax, [rbp - 424]
+    mov qword ptr [rbp - 440], rax
+    mov rdi, qword ptr [rbp - 440]
+    mov rsi, qword ptr [rbp - 432]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 440]
+    mov qword ptr [rbp - 416], rax
+    mov rcx, qword ptr [rbp - 416]
+    call sret__求和
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 40]
+    mov qword ptr [rbp - 448], rax
+    mov eax, 1
+    mov dword ptr [rbp - 456], eax
+    mov eax, 2
+    mov dword ptr [rbp - 464], eax
+    lea rax, [rbp - 8]
+    mov qword ptr [rbp - 496], rax
+    lea rax, [rbp - 488]
+    mov qword ptr [rbp - 504], rax
+    mov rdi, qword ptr [rbp - 504]
+    mov rsi, qword ptr [rbp - 496]
+    mov rcx, 8
+    rep movsb
+    mov rax, qword ptr [rbp - 504]
+    mov qword ptr [rbp - 472], rax
+    lea rcx, [rbp - 480]
+    mov edx, dword ptr [rbp - 456]
+    mov r8d, dword ptr [rbp - 464]
+    mov r9, qword ptr [rbp - 472]
+    call sret__三参
+    lea rax, [rbp - 480]
+    mov rsi, rax
+    lea rdi, [rbp - 40]
+    mov rcx, 8
+    rep movsb
+    lea rax, [rbp - 40]
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    lea rax, [rbp - 40]
+    add rax, 4
+    mov eax, dword ptr [rax]
+    mov edx, eax
+    lea rcx, [rip + .LC0]
+    xor eax, eax
+    call printf
+    mov eax, 0
+    mov dword ptr [rbp - 512], eax
+    mov eax, dword ptr [rbp - 512]
+    jmp .Lret4
+    mov eax, 0
+.Lret4:
+    leave
+    ret
+
+.section .rdata
+.LC0:
+    .asciz "%d\012"

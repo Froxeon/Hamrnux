@@ -1,0 +1,4 @@
+module 丙;
+include 丁;
+pub def:int 丙值() { return 底() * 2; }
+

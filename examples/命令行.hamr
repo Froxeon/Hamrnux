@@ -1,0 +1,10 @@
+def:int main(int 个数, string* 参数)
+{
+    print(个数);
+    def:int i = 0;
+    loop:while (i < 个数) {
+        print(参数[i]);
+        i += 1;
+    }
+    return 0;
+}

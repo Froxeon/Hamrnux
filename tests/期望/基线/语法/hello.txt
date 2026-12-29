@@ -1,0 +1,5 @@
+# exit=0
+(program entry hello)
+(module hello)
+  (func 打招呼 (ret int) @4:1 (block @5:1 (expr @6:5 (call print ((str "Hello, world!" @6:11)) @6:5)) (expr @7:5 (call print ((str "你好，Hamrnux！这是一门中文友好的系统级语言。" @7:11)) @7:5)) (return @8:5 (int 0 @8:12))))
+  (func main (ret int) @11:1 (block @12:1 (var string 名字 @13:5 (init (str "世界" @13:21))) (expr @14:5 (call print ((name 名字 @14:11)) @14:5)) (return @15:5 (call 打招呼 () @15:12))))
