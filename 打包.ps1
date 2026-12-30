@@ -51,7 +51,28 @@ Write-Output "3/4 packing..."
 
 $zip = Join-Path $Out "Hamrnux$Version.zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
-Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -CompressionLevel Optimal
+
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+$stamp = [DateTimeOffset]::new([datetime]::new(2020, 1, 1, 0, 0, 0, [DateTimeKind]::Unspecified))
+$base = (Resolve-Path -LiteralPath $stage).Path
+$entries = Get-ChildItem -LiteralPath $stage -Recurse -File |
+    Sort-Object { $_.FullName.Substring($base.Length + 1) }
+
+$fs = [System.IO.File]::Open($zip, [System.IO.FileMode]::Create)
+$za = New-Object System.IO.Compression.ZipArchive($fs, [System.IO.Compression.ZipArchiveMode]::Create)
+foreach ($f in $entries) {
+    $rel = $f.FullName.Substring($base.Length + 1).Replace('\', '/')
+    $entry = $za.CreateEntry($rel, [System.IO.Compression.CompressionLevel]::Optimal)
+    $entry.LastWriteTime = $stamp
+    $in = $entry.Open()
+    $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+    $in.Write($bytes, 0, $bytes.Length)
+    $in.Dispose()
+}
+$za.Dispose()
+$fs.Dispose()
 
 Write-Output "4/4 checking layout..."
 
