@@ -5,7 +5,7 @@
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 224
+    sub rsp, 112
     lea rax, [rbp - 8]
     mov qword ptr [rbp - 40], rax
     mov rdi, qword ptr [rbp - 40]
@@ -24,18 +24,18 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 16]
-    mov qword ptr [rbp - 56], rax
-    mov rdi, qword ptr [rbp - 56]
+    mov qword ptr [rbp - 40], rax
+    mov rdi, qword ptr [rbp - 40]
     xor eax, eax
     mov rcx, 8
     rep stosb
     mov eax, 7
-    mov dword ptr [rbp - 64], eax
+    mov dword ptr [rbp - 48], eax
     mov eax, 8
-    mov dword ptr [rbp - 72], eax
-    mov rcx, qword ptr [rbp - 56]
-    mov edx, dword ptr [rbp - 64]
-    mov r8d, dword ptr [rbp - 72]
+    mov dword ptr [rbp - 56], eax
+    mov rcx, qword ptr [rbp - 40]
+    mov edx, dword ptr [rbp - 48]
+    mov r8d, dword ptr [rbp - 56]
     call 构造重载__点__ctor3
     lea rax, [rbp - 16]
     mov eax, dword ptr [rax]
@@ -51,14 +51,14 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 80], rax
-    mov rdi, qword ptr [rbp - 80]
+    mov qword ptr [rbp - 40], rax
+    mov rdi, qword ptr [rbp - 40]
     xor eax, eax
     mov rcx, 8
     rep stosb
-    mov rax, qword ptr [rbp - 80]
-    mov qword ptr [rbp - 88], rax
-    mov rcx, qword ptr [rbp - 88]
+    mov rax, qword ptr [rbp - 40]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
     call 构造重载__点__ctor
     lea rax, [rbp - 24]
     mov eax, dword ptr [rax]
@@ -68,17 +68,17 @@ main:
     call printf
     mov ecx, 8
     call malloc
-    mov qword ptr [rbp - 96], rax
-    mov rdi, qword ptr [rbp - 96]
+    mov qword ptr [rbp - 40], rax
+    mov rdi, qword ptr [rbp - 40]
     mov ecx, 8
     xor eax, eax
     rep stosb
     mov eax, 9
-    mov dword ptr [rbp - 104], eax
-    mov rcx, qword ptr [rbp - 96]
-    mov edx, dword ptr [rbp - 104]
+    mov dword ptr [rbp - 48], eax
+    mov rcx, qword ptr [rbp - 40]
+    mov edx, dword ptr [rbp - 48]
     call 构造重载__点__ctor2
-    mov rax, qword ptr [rbp - 96]
+    mov rax, qword ptr [rbp - 40]
     mov qword ptr [rbp - 32], rax
     mov rax, qword ptr [rbp - 32]
     mov eax, dword ptr [rax]
@@ -87,29 +87,29 @@ main:
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 32]
-    mov qword ptr [rbp - 112], rax
-    mov rcx, qword ptr [rbp - 112]
+    mov qword ptr [rbp - 40], rax
+    mov rcx, qword ptr [rbp - 40]
     call free
     mov eax, 0
-    mov dword ptr [rbp - 120], eax
+    mov dword ptr [rbp - 40], eax
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 128], rax
-    mov rax, qword ptr [rbp - 128]
-    mov qword ptr [rbp - 136], rax
+    mov qword ptr [rbp - 48], rax
+    mov rax, qword ptr [rbp - 48]
+    mov qword ptr [rbp - 56], rax
     lea rax, [rbp - 16]
-    mov qword ptr [rbp - 144], rax
+    mov qword ptr [rbp - 64], rax
     lea rax, [rbp - 8]
-    mov qword ptr [rbp - 152], rax
-    mov eax, dword ptr [rbp - 120]
+    mov qword ptr [rbp - 72], rax
+    mov eax, dword ptr [rbp - 40]
     jmp .Lret0
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 160], rax
-    mov rax, qword ptr [rbp - 160]
-    mov qword ptr [rbp - 168], rax
+    mov qword ptr [rbp - 40], rax
+    mov rax, qword ptr [rbp - 40]
+    mov qword ptr [rbp - 48], rax
     lea rax, [rbp - 16]
-    mov qword ptr [rbp - 176], rax
+    mov qword ptr [rbp - 56], rax
     lea rax, [rbp - 8]
-    mov qword ptr [rbp - 184], rax
+    mov qword ptr [rbp - 64], rax
     mov eax, 0
 .Lret0:
     leave
@@ -119,7 +119,7 @@ main:
 构造重载__点__ctor:
     push rbp
     mov rbp, rsp
-    sub rsp, 64
+    sub rsp, 48
     mov qword ptr [rbp - 8], rcx
     mov rax, qword ptr [rbp - 8]
     mov qword ptr [rbp - 16], rax
@@ -128,9 +128,9 @@ main:
     mov dword ptr [rcx], eax
     mov rax, qword ptr [rbp - 8]
     add rax, 4
-    mov qword ptr [rbp - 24], rax
+    mov qword ptr [rbp - 16], rax
     mov eax, 1
-    mov rcx, qword ptr [rbp - 24]
+    mov rcx, qword ptr [rbp - 16]
     mov dword ptr [rcx], eax
     mov eax, 100
     mov edx, eax
@@ -156,9 +156,9 @@ main:
     mov dword ptr [rcx], eax
     mov rax, qword ptr [rbp - 8]
     add rax, 4
-    mov qword ptr [rbp - 32], rax
+    mov qword ptr [rbp - 24], rax
     mov eax, dword ptr [rbp - 16]
-    mov rcx, qword ptr [rbp - 32]
+    mov rcx, qword ptr [rbp - 24]
     mov dword ptr [rcx], eax
     mov eax, 200
     mov edx, eax

@@ -5,7 +5,7 @@
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 320
+    sub rsp, 112
     mov ecx, 8
     call malloc
     mov qword ptr [rbp - 40], rax
@@ -25,178 +25,174 @@ main:
     mov qword ptr [rbp - 8], rax
     mov rax, qword ptr [rbp - 8]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 64], eax
+    mov dword ptr [rbp - 40], eax
     mov rax, qword ptr [rbp - 8]
     add rax, 4
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 72], eax
-    mov eax, dword ptr [rbp - 64]
-    mov ecx, dword ptr [rbp - 72]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 40]
     add eax, ecx
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 8]
-    mov qword ptr [rbp - 80], rax
-    mov rcx, qword ptr [rbp - 80]
+    mov qword ptr [rbp - 40], rax
+    mov rcx, qword ptr [rbp - 40]
     call 堆构造__点__dtor
-    mov rcx, qword ptr [rbp - 80]
+    mov rcx, qword ptr [rbp - 40]
     call free
     mov eax, 3
-    mov qword ptr [rbp - 88], rax
-    mov rax, qword ptr [rbp - 88]
+    mov qword ptr [rbp - 40], rax
+    mov rax, qword ptr [rbp - 40]
     imul rax, 8
     add rax, 8
-    mov qword ptr [rbp - 96], rax
-    mov rcx, qword ptr [rbp - 96]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
     call malloc
-    mov qword ptr [rbp - 104], rax
-    mov qword ptr [rbp - 112], rax
-    mov rax, qword ptr [rbp - 104]
+    mov qword ptr [rbp - 56], rax
+    mov qword ptr [rbp - 64], rax
+    mov rax, qword ptr [rbp - 56]
     add rax, 8
-    mov qword ptr [rbp - 112], rax
-    mov rcx, qword ptr [rbp - 104]
-    mov rax, qword ptr [rbp - 88]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 56]
+    mov rax, qword ptr [rbp - 40]
     mov qword ptr [rcx], rax
-    mov rdi, qword ptr [rbp - 112]
-    mov rcx, qword ptr [rbp - 88]
+    mov rdi, qword ptr [rbp - 64]
+    mov rcx, qword ptr [rbp - 40]
     imul rcx, 8
     xor eax, eax
     rep stosb
-    mov qword ptr qword ptr [rbp - 120], 0
+    mov qword ptr qword ptr [rbp - 72], 0
 .Lnewarr1:
-    mov rax, qword ptr [rbp - 120]
-    cmp rax, qword ptr [rbp - 88]
+    mov rax, qword ptr [rbp - 72]
+    cmp rax, qword ptr [rbp - 40]
     jge .Lnewarr_done2
-    mov rcx, qword ptr [rbp - 112]
+    mov rcx, qword ptr [rbp - 64]
     imul rax, 8
     add rcx, rax
-    mov qword ptr qword ptr [rbp - 128], rcx
-    mov rcx, qword ptr [rbp - 128]
+    mov qword ptr qword ptr [rbp - 80], rcx
+    mov rcx, qword ptr [rbp - 80]
     call 堆构造__零__ctor
-    inc qword ptr qword ptr [rbp - 120]
+    inc qword ptr qword ptr [rbp - 72]
     jmp .Lnewarr1
 .Lnewarr_done2:
-    mov rax, qword ptr [rbp - 112]
+    mov rax, qword ptr [rbp - 64]
     mov qword ptr [rbp - 16], rax
     lea rax, [rbp - 16]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 136], rax
+    mov qword ptr [rbp - 40], rax
     mov eax, 0
     movsxd rax, eax
     imul rax, 8
-    add rax, qword ptr [rbp - 136]
+    add rax, qword ptr [rbp - 40]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 144], eax
+    mov dword ptr [rbp - 48], eax
     lea rax, [rbp - 16]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 152], rax
+    mov qword ptr [rbp - 56], rax
     mov eax, 2
     movsxd rax, eax
     imul rax, 8
-    add rax, qword ptr [rbp - 152]
+    add rax, qword ptr [rbp - 56]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 160], eax
-    mov eax, dword ptr [rbp - 144]
-    mov ecx, dword ptr [rbp - 160]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 48]
     add eax, ecx
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 168], rax
-    mov rcx, qword ptr [rbp - 168]
+    mov qword ptr [rbp - 40], rax
+    mov rcx, qword ptr [rbp - 40]
     mov rax, qword ptr [rcx - 8]
-    mov qword ptr [rbp - 176], rax
+    mov qword ptr [rbp - 48], rax
 .Ldelarr3:
-    mov rax, qword ptr [rbp - 176]
+    mov rax, qword ptr [rbp - 48]
     cmp rax, 0
     jle .Ldelarr_done4
-    dec qword ptr qword ptr [rbp - 176]
-    mov rax, qword ptr [rbp - 176]
-    mov rcx, qword ptr [rbp - 168]
+    dec qword ptr qword ptr [rbp - 48]
+    mov rax, qword ptr [rbp - 48]
+    mov rcx, qword ptr [rbp - 40]
     imul rax, 8
     add rcx, rax
-    mov qword ptr [rbp - 184], rcx
-    mov rcx, qword ptr [rbp - 184]
+    mov qword ptr [rbp - 56], rcx
+    mov rcx, qword ptr [rbp - 56]
     call 堆构造__零__dtor
     jmp .Ldelarr3
 .Ldelarr_done4:
-    mov rcx, qword ptr [rbp - 168]
+    mov rcx, qword ptr [rbp - 40]
     sub rcx, 8
     call free
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 192], rax
-    mov rdi, qword ptr [rbp - 192]
+    mov qword ptr [rbp - 40], rax
+    mov rdi, qword ptr [rbp - 40]
     xor eax, eax
     mov rcx, 8
     rep stosb
     mov eax, 5
-    mov dword ptr [rbp - 200], eax
+    mov dword ptr [rbp - 48], eax
     mov eax, 6
-    mov dword ptr [rbp - 208], eax
-    mov rcx, qword ptr [rbp - 192]
-    mov edx, dword ptr [rbp - 200]
-    mov r8d, dword ptr [rbp - 208]
+    mov dword ptr [rbp - 56], eax
+    mov rcx, qword ptr [rbp - 40]
+    mov edx, dword ptr [rbp - 48]
+    mov r8d, dword ptr [rbp - 56]
     call 堆构造__点__ctor
     lea rax, [rbp - 24]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 216], eax
+    mov dword ptr [rbp - 40], eax
     lea rax, [rbp - 24]
     add rax, 4
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 224], eax
-    mov eax, dword ptr [rbp - 216]
-    mov ecx, dword ptr [rbp - 224]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 40]
     add eax, ecx
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 232], rax
-    mov rdi, qword ptr [rbp - 232]
+    mov qword ptr [rbp - 40], rax
+    mov rdi, qword ptr [rbp - 40]
     xor eax, eax
     mov rcx, 8
     rep stosb
-    mov rax, qword ptr [rbp - 232]
-    mov qword ptr [rbp - 240], rax
+    mov rax, qword ptr [rbp - 40]
+    mov qword ptr [rbp - 48], rax
     mov eax, 3
-    mov rcx, qword ptr [rbp - 240]
+    mov rcx, qword ptr [rbp - 48]
     mov dword ptr [rcx], eax
-    mov rax, qword ptr [rbp - 232]
+    mov rax, qword ptr [rbp - 40]
     add rax, 4
-    mov qword ptr [rbp - 248], rax
+    mov qword ptr [rbp - 56], rax
     mov eax, 4
-    mov rcx, qword ptr [rbp - 248]
+    mov rcx, qword ptr [rbp - 56]
     mov dword ptr [rcx], eax
     lea rax, [rbp - 32]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 256], eax
+    mov dword ptr [rbp - 40], eax
     lea rax, [rbp - 32]
     add rax, 4
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 264], eax
-    mov eax, dword ptr [rbp - 256]
-    mov ecx, dword ptr [rbp - 264]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 40]
     add eax, ecx
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
     mov eax, 0
-    mov dword ptr [rbp - 272], eax
+    mov dword ptr [rbp - 40], eax
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 280], rax
-    mov rcx, qword ptr [rbp - 280]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
     call 堆构造__点__dtor
-    mov eax, dword ptr [rbp - 272]
+    mov eax, dword ptr [rbp - 40]
     jmp .Lret0
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 288], rax
-    mov rcx, qword ptr [rbp - 288]
+    mov qword ptr [rbp - 40], rax
+    mov rcx, qword ptr [rbp - 40]
     call 堆构造__点__dtor
     mov eax, 0
 .Lret0:

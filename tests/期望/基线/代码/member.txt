@@ -5,7 +5,7 @@
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 192
+    sub rsp, 112
     lea rax, [rbp - 16]
     mov qword ptr [rbp - 48], rax
     mov rdi, qword ptr [rbp - 48]
@@ -30,10 +30,10 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 16]
-    mov qword ptr [rbp - 64], rax
-    mov rax, qword ptr [rbp - 64]
-    mov qword ptr [rbp - 72], rax
-    mov rcx, qword ptr [rbp - 72]
+    mov qword ptr [rbp - 48], rax
+    mov rax, qword ptr [rbp - 48]
+    mov qword ptr [rbp - 56], rax
+    mov rcx, qword ptr [rbp - 56]
     call member__内件__dtor
     mov eax, 1
     mov edx, eax
@@ -41,22 +41,22 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 40]
-    mov qword ptr [rbp - 80], rax
-    mov rdi, qword ptr [rbp - 80]
+    mov qword ptr [rbp - 48], rax
+    mov rdi, qword ptr [rbp - 48]
     xor eax, eax
     mov rcx, 24
     rep stosb
-    mov rax, qword ptr [rbp - 80]
-    mov qword ptr [rbp - 88], rax
-    mov rax, qword ptr [rbp - 88]
-    mov qword ptr [rbp - 96], rax
-    mov rcx, qword ptr [rbp - 96]
+    mov rax, qword ptr [rbp - 48]
+    mov qword ptr [rbp - 56], rax
+    mov rax, qword ptr [rbp - 56]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 64]
     call member__内件__ctor
     lea rax, [rbp - 40]
     add rax, 16
-    mov qword ptr [rbp - 104], rax
+    mov qword ptr [rbp - 48], rax
     mov eax, 3
-    mov rcx, qword ptr [rbp - 104]
+    mov rcx, qword ptr [rbp - 48]
     mov dword ptr [rcx], eax
     lea rax, [rbp - 40]
     add rax, 16
@@ -66,24 +66,24 @@ main:
     xor eax, eax
     call printf
     mov eax, 0
-    mov dword ptr [rbp - 112], eax
+    mov dword ptr [rbp - 48], eax
     lea rax, [rbp - 40]
-    mov qword ptr [rbp - 120], rax
-    mov rax, qword ptr [rbp - 120]
-    mov qword ptr [rbp - 128], rax
-    mov rax, qword ptr [rbp - 128]
-    mov qword ptr [rbp - 136], rax
-    mov rcx, qword ptr [rbp - 136]
+    mov qword ptr [rbp - 56], rax
+    mov rax, qword ptr [rbp - 56]
+    mov qword ptr [rbp - 64], rax
+    mov rax, qword ptr [rbp - 64]
+    mov qword ptr [rbp - 72], rax
+    mov rcx, qword ptr [rbp - 72]
     call member__内件__dtor
-    mov eax, dword ptr [rbp - 112]
+    mov eax, dword ptr [rbp - 48]
     jmp .Lret0
     lea rax, [rbp - 40]
-    mov qword ptr [rbp - 144], rax
-    mov rax, qword ptr [rbp - 144]
-    mov qword ptr [rbp - 152], rax
-    mov rax, qword ptr [rbp - 152]
-    mov qword ptr [rbp - 160], rax
-    mov rcx, qword ptr [rbp - 160]
+    mov qword ptr [rbp - 48], rax
+    mov rax, qword ptr [rbp - 48]
+    mov qword ptr [rbp - 56], rax
+    mov rax, qword ptr [rbp - 56]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 64]
     call member__内件__dtor
     mov eax, 0
 .Lret0:
@@ -94,7 +94,7 @@ main:
 member__内件__ctor:
     push rbp
     mov rbp, rsp
-    sub rsp, 64
+    sub rsp, 48
     mov qword ptr [rbp - 8], rcx
     mov rax, qword ptr [rbp - 8]
     mov qword ptr [rbp - 16], rax
@@ -103,11 +103,7 @@ member__内件__ctor:
     mov dword ptr [rcx], eax
     mov rax, qword ptr [rbp - 8]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 24], eax
-    mov eax, 10
-    mov dword ptr [rbp - 32], eax
-    mov eax, dword ptr [rbp - 24]
-    mov ecx, dword ptr [rbp - 32]
+    mov ecx, 10
     imul eax, ecx
     mov edx, eax
     lea rcx, [rip + .LC0]
@@ -122,15 +118,11 @@ member__内件__ctor:
 member__内件__dtor:
     push rbp
     mov rbp, rsp
-    sub rsp, 64
+    sub rsp, 48
     mov qword ptr [rbp - 8], rcx
     mov rax, qword ptr [rbp - 8]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 16], eax
-    mov eax, 100
-    mov dword ptr [rbp - 24], eax
-    mov eax, dword ptr [rbp - 16]
-    mov ecx, dword ptr [rbp - 24]
+    mov ecx, 100
     imul eax, ecx
     mov edx, eax
     lea rcx, [rip + .LC0]

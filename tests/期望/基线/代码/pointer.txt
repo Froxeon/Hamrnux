@@ -74,7 +74,7 @@ pointer__取字符串地址:
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 240
+    sub rsp, 96
     mov eax, 42
     mov dword ptr [rbp - 8], eax
     lea rax, [rbp - 8]
@@ -96,12 +96,11 @@ main:
     xor eax, eax
     call printf
     mov eax, dword ptr [rbp - 8]
-    mov dword ptr [rbp - 72], eax
+    mov dword ptr [rbp - 64], eax
     mov rax, qword ptr [rbp - 16]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 80], eax
-    mov eax, dword ptr [rbp - 72]
-    mov ecx, dword ptr [rbp - 80]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 64]
     cmp eax, ecx
     sete al
     movzx eax, al
@@ -110,8 +109,8 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 8]
-    mov qword ptr [rbp - 88], rax
-    mov rcx, qword ptr [rbp - 88]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 64]
     call pointer__加一
     mov eax, dword ptr [rbp - 8]
     mov edx, eax
@@ -119,8 +118,8 @@ main:
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 96], rax
-    mov rcx, qword ptr [rbp - 96]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 64]
     call pointer__加一
     mov eax, dword ptr [rbp - 8]
     mov edx, eax
@@ -128,8 +127,8 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 8]
-    mov qword ptr [rbp - 104], rax
-    mov rcx, qword ptr [rbp - 104]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 64]
     call pointer__清零
     mov eax, dword ptr [rbp - 8]
     mov edx, eax
@@ -141,11 +140,10 @@ main:
     lea rax, [rbp - 24]
     mov qword ptr [rbp - 32], rax
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 112], rax
+    mov qword ptr [rbp - 64], rax
     mov rax, qword ptr [rbp - 32]
-    mov qword ptr [rbp - 120], rax
-    mov rax, qword ptr [rbp - 112]
-    mov rcx, qword ptr [rbp - 120]
+    mov rcx, rax
+    mov rax, qword ptr [rbp - 64]
     cmp rax, rcx
     sete al
     movzx eax, al
@@ -154,11 +152,10 @@ main:
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 128], rax
+    mov qword ptr [rbp - 64], rax
     mov rax, qword ptr [rbp - 32]
-    mov qword ptr [rbp - 136], rax
-    mov rax, qword ptr [rbp - 128]
-    mov rcx, qword ptr [rbp - 136]
+    mov rcx, rax
+    mov rax, qword ptr [rbp - 64]
     cmp rax, rcx
     setne al
     movzx eax, al
@@ -167,11 +164,10 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 8]
-    mov qword ptr [rbp - 144], rax
+    mov qword ptr [rbp - 64], rax
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 152], rax
-    mov rax, qword ptr [rbp - 144]
-    mov rcx, qword ptr [rbp - 152]
+    mov rcx, rax
+    mov rax, qword ptr [rbp - 64]
     cmp rax, rcx
     sete al
     movzx eax, al
@@ -180,11 +176,10 @@ main:
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 160], rax
+    mov qword ptr [rbp - 64], rax
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 168], rax
-    mov rax, qword ptr [rbp - 160]
-    mov rcx, qword ptr [rbp - 168]
+    mov rcx, rax
+    mov rax, qword ptr [rbp - 64]
     cmp rax, rcx
     sete al
     movzx eax, al
@@ -193,16 +188,15 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 8]
-    mov qword ptr [rbp - 176], rax
-    mov rcx, qword ptr [rbp - 176]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 64]
     call pointer__取地址
     mov qword ptr [rbp - 40], rax
     mov rax, qword ptr [rbp - 40]
-    mov qword ptr [rbp - 184], rax
+    mov qword ptr [rbp - 64], rax
     lea rax, [rbp - 8]
-    mov qword ptr [rbp - 192], rax
-    mov rax, qword ptr [rbp - 184]
-    mov rcx, qword ptr [rbp - 192]
+    mov rcx, rax
+    mov rax, qword ptr [rbp - 64]
     cmp rax, rcx
     sete al
     movzx eax, al
@@ -213,8 +207,8 @@ main:
     lea rax, [rip + .LC1]
     mov qword ptr [rbp - 48], rax
     lea rax, [rbp - 48]
-    mov qword ptr [rbp - 200], rax
-    mov rcx, qword ptr [rbp - 200]
+    mov qword ptr [rbp - 64], rax
+    mov rcx, qword ptr [rbp - 64]
     call pointer__取字符串地址
     mov qword ptr [rbp - 56], rax
     mov rax, qword ptr [rbp - 56]
@@ -222,8 +216,8 @@ main:
     mov rcx, rax
     call puts
     mov eax, 0
-    mov dword ptr [rbp - 208], eax
-    mov eax, dword ptr [rbp - 208]
+    mov dword ptr [rbp - 64], eax
+    mov eax, dword ptr [rbp - 64]
     jmp .Lret4
     mov eax, 0
 .Lret4:

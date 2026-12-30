@@ -5,7 +5,7 @@
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 112
+    sub rsp, 64
     mov dword ptr [rbp - 8], ecx
     mov qword ptr [rbp - 16], rdx
     mov eax, dword ptr [rbp - 8]
@@ -23,9 +23,8 @@ main:
     mov rax, qword ptr [rax]
     mov qword ptr [rbp - 32], rax
     xor eax, eax
-    mov qword ptr [rbp - 40], rax
+    mov rcx, rax
     mov rax, qword ptr [rbp - 32]
-    mov rcx, qword ptr [rbp - 40]
     cmp rax, rcx
     setne al
     movzx eax, al
@@ -36,30 +35,25 @@ main:
     call puts
 .Lelse1:
     mov eax, dword ptr [rbp - 8]
-    mov dword ptr [rbp - 48], eax
-    mov eax, 1
-    mov dword ptr [rbp - 56], eax
-    mov eax, dword ptr [rbp - 48]
-    mov ecx, dword ptr [rbp - 56]
-    cmp eax, ecx
+    cmp eax, 1
     setg al
     movzx eax, al
     test eax, eax
     je .Lelse3
     lea rax, [rbp - 16]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 64], rax
+    mov qword ptr [rbp - 24], rax
     mov eax, 1
     movsxd rax, eax
     imul rax, 8
-    add rax, qword ptr [rbp - 64]
+    add rax, qword ptr [rbp - 24]
     mov rax, qword ptr [rax]
     mov rcx, rax
     call puts
 .Lelse3:
     mov eax, 0
-    mov dword ptr [rbp - 72], eax
-    mov eax, dword ptr [rbp - 72]
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 24]
     jmp .Lret0
     mov eax, 0
 .Lret0:

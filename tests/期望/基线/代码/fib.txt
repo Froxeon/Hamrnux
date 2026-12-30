@@ -5,51 +5,37 @@
 fib__fib:
     push rbp
     mov rbp, rsp
-    sub rsp, 144
+    sub rsp, 80
     mov dword ptr [rbp - 8], ecx
     mov eax, dword ptr [rbp - 8]
-    mov dword ptr [rbp - 16], eax
-    mov eax, 2
-    mov dword ptr [rbp - 24], eax
-    mov eax, dword ptr [rbp - 16]
-    mov ecx, dword ptr [rbp - 24]
-    cmp eax, ecx
+    cmp eax, 2
     setl al
     movzx eax, al
     test eax, eax
     je .Lelse1
     mov eax, dword ptr [rbp - 8]
-    mov dword ptr [rbp - 32], eax
-    mov eax, dword ptr [rbp - 32]
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 16]
     jmp .Lret0
 .Lelse1:
     mov eax, dword ptr [rbp - 8]
-    mov dword ptr [rbp - 48], eax
-    mov eax, 1
-    mov dword ptr [rbp - 56], eax
-    mov eax, dword ptr [rbp - 48]
-    mov ecx, dword ptr [rbp - 56]
+    mov ecx, 1
     sub eax, ecx
-    mov dword ptr [rbp - 40], eax
-    mov ecx, dword ptr [rbp - 40]
+    mov dword ptr [rbp - 16], eax
+    mov ecx, dword ptr [rbp - 16]
     call fib__fib
-    mov dword ptr [rbp - 64], eax
+    mov dword ptr [rbp - 24], eax
     mov eax, dword ptr [rbp - 8]
-    mov dword ptr [rbp - 80], eax
-    mov eax, 2
-    mov dword ptr [rbp - 88], eax
-    mov eax, dword ptr [rbp - 80]
-    mov ecx, dword ptr [rbp - 88]
+    mov ecx, 2
     sub eax, ecx
-    mov dword ptr [rbp - 72], eax
-    mov ecx, dword ptr [rbp - 72]
+    mov dword ptr [rbp - 32], eax
+    mov ecx, dword ptr [rbp - 32]
     call fib__fib
-    mov dword ptr [rbp - 96], eax
-    mov eax, dword ptr [rbp - 64]
-    mov ecx, dword ptr [rbp - 96]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 24]
     add eax, ecx
-    mov dword ptr [rbp - 104], eax
-    mov eax, dword ptr [rbp - 104]
+    mov dword ptr [rbp - 40], eax
+    mov eax, dword ptr [rbp - 40]
     jmp .Lret0
     mov eax, 0
 .Lret0:
@@ -60,47 +46,37 @@ fib__fib:
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 128
+    sub rsp, 80
     mov eax, 0
     mov dword ptr [rbp - 8], eax
     mov eax, 0
     mov dword ptr [rbp - 16], eax
 .Lwhile4:
     mov eax, dword ptr [rbp - 16]
-    mov dword ptr [rbp - 24], eax
-    mov eax, 10
-    mov dword ptr [rbp - 32], eax
-    mov eax, dword ptr [rbp - 24]
-    mov ecx, dword ptr [rbp - 32]
-    cmp eax, ecx
+    cmp eax, 10
     setl al
     movzx eax, al
     test eax, eax
     je .Lwend5
     lea rax, [rbp - 8]
-    mov qword ptr [rbp - 40], rax
+    mov qword ptr [rbp - 24], rax
     mov eax, dword ptr [rbp - 8]
-    mov dword ptr [rbp - 48], eax
+    mov dword ptr [rbp - 32], eax
     mov eax, dword ptr [rbp - 16]
-    mov dword ptr [rbp - 56], eax
-    mov ecx, dword ptr [rbp - 56]
+    mov dword ptr [rbp - 40], eax
+    mov ecx, dword ptr [rbp - 40]
     call fib__fib
-    mov dword ptr [rbp - 64], eax
-    mov eax, dword ptr [rbp - 48]
-    mov ecx, dword ptr [rbp - 64]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 32]
     add eax, ecx
-    mov rcx, qword ptr [rbp - 40]
+    mov rcx, qword ptr [rbp - 24]
     mov dword ptr [rcx], eax
     lea rax, [rbp - 16]
-    mov qword ptr [rbp - 72], rax
+    mov qword ptr [rbp - 24], rax
     mov eax, dword ptr [rbp - 16]
-    mov dword ptr [rbp - 80], eax
-    mov eax, 1
-    mov dword ptr [rbp - 88], eax
-    mov eax, dword ptr [rbp - 80]
-    mov ecx, dword ptr [rbp - 88]
+    mov ecx, 1
     add eax, ecx
-    mov rcx, qword ptr [rbp - 72]
+    mov rcx, qword ptr [rbp - 24]
     mov dword ptr [rcx], eax
     jmp .Lwhile4
 .Lwend5:
@@ -110,8 +86,8 @@ main:
     xor eax, eax
     call printf
     mov eax, 0
-    mov dword ptr [rbp - 96], eax
-    mov eax, dword ptr [rbp - 96]
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 24]
     jmp .Lret3
     mov eax, 0
 .Lret3:

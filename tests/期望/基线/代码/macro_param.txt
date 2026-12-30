@@ -5,18 +5,17 @@
 macro_param__两数和:
     push rbp
     mov rbp, rsp
-    sub rsp, 80
+    sub rsp, 64
     mov dword ptr [rbp - 8], ecx
     mov dword ptr [rbp - 16], edx
     mov eax, dword ptr [rbp - 8]
     mov dword ptr [rbp - 24], eax
     mov eax, dword ptr [rbp - 16]
-    mov dword ptr [rbp - 32], eax
+    mov ecx, eax
     mov eax, dword ptr [rbp - 24]
-    mov ecx, dword ptr [rbp - 32]
     add eax, ecx
-    mov dword ptr [rbp - 40], eax
-    mov eax, dword ptr [rbp - 40]
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
     jmp .Lret0
     mov eax, 0
 .Lret0:
@@ -27,14 +26,9 @@ macro_param__两数和:
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 240
+    sub rsp, 80
     mov eax, 3
-    mov dword ptr [rbp - 8], eax
-    mov eax, 9
-    mov dword ptr [rbp - 16], eax
-    mov eax, dword ptr [rbp - 8]
-    mov ecx, dword ptr [rbp - 16]
-    cmp eax, ecx
+    cmp eax, 9
     setg al
     movzx eax, al
     test eax, eax
@@ -48,104 +42,56 @@ main:
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
-    mov eax, 7
-    mov dword ptr [rbp - 24], eax
-    mov eax, 7
-    mov dword ptr [rbp - 32], eax
-    mov eax, dword ptr [rbp - 24]
-    mov ecx, dword ptr [rbp - 32]
-    imul eax, ecx
+    mov eax, 49
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
-    mov eax, 2
-    mov dword ptr [rbp - 40], eax
-    mov eax, 2
-    mov dword ptr [rbp - 48], eax
-    mov eax, dword ptr [rbp - 40]
-    mov ecx, dword ptr [rbp - 48]
-    imul eax, ecx
-    mov dword ptr [rbp - 56], eax
-    mov eax, 1
-    mov dword ptr [rbp - 64], eax
-    mov eax, 1
-    mov dword ptr [rbp - 72], eax
-    mov eax, dword ptr [rbp - 64]
-    mov ecx, dword ptr [rbp - 72]
-    add eax, ecx
-    mov dword ptr [rbp - 80], eax
-    mov eax, dword ptr [rbp - 56]
-    mov ecx, dword ptr [rbp - 80]
-    cmp eax, ecx
+    mov eax, 4
+    cmp eax, 2
     setg al
     movzx eax, al
     test eax, eax
     je .Lcondelse4
-    mov eax, 2
-    mov dword ptr [rbp - 88], eax
-    mov eax, 2
-    mov dword ptr [rbp - 96], eax
-    mov eax, dword ptr [rbp - 88]
-    mov ecx, dword ptr [rbp - 96]
-    imul eax, ecx
+    mov eax, 4
     jmp .Lcondend5
 .Lcondelse4:
-    mov eax, 1
-    mov dword ptr [rbp - 104], eax
-    mov eax, 1
-    mov dword ptr [rbp - 112], eax
-    mov eax, dword ptr [rbp - 104]
-    mov ecx, dword ptr [rbp - 112]
-    add eax, ecx
+    mov eax, 2
 .Lcondend5:
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
-    mov eax, 2
-    mov dword ptr [rbp - 120], eax
-    mov eax, 3
-    mov dword ptr [rbp - 128], eax
-    mov eax, dword ptr [rbp - 120]
-    mov ecx, dword ptr [rbp - 128]
-    imul eax, ecx
-    mov dword ptr [rbp - 136], eax
-    mov eax, 4
-    mov dword ptr [rbp - 144], eax
-    mov eax, dword ptr [rbp - 136]
-    mov ecx, dword ptr [rbp - 144]
-    imul eax, ecx
+    mov eax, 24
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
     mov eax, 1
-    mov dword ptr [rbp - 152], eax
+    mov dword ptr [rbp - 8], eax
     mov eax, 2
-    mov dword ptr [rbp - 160], eax
-    mov ecx, dword ptr [rbp - 152]
-    mov edx, dword ptr [rbp - 160]
+    mov dword ptr [rbp - 16], eax
+    mov ecx, dword ptr [rbp - 8]
+    mov edx, dword ptr [rbp - 16]
     call macro_param__两数和
-    mov dword ptr [rbp - 168], eax
+    mov dword ptr [rbp - 24], eax
     mov eax, 1
-    mov dword ptr [rbp - 176], eax
+    mov dword ptr [rbp - 32], eax
     mov eax, 2
-    mov dword ptr [rbp - 184], eax
-    mov ecx, dword ptr [rbp - 176]
-    mov edx, dword ptr [rbp - 184]
+    mov dword ptr [rbp - 40], eax
+    mov ecx, dword ptr [rbp - 32]
+    mov edx, dword ptr [rbp - 40]
     call macro_param__两数和
-    mov dword ptr [rbp - 192], eax
-    mov eax, dword ptr [rbp - 168]
-    mov ecx, dword ptr [rbp - 192]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 24]
     imul eax, ecx
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
     mov eax, 0
-    mov dword ptr [rbp - 200], eax
-    mov eax, dword ptr [rbp - 200]
+    mov dword ptr [rbp - 8], eax
+    mov eax, dword ptr [rbp - 8]
     jmp .Lret1
     mov eax, 0
 .Lret1:

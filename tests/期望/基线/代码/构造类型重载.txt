@@ -5,7 +5,7 @@
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 576
+    sub rsp, 272
     mov dword ptr [rbp - 8], ecx
     mov qword ptr [rbp - 16], rdx
     mov eax, 20
@@ -25,61 +25,61 @@ main:
     mov edx, dword ptr [rbp - 160]
     call 构造类型重载__单__ctor
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 168], rax
-    mov rcx, qword ptr [rbp - 168]
+    mov qword ptr [rbp - 152], rax
+    mov rcx, qword ptr [rbp - 152]
     call 构造类型重载__单__报
     lea rax, [rbp - 48]
-    mov qword ptr [rbp - 176], rax
-    mov rdi, qword ptr [rbp - 176]
+    mov qword ptr [rbp - 152], rax
+    mov rdi, qword ptr [rbp - 152]
     xor eax, eax
     mov rcx, 16
     rep stosb
     lea rax, [rip + .LC1]
-    mov qword ptr [rbp - 184], rax
-    mov rcx, qword ptr [rbp - 176]
-    mov rdx, qword ptr [rbp - 184]
+    mov qword ptr [rbp - 160], rax
+    mov rcx, qword ptr [rbp - 152]
+    mov rdx, qword ptr [rbp - 160]
     call 构造类型重载__单__ctor2
     lea rax, [rbp - 48]
-    mov qword ptr [rbp - 192], rax
-    mov rcx, qword ptr [rbp - 192]
+    mov qword ptr [rbp - 152], rax
+    mov rcx, qword ptr [rbp - 152]
     call 构造类型重载__单__报
     lea rax, [rbp - 56]
-    mov qword ptr [rbp - 200], rax
-    mov rdi, qword ptr [rbp - 200]
+    mov qword ptr [rbp - 152], rax
+    mov rdi, qword ptr [rbp - 152]
     xor eax, eax
     mov rcx, 8
     rep stosb
     mov eax, 9
-    mov dword ptr [rbp - 208], eax
-    mov rcx, qword ptr [rbp - 200]
-    mov edx, dword ptr [rbp - 208]
+    mov dword ptr [rbp - 160], eax
+    mov rcx, qword ptr [rbp - 152]
+    mov edx, dword ptr [rbp - 160]
     call 构造类型重载__点__ctor
     lea rax, [rbp - 72]
-    mov qword ptr [rbp - 216], rax
-    mov rdi, qword ptr [rbp - 216]
+    mov qword ptr [rbp - 152], rax
+    mov rdi, qword ptr [rbp - 152]
     xor eax, eax
     mov rcx, 16
     rep stosb
     lea rax, [rbp - 56]
-    mov qword ptr [rbp - 240], rax
-    lea rax, [rbp - 232]
-    mov qword ptr [rbp - 248], rax
-    mov rdi, qword ptr [rbp - 248]
+    mov qword ptr [rbp - 176], rax
+    lea rax, [rbp - 168]
+    mov qword ptr [rbp - 184], rax
+    mov rdi, qword ptr [rbp - 184]
     xor eax, eax
     mov rcx, 8
     rep stosb
-    mov rdi, qword ptr [rbp - 248]
-    mov rsi, qword ptr [rbp - 240]
+    mov rdi, qword ptr [rbp - 184]
+    mov rsi, qword ptr [rbp - 176]
     mov rcx, 4
     rep movsb
-    mov rax, qword ptr [rbp - 248]
-    mov qword ptr [rbp - 224], rax
-    mov rcx, qword ptr [rbp - 216]
-    mov rdx, qword ptr [rbp - 224]
+    mov rax, qword ptr [rbp - 184]
+    mov qword ptr [rbp - 160], rax
+    mov rcx, qword ptr [rbp - 152]
+    mov rdx, qword ptr [rbp - 160]
     call 构造类型重载__单__ctor3
     lea rax, [rbp - 72]
-    mov qword ptr [rbp - 256], rax
-    mov rcx, qword ptr [rbp - 256]
+    mov qword ptr [rbp - 152], rax
+    mov rcx, qword ptr [rbp - 152]
     call 构造类型重载__单__报
     mov eax, 21
     mov edx, eax
@@ -87,19 +87,19 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 88]
-    mov qword ptr [rbp - 264], rax
-    mov rdi, qword ptr [rbp - 264]
+    mov qword ptr [rbp - 152], rax
+    mov rdi, qword ptr [rbp - 152]
     xor eax, eax
     mov rcx, 16
     rep stosb
     mov eax, 5
-    mov dword ptr [rbp - 272], eax
-    mov rcx, qword ptr [rbp - 264]
-    mov edx, dword ptr [rbp - 272]
+    mov dword ptr [rbp - 160], eax
+    mov rcx, qword ptr [rbp - 152]
+    mov edx, dword ptr [rbp - 160]
     call 构造类型重载__单__ctor
     lea rax, [rbp - 88]
-    mov qword ptr [rbp - 280], rax
-    mov rcx, qword ptr [rbp - 280]
+    mov qword ptr [rbp - 152], rax
+    mov rcx, qword ptr [rbp - 152]
     call 构造类型重载__单__报
     mov eax, 22
     mov edx, eax
@@ -108,22 +108,22 @@ main:
     call printf
     mov ecx, 16
     call malloc
-    mov qword ptr [rbp - 288], rax
-    mov rdi, qword ptr [rbp - 288]
+    mov qword ptr [rbp - 152], rax
+    mov rdi, qword ptr [rbp - 152]
     mov ecx, 16
     xor eax, eax
     rep stosb
     lea rax, [rip + .LC2]
-    mov qword ptr [rbp - 296], rax
-    mov rcx, qword ptr [rbp - 288]
-    mov rdx, qword ptr [rbp - 296]
+    mov qword ptr [rbp - 160], rax
+    mov rcx, qword ptr [rbp - 152]
+    mov rdx, qword ptr [rbp - 160]
     call 构造类型重载__单__ctor2
-    mov rax, qword ptr [rbp - 288]
+    mov rax, qword ptr [rbp - 152]
     mov qword ptr [rbp - 96], rax
     lea rax, [rbp - 96]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 304], rax
-    mov rcx, qword ptr [rbp - 304]
+    mov qword ptr [rbp - 152], rax
+    mov rcx, qword ptr [rbp - 152]
     call 构造类型重载__单__报
     mov eax, 23
     mov edx, eax
@@ -131,34 +131,34 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 112]
-    mov qword ptr [rbp - 312], rax
-    mov rdi, qword ptr [rbp - 312]
+    mov qword ptr [rbp - 152], rax
+    mov rdi, qword ptr [rbp - 152]
     xor eax, eax
     mov rcx, 16
     rep stosb
     mov eax, 8
-    mov dword ptr [rbp - 320], eax
-    mov rcx, qword ptr [rbp - 312]
-    mov edx, dword ptr [rbp - 320]
+    mov dword ptr [rbp - 160], eax
+    mov rcx, qword ptr [rbp - 152]
+    mov edx, dword ptr [rbp - 160]
     call 构造类型重载__双__ctor
     lea rax, [rbp - 112]
-    mov qword ptr [rbp - 328], rax
-    mov rcx, qword ptr [rbp - 328]
+    mov qword ptr [rbp - 152], rax
+    mov rcx, qword ptr [rbp - 152]
     call 构造类型重载__单__报
     lea rax, [rbp - 128]
-    mov qword ptr [rbp - 336], rax
-    mov rdi, qword ptr [rbp - 336]
+    mov qword ptr [rbp - 152], rax
+    mov rdi, qword ptr [rbp - 152]
     xor eax, eax
     mov rcx, 16
     rep stosb
     lea rax, [rip + .LC3]
-    mov qword ptr [rbp - 344], rax
-    mov rcx, qword ptr [rbp - 336]
-    mov rdx, qword ptr [rbp - 344]
+    mov qword ptr [rbp - 160], rax
+    mov rcx, qword ptr [rbp - 152]
+    mov rdx, qword ptr [rbp - 160]
     call 构造类型重载__双__ctor2
     lea rax, [rbp - 128]
-    mov qword ptr [rbp - 352], rax
-    mov rcx, qword ptr [rbp - 352]
+    mov qword ptr [rbp - 152], rax
+    mov rcx, qword ptr [rbp - 152]
     call 构造类型重载__单__报
     mov eax, 24
     mov edx, eax
@@ -166,68 +166,68 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 144]
-    mov qword ptr [rbp - 360], rax
+    mov qword ptr [rbp - 152], rax
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 368], rax
-    mov rdi, qword ptr [rbp - 360]
+    mov qword ptr [rbp - 160], rax
+    mov rdi, qword ptr [rbp - 152]
     xor eax, eax
     mov rcx, 16
     rep stosb
-    mov rdi, qword ptr [rbp - 360]
+    mov rdi, qword ptr [rbp - 152]
     xor eax, eax
     mov rcx, 16
     rep stosb
-    mov rcx, qword ptr [rbp - 360]
-    mov rdx, qword ptr [rbp - 368]
+    mov rcx, qword ptr [rbp - 152]
+    mov rdx, qword ptr [rbp - 160]
     call 构造类型重载__单__copyctor
     lea rax, [rbp - 144]
-    mov qword ptr [rbp - 376], rax
-    mov rcx, qword ptr [rbp - 376]
+    mov qword ptr [rbp - 152], rax
+    mov rcx, qword ptr [rbp - 152]
     call 构造类型重载__单__报
     mov eax, 0
-    mov dword ptr [rbp - 384], eax
+    mov dword ptr [rbp - 152], eax
     lea rax, [rbp - 144]
-    mov qword ptr [rbp - 392], rax
+    mov qword ptr [rbp - 160], rax
     lea rax, [rbp - 128]
-    mov qword ptr [rbp - 400], rax
-    mov rax, qword ptr [rbp - 400]
-    mov qword ptr [rbp - 408], rax
+    mov qword ptr [rbp - 168], rax
+    mov rax, qword ptr [rbp - 168]
+    mov qword ptr [rbp - 176], rax
     lea rax, [rbp - 112]
-    mov qword ptr [rbp - 416], rax
-    mov rax, qword ptr [rbp - 416]
-    mov qword ptr [rbp - 424], rax
+    mov qword ptr [rbp - 184], rax
+    mov rax, qword ptr [rbp - 184]
+    mov qword ptr [rbp - 192], rax
     lea rax, [rbp - 88]
-    mov qword ptr [rbp - 432], rax
+    mov qword ptr [rbp - 200], rax
     lea rax, [rbp - 72]
-    mov qword ptr [rbp - 440], rax
+    mov qword ptr [rbp - 208], rax
     lea rax, [rbp - 56]
-    mov qword ptr [rbp - 448], rax
+    mov qword ptr [rbp - 216], rax
     lea rax, [rbp - 48]
-    mov qword ptr [rbp - 456], rax
+    mov qword ptr [rbp - 224], rax
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 464], rax
-    mov eax, dword ptr [rbp - 384]
+    mov qword ptr [rbp - 232], rax
+    mov eax, dword ptr [rbp - 152]
     jmp .Lret0
     lea rax, [rbp - 144]
-    mov qword ptr [rbp - 472], rax
+    mov qword ptr [rbp - 152], rax
     lea rax, [rbp - 128]
-    mov qword ptr [rbp - 480], rax
-    mov rax, qword ptr [rbp - 480]
-    mov qword ptr [rbp - 488], rax
+    mov qword ptr [rbp - 160], rax
+    mov rax, qword ptr [rbp - 160]
+    mov qword ptr [rbp - 168], rax
     lea rax, [rbp - 112]
-    mov qword ptr [rbp - 496], rax
-    mov rax, qword ptr [rbp - 496]
-    mov qword ptr [rbp - 504], rax
+    mov qword ptr [rbp - 176], rax
+    mov rax, qword ptr [rbp - 176]
+    mov qword ptr [rbp - 184], rax
     lea rax, [rbp - 88]
-    mov qword ptr [rbp - 512], rax
+    mov qword ptr [rbp - 192], rax
     lea rax, [rbp - 72]
-    mov qword ptr [rbp - 520], rax
+    mov qword ptr [rbp - 200], rax
     lea rax, [rbp - 56]
-    mov qword ptr [rbp - 528], rax
+    mov qword ptr [rbp - 208], rax
     lea rax, [rbp - 48]
-    mov qword ptr [rbp - 536], rax
+    mov qword ptr [rbp - 216], rax
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 544], rax
+    mov qword ptr [rbp - 224], rax
     mov eax, 0
 .Lret0:
     leave
@@ -280,9 +280,9 @@ main:
     mov dword ptr [rcx], eax
     mov rax, qword ptr [rbp - 8]
     add rax, 8
-    mov qword ptr [rbp - 32], rax
+    mov qword ptr [rbp - 24], rax
     lea rax, [rip + .LC4]
-    mov rcx, qword ptr [rbp - 32]
+    mov rcx, qword ptr [rbp - 24]
     mov qword ptr [rcx], rax
     mov eax, 1
     mov edx, eax
@@ -308,9 +308,9 @@ main:
     mov dword ptr [rcx], eax
     mov rax, qword ptr [rbp - 8]
     add rax, 8
-    mov qword ptr [rbp - 32], rax
+    mov qword ptr [rbp - 24], rax
     mov rax, qword ptr [rbp - 16]
-    mov rcx, qword ptr [rbp - 32]
+    mov rcx, qword ptr [rbp - 24]
     mov qword ptr [rcx], rax
     mov eax, 2
     mov edx, eax
@@ -326,7 +326,7 @@ main:
 构造类型重载__单__ctor3:
     push rbp
     mov rbp, rsp
-    sub rsp, 80
+    sub rsp, 64
     mov qword ptr [rbp - 8], rcx
     mov qword ptr [rbp - 16], rdx
     mov rax, qword ptr [rbp - 8]
@@ -339,9 +339,9 @@ main:
     mov dword ptr [rcx], eax
     mov rax, qword ptr [rbp - 8]
     add rax, 8
-    mov qword ptr [rbp - 40], rax
+    mov qword ptr [rbp - 24], rax
     lea rax, [rip + .LC5]
-    mov rcx, qword ptr [rbp - 40]
+    mov rcx, qword ptr [rbp - 24]
     mov qword ptr [rcx], rax
     mov eax, 3
     mov edx, eax
@@ -349,7 +349,7 @@ main:
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 48], rax
+    mov qword ptr [rbp - 24], rax
     mov eax, 0
 .Lret5:
     leave
@@ -370,9 +370,9 @@ main:
     mov dword ptr [rcx], eax
     mov rax, qword ptr [rbp - 8]
     add rax, 8
-    mov qword ptr [rbp - 32], rax
+    mov qword ptr [rbp - 24], rax
     lea rax, [rip + .LC6]
-    mov rcx, qword ptr [rbp - 32]
+    mov rcx, qword ptr [rbp - 24]
     mov qword ptr [rcx], rax
     mov eax, 4
     mov edx, eax

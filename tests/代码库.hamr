@@ -92,6 +92,7 @@ def:构建器 正文;
 def:int 标号数 = 0;
 def:int 临时基 = 0;
 def:int 临时用 = 0;
+def:int 临时峰 = 0;
 def:int 返回类型 = 6;
 def:int 返回录 = -1;
 def:int sret槽 = -1;
@@ -113,6 +114,13 @@ def:int 域数 = 0;
 def:符号* 符号表;
 def:int 符号数 = 0;
 def:int 符号上限 = 0;
+def:int 符号桶数 = 4096;
+def:int* 符号桶;
+def:int* 符号链;
+
+def:int* 全局模表;
+def:string* 全局符表;
+def:int 全局模数 = 0;
 
 def:int* 整值表;
 def:bool* 有值表;
@@ -232,6 +240,9 @@ def:void 行广存(int 槽, string 源) {
 def:int 分配临时() {
     def:int s = 临时基 + 临时用;
     临时用 += 1;
+    if (临时用 > 临时峰) {
+        临时峰 = 临时用;
+    }
     return s;
 }
 
@@ -386,14 +397,37 @@ def:void 出作用域() {
 
 // ---- 符号表（函数 / 类型 / 全局变量）----
 
-def:int 查符号(string 模块, string 名, int 种类) {
+def:int 符号哈希(string 模块, string 名, int 种类) {
+    def:int h = 7;
     def:int i = 0;
-    loop:while (i < 符号数) {
+    loop:while (i < len(模块)) {
+        h = (h * 131 + char_at(模块, i)) % 符号桶数;
+        if (h < 0) {
+            h = 0 - h;
+        }
+        i += 1;
+    }
+    h = (h * 131 + 种类) % 符号桶数;
+    i = 0;
+    loop:while (i < len(名)) {
+        h = (h * 131 + char_at(名, i)) % 符号桶数;
+        if (h < 0) {
+            h = 0 - h;
+        }
+        i += 1;
+    }
+    return h;
+}
+
+def:int 查符号(string 模块, string 名, int 种类) {
+    def:int b = 符号哈希(模块, 名, 种类);
+    def:int i = 符号桶[b];
+    loop:while (i >= 0) {
         if (符号表[i].种类 == 种类 && strcmp(符号表[i].模块, 模块) == 0 &&
             strcmp(符号表[i].名字, 名) == 0) {
             return 符号表[i].池号;
         }
-        i += 1;
+        i = 符号链[i];
     }
     return -1;
 }
@@ -402,10 +436,13 @@ def:void 收符号(string 模块, string 名, int 池号, int 种类) {
     if (符号数 >= 符号上限) {
         return;
     }
+    def:int b = 符号哈希(模块, 名, 种类);
     符号表[符号数].模块 = 模块;
     符号表[符号数].名字 = 名;
     符号表[符号数].池号 = 池号;
     符号表[符号数].种类 = 种类;
+    符号链[符号数] = 符号桶[b];
+    符号桶[b] = 符号数;
     符号数 += 1;
 }
 
@@ -599,11 +636,20 @@ def:int 找全局(string 名) {
 }
 
 def:string 全局所在模块(int g) {
+    if (g >= 0 && g < 全局模数) {
+        def:int c = 全局模表[g];
+        if (c >= 0) {
+            return 模块数组[c].名字;
+        }
+    }
     def:int k = 0;
     loop:while (k < 模块总数) {
         def:int x = 模块数组[k].全局;
         loop:while (x >= 0) {
             if (x == g) {
+                if (g >= 0 && g < 全局模数) {
+                    全局模表[g] = k;
+                }
                 return 模块数组[k].名字;
             }
             x = 场.全局池[x].下一个;
@@ -614,6 +660,14 @@ def:string 全局所在模块(int g) {
 }
 
 def:string 全局符号(int g) {
+    if (g >= 0 && g < 全局模数) {
+        if (len(全局符表[g]) > 0) {
+            return 全局符表[g];
+        }
+        def:string s = concat(concat(全局所在模块(g), "__"), 场.全局池[g].名字);
+        全局符表[g] = s;
+        return s;
+    }
     return concat(concat(全局所在模块(g), "__"), 场.全局池[g].名字);
 }
 
@@ -1524,6 +1578,23 @@ def:void 基础运算(string op) {
     }
 }
 
+def:void 发比较(string op) {
+    if (strcmp(op, "==") == 0) {
+        行("sete al");
+    } else if (strcmp(op, "!=") == 0) {
+        行("setne al");
+    } else if (strcmp(op, "<") == 0) {
+        行("setl al");
+    } else if (strcmp(op, ">") == 0) {
+        行("setg al");
+    } else if (strcmp(op, "<=") == 0) {
+        行("setle al");
+    } else {
+        行("setge al");
+    }
+    行("movzx eax, al");
+}
+
 def:int 生成赋值(int e) {
     def:int 左 = 场.表达式池[e].左;
     def:int 右 = 场.表达式池[e].右;
@@ -1751,15 +1822,48 @@ def:int 生成二元(int e) {
         return T布尔;
     }
 
+    def:bool 是算术 = strcmp(op, "+") == 0 || strcmp(op, "-") == 0 || strcmp(op, "*") == 0 ||
+                     strcmp(op, "/") == 0 || strcmp(op, "%") == 0 || strcmp(op, "&") == 0 ||
+                     strcmp(op, "|") == 0 || strcmp(op, "^") == 0 || strcmp(op, "<<") == 0 ||
+                     strcmp(op, ">>") == 0;
+    def:bool 是比较 = strcmp(op, "==") == 0 || strcmp(op, "!=") == 0 || strcmp(op, "<") == 0 ||
+                     strcmp(op, ">") == 0 || strcmp(op, "<=") == 0 || strcmp(op, ">=") == 0;
+
+    def:int 全折 = 0;
+    if (是算术 && 折叠(e, &全折)) {
+        行(concat("mov eax, ", to_string(全折)));
+        return T整数;
+    }
+
     def:int lt = 生成表达式(场.表达式池[e].左);
     def:bool 左宽 = 宽型(lt);
+
+    if (左宽 == false && (lt == T整数 || lt == T布尔)) {
+        def:int 右折 = 0;
+        if (折叠(场.表达式池[e].右, &右折)) {
+            if (是算术) {
+                行(concat("mov ecx, ", to_string(右折)));
+                基础运算(op);
+                return T整数;
+            }
+            if (是比较) {
+                行(concat("cmp eax, ", to_string(右折)));
+                发比较(op);
+                return T布尔;
+            }
+        }
+    }
+
     def:int t0 = 分配临时();
     行(concat("mov ", concat(槽内存(t0, 左宽), concat(", ", (左宽) ? "rax" : "eax"))));
 
     def:int rt = 生成表达式(场.表达式池[e].右);
     def:bool 右宽 = 宽型(rt);
-    def:int t1 = 分配临时();
-    行(concat("mov ", concat(槽内存(t1, 右宽), concat(", ", (右宽) ? "rax" : "eax"))));
+    if (右宽) {
+        行("mov rcx, rax");
+    } else {
+        行("mov ecx, eax");
+    }
 
     if (lt == T串 || rt == T串) {
         def:bool 左串 = lt == T串;
@@ -1770,8 +1874,8 @@ def:int 生成二元(int e) {
                 报错("strings cannot take part in arithmetic; only == != < > <= >= compare contents");
                 return T未知;
             }
+            行("mov rdx, rcx");
             行(concat("mov rcx, ", 槽内存(t0, true)));
-            行(concat("mov rdx, ", 槽内存(t1, true)));
             行("call strcmp");
             行("cmp eax, 0");
             if (strcmp(op, "==") == 0) {
@@ -1799,7 +1903,6 @@ def:int 生成二元(int e) {
             return T未知;
         }
         行(concat("mov rax, ", 槽内存(t0, true)));
-        行(concat("mov rcx, ", 槽内存(t1, true)));
         行("cmp rax, rcx");
         if (strcmp(op, "==") == 0) {
             行("sete al");
@@ -1819,7 +1922,6 @@ def:int 生成二元(int e) {
             return T未知;
         }
         行(concat("mov rax, ", 槽内存(t0, true)));
-        行(concat("mov rcx, ", 槽内存(t1, true)));
         行("cmp rax, rcx");
         if (strcmp(op, "==") == 0) {
             行("sete al");
@@ -1831,7 +1933,6 @@ def:int 生成二元(int e) {
     }
 
     行(concat("mov eax, ", 槽内存(t0, false)));
-    行(concat("mov ecx, ", 槽内存(t1, false)));
 
     if (strcmp(op, "+") == 0 || strcmp(op, "-") == 0 || strcmp(op, "*") == 0 || strcmp(op, "/") == 0 ||
         strcmp(op, "%") == 0 || strcmp(op, "&") == 0 || strcmp(op, "|") == 0 || strcmp(op, "^") == 0 ||
@@ -2365,10 +2466,16 @@ def:int 生成用户调用(int 函数号, int 实参头, int 接槽, int e) {
 
     def:int 参基 = 临时基 + 临时用;
     临时用 += 给数;
+    if (临时用 > 临时峰) {
+        临时峰 = 临时用;
+    }
     def:int 结基 = -1;
     if (返 == T结构) {
         结基 = 临时基 + 临时用;
         临时用 += 返片;
+        if (临时用 > 临时峰) {
+            临时峰 = 临时用;
+        }
     }
     def:int 拷游 = 临时基 + 临时用;
     p = 场.函数池[函数号].形参;
@@ -2378,6 +2485,9 @@ def:int 生成用户调用(int 函数号, int 实参头, int 接槽, int e) {
             def:布局* SL = 布局算(类录);
             if (SL != null) {
                 临时用 += (SL.大小 + 7) / 8;
+                if (临时用 > 临时峰) {
+                    临时峰 = 临时用;
+                }
             }
         }
         p = 场.形参池[p].下一个;
@@ -4228,14 +4338,36 @@ def:void 生成条件(int e, int 标) {
     行(concat("mov eax, ", 槽内存(值槽, false)));
 }
 
+def:bool 槽可用(int 起) {
+    def:int i = 0;
+    loop:while (i < 活数) {
+        if (活表[i].槽 >= 起) {
+            return false;
+        }
+        i += 1;
+    }
+    i = 0;
+    loop:while (i < 临数) {
+        if (临表[i].槽 >= 起) {
+            return false;
+        }
+        i += 1;
+    }
+    return true;
+}
+
 def:int 生成语句(int s) {
     def:int 标 = 临数;
+    def:int 旧用 = 临时用;
     def:int r = 生成语句核(s);
     if (s >= 0) {
         def:string k = 场.语句池[s].种类;
         if (strcmp(k, "var") == 0 || strcmp(k, "expr") == 0) {
             毁临(标);
         }
+    }
+    if (槽可用(临时基 + 旧用)) {
+        临时用 = 旧用;
     }
     return r;
 }
@@ -4705,6 +4837,7 @@ def:void 生成函数(int f) {
     名数 = 0;
     域数 = 0;
     临时用 = 0;
+    临时峰 = 0;
     循环数 = 0;
     活数 = 0;
     临数 = 0;
@@ -4825,7 +4958,7 @@ def:void 生成函数(int f) {
     毁层(1, 2147483647, false);
     出作用域();
 
-    def:int 栈字节 = (总槽 * 8 + 临时用 * 8 + 32 + 15) / 16 * 16;
+    def:int 栈字节 = (总槽 * 8 + 临时峰 * 8 + 32 + 15) / 16 * 16;
     def:string 名 = 场.函数池[f].名字;
     def:string 符号 = "";
     if (是方法) {
@@ -4893,10 +5026,27 @@ pub def:void 初始化(模块* 模块们, int 个数, string 入口名) {
     符号上限 = 1024;
     符号表 = new 符号[符号上限];
     符号数 = 0;
+    符号桶 = new int[符号桶数];
+    符号链 = new int[符号上限];
+    def:int 桶游 = 0;
+    loop:while (桶游 < 符号桶数) {
+        符号桶[桶游] = 0 - 1;
+        桶游 += 1;
+    }
 
     整值上限 = 场.全局用 + 8;
     整值表 = new int[整值上限];
     有值表 = new bool[整值上限];
+
+    全局模数 = 场.全局用 + 8;
+    全局模表 = new int[全局模数];
+    全局符表 = new string[全局模数];
+    def:int 模游 = 0;
+    loop:while (模游 < 全局模数) {
+        全局模表[模游] = 0 - 1;
+        全局符表[模游] = "";
+        模游 += 1;
+    }
 
     串上限 = 1024;
     串文本 = new string[串上限];

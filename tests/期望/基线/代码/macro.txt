@@ -5,47 +5,23 @@
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 112
+    sub rsp, 48
     lea rax, [rip + .LC0]
     mov rcx, rax
     call puts
-    mov eax, 100
-    mov dword ptr [rbp - 8], eax
-    mov eax, 1
-    mov dword ptr [rbp - 16], eax
-    mov eax, dword ptr [rbp - 8]
-    mov ecx, dword ptr [rbp - 16]
-    add eax, ecx
-    mov dword ptr [rbp - 24], eax
-    mov eax, 2
-    mov dword ptr [rbp - 32], eax
-    mov eax, dword ptr [rbp - 24]
-    mov ecx, dword ptr [rbp - 32]
-    add eax, ecx
-    mov dword ptr [rbp - 40], eax
-    mov eax, 3
-    mov dword ptr [rbp - 48], eax
-    mov eax, dword ptr [rbp - 40]
-    mov ecx, dword ptr [rbp - 48]
-    add eax, ecx
+    mov eax, 106
     mov edx, eax
     lea rcx, [rip + .LC1]
     xor eax, eax
     call printf
-    mov eax, 100
-    mov dword ptr [rbp - 56], eax
-    mov eax, 4
-    mov dword ptr [rbp - 64], eax
-    mov eax, dword ptr [rbp - 56]
-    mov ecx, dword ptr [rbp - 64]
-    imul eax, ecx
+    mov eax, 400
     mov edx, eax
     lea rcx, [rip + .LC1]
     xor eax, eax
     call printf
     mov eax, 0
-    mov dword ptr [rbp - 72], eax
-    mov eax, dword ptr [rbp - 72]
+    mov dword ptr [rbp - 8], eax
+    mov eax, dword ptr [rbp - 8]
     jmp .Lret0
     mov eax, 0
 .Lret0:

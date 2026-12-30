@@ -1528,6 +1528,18 @@ def:int 处理行(string 行, int 行号) {
     return 0;
 }
 
+def:string 片子(string 文本, int 起, int 末) {
+    def:int 长 = 末 - 起;
+    def:string 片 = new string[长 + 1];
+    def:int i = 0;
+    loop:while (i < 长) {
+        set_char(片, i, char_at(文本, 起 + i));
+        i += 1;
+    }
+    set_char(片, 长, 0);
+    return 片;
+}
+
 def:int 汇编全部(string 文本) {
     def:int n = len(文本);
     def:int 起 = 0;
@@ -1541,7 +1553,7 @@ def:int 汇编全部(string 文本) {
             末 += 1;
         }
         号 += 1;
-        if (处理行(substr(文本, 起, 末 - 起), 号) != 0) {
+        if (处理行(片子(文本, 起, 末), 号) != 0) {
             return 1;
         }
         if (末 >= n) {

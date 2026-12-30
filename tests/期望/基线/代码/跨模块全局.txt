@@ -66,8 +66,8 @@ main:
     mov rcx, qword ptr [rbp - 8]
     mov dword ptr [rcx], eax
     mov eax, dword ptr [rip + 全局库__调用次数]
-    mov dword ptr [rbp - 32], eax
-    mov eax, dword ptr [rbp - 32]
+    mov dword ptr [rbp - 8], eax
+    mov eax, dword ptr [rbp - 8]
     jmp .Lret1
     mov eax, 0
 .Lret1:

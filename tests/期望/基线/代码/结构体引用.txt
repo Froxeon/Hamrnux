@@ -41,7 +41,7 @@
 结构体引用__交换:
     push rbp
     mov rbp, rsp
-    sub rsp, 80
+    sub rsp, 64
     mov qword ptr [rbp - 8], rcx
     mov qword ptr [rbp - 16], rdx
     mov rax, qword ptr [rbp - 8]
@@ -54,9 +54,9 @@
     mov rcx, qword ptr [rbp - 32]
     mov dword ptr [rcx], eax
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 40], rax
+    mov qword ptr [rbp - 32], rax
     mov eax, dword ptr [rbp - 24]
-    mov rcx, qword ptr [rbp - 40]
+    mov rcx, qword ptr [rbp - 32]
     mov dword ptr [rcx], eax
     mov eax, 0
 .Lret2:
@@ -84,7 +84,7 @@
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 192
+    sub rsp, 96
     mov dword ptr [rbp - 8], ecx
     mov qword ptr [rbp - 16], rdx
     lea rax, [rbp - 24]
@@ -99,15 +99,15 @@ main:
     mov edx, dword ptr [rbp - 56]
     call 结构体引用__计数__ctor
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 64], rax
-    mov rdi, qword ptr [rbp - 64]
+    mov qword ptr [rbp - 48], rax
+    mov rdi, qword ptr [rbp - 48]
     xor eax, eax
     mov rcx, 8
     rep stosb
     mov eax, 9
-    mov dword ptr [rbp - 72], eax
-    mov rcx, qword ptr [rbp - 64]
-    mov edx, dword ptr [rbp - 72]
+    mov dword ptr [rbp - 56], eax
+    mov rcx, qword ptr [rbp - 48]
+    mov edx, dword ptr [rbp - 56]
     call 结构体引用__计数__ctor
     mov eax, 10
     mov edx, eax
@@ -115,8 +115,8 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 80], rax
-    mov rcx, qword ptr [rbp - 80]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
     call 结构体引用__加一
     lea rax, [rbp - 24]
     mov eax, dword ptr [rax]
@@ -125,8 +125,8 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 88], rax
-    mov rcx, qword ptr [rbp - 88]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
     call 结构体引用__读
     mov edx, eax
     lea rcx, [rip + .LC0]
@@ -138,11 +138,11 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 96], rax
+    mov qword ptr [rbp - 48], rax
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 104], rax
-    mov rcx, qword ptr [rbp - 96]
-    mov rdx, qword ptr [rbp - 104]
+    mov qword ptr [rbp - 56], rax
+    mov rcx, qword ptr [rbp - 48]
+    mov rdx, qword ptr [rbp - 56]
     call 结构体引用__交换
     lea rax, [rbp - 24]
     mov eax, dword ptr [rax]
@@ -164,8 +164,8 @@ main:
     lea rax, [rbp - 24]
     mov qword ptr [rbp - 40], rax
     mov rax, qword ptr [rbp - 40]
-    mov qword ptr [rbp - 112], rax
-    mov rcx, qword ptr [rbp - 112]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
     call 结构体引用__加一
     lea rax, [rbp - 24]
     mov eax, dword ptr [rax]
@@ -174,8 +174,8 @@ main:
     xor eax, eax
     call printf
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 120], rax
-    mov rcx, qword ptr [rbp - 120]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
     call 结构体引用__读并报
     mov eax, 13
     mov edx, eax
@@ -183,17 +183,17 @@ main:
     xor eax, eax
     call printf
     mov eax, 0
-    mov dword ptr [rbp - 128], eax
+    mov dword ptr [rbp - 48], eax
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 136], rax
+    mov qword ptr [rbp - 56], rax
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 144], rax
-    mov eax, dword ptr [rbp - 128]
+    mov qword ptr [rbp - 64], rax
+    mov eax, dword ptr [rbp - 48]
     jmp .Lret4
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 152], rax
+    mov qword ptr [rbp - 48], rax
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 160], rax
+    mov qword ptr [rbp - 56], rax
     mov eax, 0
 .Lret4:
     leave
@@ -225,7 +225,7 @@ main:
 结构体引用__计数__加:
     push rbp
     mov rbp, rsp
-    sub rsp, 80
+    sub rsp, 64
     mov qword ptr [rbp - 8], rcx
     mov dword ptr [rbp - 16], edx
     mov rax, qword ptr [rbp - 8]
@@ -234,9 +234,8 @@ main:
     mov eax, dword ptr [rax]
     mov dword ptr [rbp - 32], eax
     mov eax, dword ptr [rbp - 16]
-    mov dword ptr [rbp - 40], eax
+    mov ecx, eax
     mov eax, dword ptr [rbp - 32]
-    mov ecx, dword ptr [rbp - 40]
     add eax, ecx
     mov rcx, qword ptr [rbp - 24]
     mov dword ptr [rcx], eax

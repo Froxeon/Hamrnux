@@ -5,7 +5,7 @@
 heap__新节点:
     push rbp
     mov rbp, rsp
-    sub rsp, 80
+    sub rsp, 64
     mov dword ptr [rbp - 8], ecx
     mov ecx, 16
     call malloc
@@ -17,19 +17,19 @@ heap__新节点:
     mov rax, qword ptr [rbp - 24]
     mov qword ptr [rbp - 16], rax
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 32], rax
+    mov qword ptr [rbp - 24], rax
     mov eax, dword ptr [rbp - 8]
-    mov rcx, qword ptr [rbp - 32]
+    mov rcx, qword ptr [rbp - 24]
     mov dword ptr [rcx], eax
     mov rax, qword ptr [rbp - 16]
     add rax, 8
-    mov qword ptr [rbp - 40], rax
+    mov qword ptr [rbp - 24], rax
     xor eax, eax
-    mov rcx, qword ptr [rbp - 40]
+    mov rcx, qword ptr [rbp - 24]
     mov qword ptr [rcx], rax
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 48], rax
-    mov rax, qword ptr [rbp - 48]
+    mov qword ptr [rbp - 24], rax
+    mov rax, qword ptr [rbp - 24]
     jmp .Lret0
     mov eax, 0
 .Lret0:
@@ -40,7 +40,7 @@ heap__新节点:
 heap__追加:
     push rbp
     mov rbp, rsp
-    sub rsp, 80
+    sub rsp, 64
     mov qword ptr [rbp - 8], rcx
     mov dword ptr [rbp - 16], edx
     mov eax, dword ptr [rbp - 16]
@@ -50,13 +50,13 @@ heap__追加:
     mov qword ptr [rbp - 24], rax
     mov rax, qword ptr [rbp - 8]
     add rax, 8
-    mov qword ptr [rbp - 40], rax
+    mov qword ptr [rbp - 32], rax
     mov rax, qword ptr [rbp - 24]
-    mov rcx, qword ptr [rbp - 40]
+    mov rcx, qword ptr [rbp - 32]
     mov qword ptr [rcx], rax
     mov rax, qword ptr [rbp - 24]
-    mov qword ptr [rbp - 48], rax
-    mov rax, qword ptr [rbp - 48]
+    mov qword ptr [rbp - 32], rax
+    mov rax, qword ptr [rbp - 32]
     jmp .Lret1
     mov eax, 0
 .Lret1:
@@ -67,7 +67,7 @@ heap__追加:
 heap__求和:
     push rbp
     mov rbp, rsp
-    sub rsp, 112
+    sub rsp, 96
     mov qword ptr [rbp - 8], rcx
     mov eax, 0
     mov dword ptr [rbp - 16], eax
@@ -77,39 +77,38 @@ heap__求和:
     mov rax, qword ptr [rbp - 24]
     mov qword ptr [rbp - 32], rax
     xor eax, eax
-    mov qword ptr [rbp - 40], rax
+    mov rcx, rax
     mov rax, qword ptr [rbp - 32]
-    mov rcx, qword ptr [rbp - 40]
     cmp rax, rcx
     setne al
     movzx eax, al
     test eax, eax
     je .Lwend4
     lea rax, [rbp - 16]
-    mov qword ptr [rbp - 48], rax
-    mov rcx, qword ptr [rbp - 48]
+    mov qword ptr [rbp - 40], rax
+    mov rcx, qword ptr [rbp - 40]
     mov eax, dword ptr [rcx]
-    mov dword ptr [rbp - 56], eax
+    mov dword ptr [rbp - 48], eax
     mov rax, qword ptr [rbp - 24]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 64], eax
-    mov eax, dword ptr [rbp - 56]
-    mov ecx, dword ptr [rbp - 64]
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 48]
+    mov ecx, dword ptr [rbp - 56]
     add eax, ecx
-    mov rcx, qword ptr [rbp - 48]
+    mov rcx, qword ptr [rbp - 40]
     mov dword ptr [rcx], eax
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 72], rax
+    mov qword ptr [rbp - 40], rax
     mov rax, qword ptr [rbp - 24]
     add rax, 8
     mov rax, qword ptr [rax]
-    mov rcx, qword ptr [rbp - 72]
+    mov rcx, qword ptr [rbp - 40]
     mov qword ptr [rcx], rax
     jmp .Lwhile3
 .Lwend4:
     mov eax, dword ptr [rbp - 16]
-    mov dword ptr [rbp - 80], eax
-    mov eax, dword ptr [rbp - 80]
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
     jmp .Lret2
     mov eax, 0
 .Lret2:
@@ -120,7 +119,7 @@ heap__求和:
 heap__计数:
     push rbp
     mov rbp, rsp
-    sub rsp, 112
+    sub rsp, 96
     mov qword ptr [rbp - 8], rcx
     mov eax, 0
     mov dword ptr [rbp - 16], eax
@@ -130,38 +129,37 @@ heap__计数:
     mov rax, qword ptr [rbp - 24]
     mov qword ptr [rbp - 32], rax
     xor eax, eax
-    mov qword ptr [rbp - 40], rax
+    mov rcx, rax
     mov rax, qword ptr [rbp - 32]
-    mov rcx, qword ptr [rbp - 40]
     cmp rax, rcx
     setne al
     movzx eax, al
     test eax, eax
     je .Lwend7
     lea rax, [rbp - 16]
-    mov qword ptr [rbp - 48], rax
-    mov rcx, qword ptr [rbp - 48]
+    mov qword ptr [rbp - 40], rax
+    mov rcx, qword ptr [rbp - 40]
     mov eax, dword ptr [rcx]
-    mov dword ptr [rbp - 56], eax
+    mov dword ptr [rbp - 48], eax
     mov eax, 1
-    mov dword ptr [rbp - 64], eax
-    mov eax, dword ptr [rbp - 56]
-    mov ecx, dword ptr [rbp - 64]
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 48]
+    mov ecx, dword ptr [rbp - 56]
     add eax, ecx
-    mov rcx, qword ptr [rbp - 48]
+    mov rcx, qword ptr [rbp - 40]
     mov dword ptr [rcx], eax
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 72], rax
+    mov qword ptr [rbp - 40], rax
     mov rax, qword ptr [rbp - 24]
     add rax, 8
     mov rax, qword ptr [rax]
-    mov rcx, qword ptr [rbp - 72]
+    mov rcx, qword ptr [rbp - 40]
     mov qword ptr [rcx], rax
     jmp .Lwhile6
 .Lwend7:
     mov eax, dword ptr [rbp - 16]
-    mov dword ptr [rbp - 80], eax
-    mov eax, dword ptr [rbp - 80]
+    mov dword ptr [rbp - 32], eax
+    mov eax, dword ptr [rbp - 32]
     jmp .Lret5
     mov eax, 0
 .Lret5:
@@ -172,7 +170,7 @@ heap__计数:
 heap__第几个:
     push rbp
     mov rbp, rsp
-    sub rsp, 144
+    sub rsp, 96
     mov qword ptr [rbp - 8], rcx
     mov dword ptr [rbp - 16], edx
     mov rax, qword ptr [rbp - 8]
@@ -183,20 +181,18 @@ heap__第几个:
     mov rax, qword ptr [rbp - 24]
     mov qword ptr [rbp - 40], rax
     xor eax, eax
-    mov qword ptr [rbp - 48], rax
+    mov rcx, rax
     mov rax, qword ptr [rbp - 40]
-    mov rcx, qword ptr [rbp - 48]
     cmp rax, rcx
     setne al
     movzx eax, al
     test eax, eax
     je .Lwend10
     mov eax, dword ptr [rbp - 32]
-    mov dword ptr [rbp - 56], eax
+    mov dword ptr [rbp - 48], eax
     mov eax, dword ptr [rbp - 16]
-    mov dword ptr [rbp - 64], eax
-    mov eax, dword ptr [rbp - 56]
-    mov ecx, dword ptr [rbp - 64]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 48]
     cmp eax, ecx
     sete al
     movzx eax, al
@@ -204,35 +200,35 @@ heap__第几个:
     je .Lelse11
     mov rax, qword ptr [rbp - 24]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 72], eax
-    mov eax, dword ptr [rbp - 72]
+    mov dword ptr [rbp - 56], eax
+    mov eax, dword ptr [rbp - 56]
     jmp .Lret8
 .Lelse11:
     lea rax, [rbp - 32]
-    mov qword ptr [rbp - 80], rax
-    mov rcx, qword ptr [rbp - 80]
+    mov qword ptr [rbp - 48], rax
+    mov rcx, qword ptr [rbp - 48]
     mov eax, dword ptr [rcx]
-    mov dword ptr [rbp - 88], eax
+    mov dword ptr [rbp - 56], eax
     mov eax, 1
-    mov dword ptr [rbp - 96], eax
-    mov eax, dword ptr [rbp - 88]
-    mov ecx, dword ptr [rbp - 96]
+    mov dword ptr [rbp - 64], eax
+    mov eax, dword ptr [rbp - 56]
+    mov ecx, dword ptr [rbp - 64]
     add eax, ecx
-    mov rcx, qword ptr [rbp - 80]
+    mov rcx, qword ptr [rbp - 48]
     mov dword ptr [rcx], eax
     lea rax, [rbp - 24]
-    mov qword ptr [rbp - 104], rax
+    mov qword ptr [rbp - 48], rax
     mov rax, qword ptr [rbp - 24]
     add rax, 8
     mov rax, qword ptr [rax]
-    mov rcx, qword ptr [rbp - 104]
+    mov rcx, qword ptr [rbp - 48]
     mov qword ptr [rcx], rax
     jmp .Lwhile9
 .Lwend10:
     mov eax, 1
     neg eax
-    mov dword ptr [rbp - 112], eax
-    mov eax, dword ptr [rbp - 112]
+    mov dword ptr [rbp - 40], eax
+    mov eax, dword ptr [rbp - 40]
     jmp .Lret8
     mov eax, 0
 .Lret8:
@@ -251,9 +247,8 @@ heap__全部释放:
     mov rax, qword ptr [rbp - 16]
     mov qword ptr [rbp - 32], rax
     xor eax, eax
-    mov qword ptr [rbp - 40], rax
+    mov rcx, rax
     mov rax, qword ptr [rbp - 32]
-    mov rcx, qword ptr [rbp - 40]
     cmp rax, rcx
     setne al
     movzx eax, al
@@ -267,9 +262,9 @@ heap__全部释放:
     mov rcx, rax
     call free
     lea rax, [rbp - 16]
-    mov qword ptr [rbp - 48], rax
+    mov qword ptr [rbp - 40], rax
     mov rax, qword ptr [rbp - 24]
-    mov rcx, qword ptr [rbp - 48]
+    mov rcx, qword ptr [rbp - 40]
     mov qword ptr [rcx], rax
     jmp .Lwhile14
 .Lwend15:
@@ -282,86 +277,86 @@ heap__全部释放:
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 704
+    sub rsp, 160
     mov eax, 1
     mov dword ptr [rbp - 88], eax
     mov ecx, dword ptr [rbp - 88]
     call heap__新节点
     mov qword ptr [rbp - 8], rax
     mov rax, qword ptr [rbp - 8]
-    mov qword ptr [rbp - 96], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, 2
+    mov dword ptr [rbp - 96], eax
+    mov rcx, qword ptr [rbp - 88]
+    mov edx, dword ptr [rbp - 96]
+    call heap__追加
+    mov qword ptr [rbp - 16], rax
+    lea rax, [rbp - 16]
+    mov qword ptr [rbp - 88], rax
+    mov rax, qword ptr [rbp - 16]
+    mov qword ptr [rbp - 96], rax
+    mov eax, 3
     mov dword ptr [rbp - 104], eax
     mov rcx, qword ptr [rbp - 96]
     mov edx, dword ptr [rbp - 104]
     call heap__追加
-    mov qword ptr [rbp - 16], rax
-    lea rax, [rbp - 16]
-    mov qword ptr [rbp - 112], rax
-    mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 120], rax
-    mov eax, 3
-    mov dword ptr [rbp - 128], eax
-    mov rcx, qword ptr [rbp - 120]
-    mov edx, dword ptr [rbp - 128]
-    call heap__追加
-    mov rcx, qword ptr [rbp - 112]
+    mov rcx, qword ptr [rbp - 88]
     mov qword ptr [rcx], rax
     lea rax, [rbp - 16]
-    mov qword ptr [rbp - 136], rax
+    mov qword ptr [rbp - 88], rax
     mov rax, qword ptr [rbp - 16]
-    mov qword ptr [rbp - 144], rax
+    mov qword ptr [rbp - 96], rax
     mov eax, 4
-    mov dword ptr [rbp - 152], eax
-    mov rcx, qword ptr [rbp - 144]
-    mov edx, dword ptr [rbp - 152]
+    mov dword ptr [rbp - 104], eax
+    mov rcx, qword ptr [rbp - 96]
+    mov edx, dword ptr [rbp - 104]
     call heap__追加
-    mov rcx, qword ptr [rbp - 136]
+    mov rcx, qword ptr [rbp - 88]
     mov qword ptr [rcx], rax
     mov rax, qword ptr [rbp - 8]
-    mov qword ptr [rbp - 160], rax
-    mov rcx, qword ptr [rbp - 160]
+    mov qword ptr [rbp - 88], rax
+    mov rcx, qword ptr [rbp - 88]
     call heap__计数
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 8]
-    mov qword ptr [rbp - 168], rax
-    mov rcx, qword ptr [rbp - 168]
+    mov qword ptr [rbp - 88], rax
+    mov rcx, qword ptr [rbp - 88]
     call heap__求和
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 8]
-    mov qword ptr [rbp - 176], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, 0
-    mov dword ptr [rbp - 184], eax
-    mov rcx, qword ptr [rbp - 176]
-    mov edx, dword ptr [rbp - 184]
+    mov dword ptr [rbp - 96], eax
+    mov rcx, qword ptr [rbp - 88]
+    mov edx, dword ptr [rbp - 96]
     call heap__第几个
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 8]
-    mov qword ptr [rbp - 192], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, 3
-    mov dword ptr [rbp - 200], eax
-    mov rcx, qword ptr [rbp - 192]
-    mov edx, dword ptr [rbp - 200]
+    mov dword ptr [rbp - 96], eax
+    mov rcx, qword ptr [rbp - 88]
+    mov edx, dword ptr [rbp - 96]
     call heap__第几个
     mov edx, eax
     lea rcx, [rip + .LC0]
     xor eax, eax
     call printf
     mov rax, qword ptr [rbp - 8]
-    mov qword ptr [rbp - 208], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, 9
-    mov dword ptr [rbp - 216], eax
-    mov rcx, qword ptr [rbp - 208]
-    mov edx, dword ptr [rbp - 216]
+    mov dword ptr [rbp - 96], eax
+    mov rcx, qword ptr [rbp - 88]
+    mov edx, dword ptr [rbp - 96]
     call heap__第几个
     mov edx, eax
     lea rcx, [rip + .LC0]
@@ -370,11 +365,10 @@ main:
     xor eax, eax
     mov qword ptr [rbp - 24], rax
     mov rax, qword ptr [rbp - 24]
-    mov qword ptr [rbp - 224], rax
+    mov qword ptr [rbp - 88], rax
     xor eax, eax
-    mov qword ptr [rbp - 232], rax
-    mov rax, qword ptr [rbp - 224]
-    mov rcx, qword ptr [rbp - 232]
+    mov rcx, rax
+    mov rax, qword ptr [rbp - 88]
     cmp rax, rcx
     sete al
     movzx eax, al
@@ -394,87 +388,81 @@ main:
     call printf
 .Lendif18:
     mov rax, qword ptr [rbp - 8]
-    mov qword ptr [rbp - 240], rax
-    mov rcx, qword ptr [rbp - 240]
+    mov qword ptr [rbp - 88], rax
+    mov rcx, qword ptr [rbp - 88]
     call heap__全部释放
     mov eax, 8
     mov dword ptr [rbp - 32], eax
     mov eax, dword ptr [rbp - 32]
-    mov qword ptr [rbp - 248], rax
-    mov rax, qword ptr [rbp - 248]
+    mov qword ptr [rbp - 88], rax
+    mov rax, qword ptr [rbp - 88]
     imul rax, 4
-    mov qword ptr [rbp - 256], rax
-    mov rcx, qword ptr [rbp - 256]
+    mov qword ptr [rbp - 96], rax
+    mov rcx, qword ptr [rbp - 96]
     call malloc
-    mov qword ptr [rbp - 264], rax
-    mov rdi, qword ptr [rbp - 264]
-    mov rcx, qword ptr [rbp - 256]
+    mov qword ptr [rbp - 104], rax
+    mov rdi, qword ptr [rbp - 104]
+    mov rcx, qword ptr [rbp - 96]
     xor eax, eax
     rep stosb
-    mov rax, qword ptr [rbp - 264]
+    mov rax, qword ptr [rbp - 104]
     mov qword ptr [rbp - 40], rax
     mov eax, 0
     mov dword ptr [rbp - 48], eax
     mov eax, 1
     mov dword ptr [rbp - 56], eax
     lea rax, [rbp - 56]
-    mov qword ptr [rbp - 272], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, 1
-    mov rcx, qword ptr [rbp - 272]
+    mov rcx, qword ptr [rbp - 88]
     mov dword ptr [rcx], eax
 .Lfcond19:
     mov eax, dword ptr [rbp - 56]
-    mov dword ptr [rbp - 280], eax
-    mov eax, 5
-    mov dword ptr [rbp - 288], eax
-    mov eax, dword ptr [rbp - 280]
-    mov ecx, dword ptr [rbp - 288]
-    cmp eax, ecx
+    cmp eax, 5
     setle al
     movzx eax, al
     test eax, eax
     je .Lfend21
     lea rax, [rbp - 40]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 296], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, dword ptr [rbp - 48]
     movsxd rax, eax
     imul rax, 4
-    add rax, qword ptr [rbp - 296]
-    mov qword ptr [rbp - 304], rax
+    add rax, qword ptr [rbp - 88]
+    mov qword ptr [rbp - 96], rax
     mov eax, dword ptr [rbp - 56]
-    mov dword ptr [rbp - 312], eax
+    mov dword ptr [rbp - 104], eax
     mov eax, dword ptr [rbp - 56]
-    mov dword ptr [rbp - 320], eax
-    mov eax, dword ptr [rbp - 312]
-    mov ecx, dword ptr [rbp - 320]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 104]
     imul eax, ecx
-    mov rcx, qword ptr [rbp - 304]
+    mov rcx, qword ptr [rbp - 96]
     mov dword ptr [rcx], eax
     lea rax, [rbp - 48]
-    mov qword ptr [rbp - 328], rax
-    mov rcx, qword ptr [rbp - 328]
+    mov qword ptr [rbp - 88], rax
+    mov rcx, qword ptr [rbp - 88]
     mov eax, dword ptr [rcx]
-    mov dword ptr [rbp - 336], eax
+    mov dword ptr [rbp - 96], eax
     mov eax, 1
-    mov dword ptr [rbp - 344], eax
-    mov eax, dword ptr [rbp - 336]
-    mov ecx, dword ptr [rbp - 344]
+    mov dword ptr [rbp - 104], eax
+    mov eax, dword ptr [rbp - 96]
+    mov ecx, dword ptr [rbp - 104]
     add eax, ecx
-    mov rcx, qword ptr [rbp - 328]
+    mov rcx, qword ptr [rbp - 88]
     mov dword ptr [rcx], eax
 .Lfstep20:
     lea rax, [rbp - 56]
-    mov qword ptr [rbp - 352], rax
-    mov rcx, qword ptr [rbp - 352]
+    mov qword ptr [rbp - 88], rax
+    mov rcx, qword ptr [rbp - 88]
     mov eax, dword ptr [rcx]
-    mov dword ptr [rbp - 360], eax
+    mov dword ptr [rbp - 96], eax
     mov eax, 1
-    mov dword ptr [rbp - 368], eax
-    mov eax, dword ptr [rbp - 360]
-    mov ecx, dword ptr [rbp - 368]
+    mov dword ptr [rbp - 104], eax
+    mov eax, dword ptr [rbp - 96]
+    mov ecx, dword ptr [rbp - 104]
     add eax, ecx
-    mov rcx, qword ptr [rbp - 352]
+    mov rcx, qword ptr [rbp - 88]
     mov dword ptr [rcx], eax
     jmp .Lfcond19
 .Lfend21:
@@ -483,46 +471,41 @@ main:
     mov dword ptr [rbp - 64], eax
 .Lwhile23:
     mov eax, dword ptr [rbp - 48]
-    mov dword ptr [rbp - 376], eax
-    mov eax, 0
-    mov dword ptr [rbp - 384], eax
-    mov eax, dword ptr [rbp - 376]
-    mov ecx, dword ptr [rbp - 384]
-    cmp eax, ecx
+    cmp eax, 0
     setg al
     movzx eax, al
     test eax, eax
     je .Lwend24
     lea rax, [rbp - 48]
-    mov qword ptr [rbp - 392], rax
-    mov rcx, qword ptr [rbp - 392]
+    mov qword ptr [rbp - 88], rax
+    mov rcx, qword ptr [rbp - 88]
     mov eax, dword ptr [rcx]
-    mov dword ptr [rbp - 400], eax
+    mov dword ptr [rbp - 96], eax
     mov eax, 1
-    mov dword ptr [rbp - 408], eax
-    mov eax, dword ptr [rbp - 400]
-    mov ecx, dword ptr [rbp - 408]
+    mov dword ptr [rbp - 104], eax
+    mov eax, dword ptr [rbp - 96]
+    mov ecx, dword ptr [rbp - 104]
     sub eax, ecx
-    mov rcx, qword ptr [rbp - 392]
+    mov rcx, qword ptr [rbp - 88]
     mov dword ptr [rcx], eax
     lea rax, [rbp - 64]
-    mov qword ptr [rbp - 416], rax
-    mov rcx, qword ptr [rbp - 416]
+    mov qword ptr [rbp - 88], rax
+    mov rcx, qword ptr [rbp - 88]
     mov eax, dword ptr [rcx]
-    mov dword ptr [rbp - 424], eax
+    mov dword ptr [rbp - 96], eax
     lea rax, [rbp - 40]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 432], rax
+    mov qword ptr [rbp - 104], rax
     mov eax, dword ptr [rbp - 48]
     movsxd rax, eax
     imul rax, 4
-    add rax, qword ptr [rbp - 432]
+    add rax, qword ptr [rbp - 104]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 440], eax
-    mov eax, dword ptr [rbp - 424]
-    mov ecx, dword ptr [rbp - 440]
+    mov dword ptr [rbp - 112], eax
+    mov eax, dword ptr [rbp - 96]
+    mov ecx, dword ptr [rbp - 112]
     add eax, ecx
-    mov rcx, qword ptr [rbp - 416]
+    mov rcx, qword ptr [rbp - 88]
     mov dword ptr [rcx], eax
     jmp .Lwhile23
 .Lwend24:
@@ -533,24 +516,23 @@ main:
     call printf
     lea rax, [rbp - 40]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 448], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, 0
     movsxd rax, eax
     imul rax, 4
-    add rax, qword ptr [rbp - 448]
+    add rax, qword ptr [rbp - 88]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 456], eax
+    mov dword ptr [rbp - 96], eax
     lea rax, [rbp - 40]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 464], rax
+    mov qword ptr [rbp - 104], rax
     mov eax, 4
     movsxd rax, eax
     imul rax, 4
-    add rax, qword ptr [rbp - 464]
+    add rax, qword ptr [rbp - 104]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 472], eax
-    mov eax, dword ptr [rbp - 456]
-    mov ecx, dword ptr [rbp - 472]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 96]
     add eax, ecx
     mov edx, eax
     lea rcx, [rip + .LC0]
@@ -560,122 +542,107 @@ main:
     mov rcx, rax
     call free
     mov eax, 3
-    mov qword ptr [rbp - 480], rax
-    mov rax, qword ptr [rbp - 480]
+    mov qword ptr [rbp - 88], rax
+    mov rax, qword ptr [rbp - 88]
     imul rax, 16
-    mov qword ptr [rbp - 488], rax
-    mov rcx, qword ptr [rbp - 488]
+    mov qword ptr [rbp - 96], rax
+    mov rcx, qword ptr [rbp - 96]
     call malloc
-    mov qword ptr [rbp - 496], rax
-    mov rdi, qword ptr [rbp - 496]
-    mov rcx, qword ptr [rbp - 488]
+    mov qword ptr [rbp - 104], rax
+    mov rdi, qword ptr [rbp - 104]
+    mov rcx, qword ptr [rbp - 96]
     xor eax, eax
     rep stosb
-    mov rax, qword ptr [rbp - 496]
+    mov rax, qword ptr [rbp - 104]
     mov qword ptr [rbp - 72], rax
     mov eax, 0
     mov dword ptr [rbp - 80], eax
     lea rax, [rbp - 80]
-    mov qword ptr [rbp - 504], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, 0
-    mov rcx, qword ptr [rbp - 504]
+    mov rcx, qword ptr [rbp - 88]
     mov dword ptr [rcx], eax
 .Lfcond25:
     mov eax, dword ptr [rbp - 80]
-    mov dword ptr [rbp - 512], eax
-    mov eax, 3
-    mov dword ptr [rbp - 520], eax
-    mov eax, dword ptr [rbp - 512]
-    mov ecx, dword ptr [rbp - 520]
-    cmp eax, ecx
+    cmp eax, 3
     setl al
     movzx eax, al
     test eax, eax
     je .Lfend27
     lea rax, [rbp - 72]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 528], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, dword ptr [rbp - 80]
     movsxd rax, eax
     imul rax, 16
-    add rax, qword ptr [rbp - 528]
-    mov qword ptr [rbp - 536], rax
+    add rax, qword ptr [rbp - 88]
+    mov qword ptr [rbp - 96], rax
     mov eax, dword ptr [rbp - 80]
-    mov dword ptr [rbp - 544], eax
-    mov eax, 1
-    mov dword ptr [rbp - 552], eax
-    mov eax, dword ptr [rbp - 544]
-    mov ecx, dword ptr [rbp - 552]
+    mov ecx, 1
     add eax, ecx
-    mov dword ptr [rbp - 560], eax
-    mov eax, 10
-    mov dword ptr [rbp - 568], eax
-    mov eax, dword ptr [rbp - 560]
-    mov ecx, dword ptr [rbp - 568]
+    mov ecx, 10
     imul eax, ecx
-    mov rcx, qword ptr [rbp - 536]
+    mov rcx, qword ptr [rbp - 96]
     mov dword ptr [rcx], eax
     lea rax, [rbp - 72]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 576], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, dword ptr [rbp - 80]
     movsxd rax, eax
     imul rax, 16
-    add rax, qword ptr [rbp - 576]
+    add rax, qword ptr [rbp - 88]
     add rax, 8
-    mov qword ptr [rbp - 584], rax
+    mov qword ptr [rbp - 96], rax
     xor eax, eax
-    mov rcx, qword ptr [rbp - 584]
+    mov rcx, qword ptr [rbp - 96]
     mov qword ptr [rcx], rax
 .Lfstep26:
     lea rax, [rbp - 80]
-    mov qword ptr [rbp - 592], rax
-    mov rcx, qword ptr [rbp - 592]
+    mov qword ptr [rbp - 88], rax
+    mov rcx, qword ptr [rbp - 88]
     mov eax, dword ptr [rcx]
-    mov dword ptr [rbp - 600], eax
+    mov dword ptr [rbp - 96], eax
     mov eax, 1
-    mov dword ptr [rbp - 608], eax
-    mov eax, dword ptr [rbp - 600]
-    mov ecx, dword ptr [rbp - 608]
+    mov dword ptr [rbp - 104], eax
+    mov eax, dword ptr [rbp - 96]
+    mov ecx, dword ptr [rbp - 104]
     add eax, ecx
-    mov rcx, qword ptr [rbp - 592]
+    mov rcx, qword ptr [rbp - 88]
     mov dword ptr [rcx], eax
     jmp .Lfcond25
 .Lfend27:
 .Lfbreak28:
     lea rax, [rbp - 72]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 616], rax
+    mov qword ptr [rbp - 88], rax
     mov eax, 0
     movsxd rax, eax
     imul rax, 16
-    add rax, qword ptr [rbp - 616]
+    add rax, qword ptr [rbp - 88]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 624], eax
+    mov dword ptr [rbp - 96], eax
     lea rax, [rbp - 72]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 632], rax
+    mov qword ptr [rbp - 104], rax
     mov eax, 1
     movsxd rax, eax
     imul rax, 16
-    add rax, qword ptr [rbp - 632]
+    add rax, qword ptr [rbp - 104]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 640], eax
-    mov eax, dword ptr [rbp - 624]
-    mov ecx, dword ptr [rbp - 640]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 96]
     add eax, ecx
-    mov dword ptr [rbp - 648], eax
+    mov dword ptr [rbp - 112], eax
     lea rax, [rbp - 72]
     mov rax, qword ptr [rax]
-    mov qword ptr [rbp - 656], rax
+    mov qword ptr [rbp - 120], rax
     mov eax, 2
     movsxd rax, eax
     imul rax, 16
-    add rax, qword ptr [rbp - 656]
+    add rax, qword ptr [rbp - 120]
     mov eax, dword ptr [rax]
-    mov dword ptr [rbp - 664], eax
-    mov eax, dword ptr [rbp - 648]
-    mov ecx, dword ptr [rbp - 664]
+    mov ecx, eax
+    mov eax, dword ptr [rbp - 112]
     add eax, ecx
     mov edx, eax
     lea rcx, [rip + .LC0]
@@ -685,8 +652,8 @@ main:
     mov rcx, rax
     call free
     mov eax, 0
-    mov dword ptr [rbp - 672], eax
-    mov eax, dword ptr [rbp - 672]
+    mov dword ptr [rbp - 88], eax
+    mov eax, dword ptr [rbp - 88]
     jmp .Lret16
     mov eax, 0
 .Lret16:

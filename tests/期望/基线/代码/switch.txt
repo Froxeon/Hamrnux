@@ -5,7 +5,7 @@
 switch__分类:
     push rbp
     mov rbp, rsp
-    sub rsp, 80
+    sub rsp, 64
     mov dword ptr [rbp - 8], ecx
     mov eax, dword ptr [rbp - 8]
     mov dword ptr [rbp - 16], eax
@@ -28,8 +28,8 @@ switch__分类:
     mov rcx, rax
     call puts
     mov eax, 2
-    mov dword ptr [rbp - 32], eax
-    mov eax, dword ptr [rbp - 32]
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 24]
     jmp .Lret0
     jmp .Lswend1
 .Lcase4:
@@ -37,15 +37,15 @@ switch__分类:
     mov rcx, rax
     call puts
     mov eax, 100
-    mov dword ptr [rbp - 40], eax
-    mov eax, dword ptr [rbp - 40]
+    mov dword ptr [rbp - 24], eax
+    mov eax, dword ptr [rbp - 24]
     jmp .Lret0
     jmp .Lswend1
 .Lswend1:
     mov eax, 1
     neg eax
-    mov dword ptr [rbp - 48], eax
-    mov eax, dword ptr [rbp - 48]
+    mov dword ptr [rbp - 16], eax
+    mov eax, dword ptr [rbp - 16]
     jmp .Lret0
     mov eax, 0
 .Lret0:
@@ -56,22 +56,22 @@ switch__分类:
 main:
     push rbp
     mov rbp, rsp
-    sub rsp, 64
+    sub rsp, 48
     mov eax, 1
     mov dword ptr [rbp - 8], eax
     mov ecx, dword ptr [rbp - 8]
     call switch__分类
     mov eax, 2
-    mov dword ptr [rbp - 16], eax
-    mov ecx, dword ptr [rbp - 16]
+    mov dword ptr [rbp - 8], eax
+    mov ecx, dword ptr [rbp - 8]
     call switch__分类
     mov eax, 9
-    mov dword ptr [rbp - 24], eax
-    mov ecx, dword ptr [rbp - 24]
+    mov dword ptr [rbp - 8], eax
+    mov ecx, dword ptr [rbp - 8]
     call switch__分类
     mov eax, 0
-    mov dword ptr [rbp - 32], eax
-    mov eax, dword ptr [rbp - 32]
+    mov dword ptr [rbp - 8], eax
+    mov eax, dword ptr [rbp - 8]
     jmp .Lret5
     mov eax, 0
 .Lret5:
