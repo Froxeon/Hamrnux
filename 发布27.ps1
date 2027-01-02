@@ -58,7 +58,7 @@ if ($SkipSite) {
             if ($LASTEXITCODE -ne 0) { throw "站点 HTML 自检失败：$r1" }
             $r2 = node "tools\check-i18n.js" "."
             if ($LASTEXITCODE -ne 0) { throw "站点 i18n 自检失败：$r2" }
-            Write-Host ("  {0} / {1}" -f $r1, $r2)
+            Write-Host ("  {0} / {1}" -f ($r1 -join " "), ($r2 -join " "))
             $ver = Get-Content "js\versions.js" -Raw
             if ($ver -notmatch [regex]::Escape($sha)) { throw "versions.js 未写入新 SHA256" }
             if ($ver -notmatch ("assetSize:\s*`"" + $kb + " KB`"")) { throw "versions.js 体积未同步" }
